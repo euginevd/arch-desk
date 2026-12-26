@@ -9,7 +9,8 @@ import { IdeaPage } from "./ideas/IdeaPage";
 import "./ideas/ideas.css";
 import { seesIdeas, stateOf } from "./ideas/words";
 
-const SAMPLE = "An assistant that answers claims staff's questions about our policies";
+const SAMPLE =
+  "AI agents that gather the evidence for each anti-money laundering (AML) alert, so an analyst can decide it faster";
 
 /** Check an idea, and every idea this person can see. #/ideas/<id> is one idea's page. */
 export function IdeasPage(props: PageProps) {
@@ -24,11 +25,8 @@ export function IdeasPage(props: PageProps) {
 function All({ api, me }: PageProps) {
   const { data: ideas, error } = useLoaded(api.ideas.list);
   const checks = me.can.includes("ideas.check");
-  // What's waiting on an architect comes first for whoever can sign it.
-  const signs = me.can.includes("ideas.decide");
-  const rows = [...(ideas ?? [])].sort((a, b) =>
-    signs ? Number(b.status === "sent") - Number(a.status === "sent") : 0,
-  );
+  // What's waiting for this person comes first.
+  const rows = [...(ideas ?? [])].sort((a, b) => Number(b.waits) - Number(a.waits));
   return (
     <div className="ideas-all">
       {checks ? (
@@ -36,7 +34,7 @@ function All({ api, me }: PageProps) {
       ) : (
         <PageHeader
           title="Ideas"
-          line="Every idea people have checked: what's waiting for an answer, what went ahead, what was reused and what stopped."
+          line="Every idea people have checked: what's with a sponsor, what went ahead, what was reused and what stopped."
         />
       )}
       {error ? (

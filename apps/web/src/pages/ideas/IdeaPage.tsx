@@ -1,21 +1,27 @@
-import { Badge, Button, ErrorNotice, Field, Loading, Skeleton, Textarea } from "@arch-desk/ui";
-import { ArrowLeft, Check, Copy } from "lucide-react";
+import {
+  Badge,
+  Button,
+  ErrorNotice,
+  Field,
+  Loading,
+  Select,
+  Skeleton,
+  Textarea,
+} from "@arch-desk/ui";
+import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import type { Idea, IdeaPath, IdeaResult, IdeaReuse, IdeaRule } from "../../api";
 import type { PageProps } from "../../menu";
 import { href } from "../../route";
 import { useChange, useLoaded } from "../../use-loaded";
 import { day } from "../../when";
-import { answered, asText, QUESTIONS, RESULTS, stateOf } from "./words";
+import { answered, QUESTIONS, RESULTS, stateOf } from "./words";
 
 /** One idea: the questions and what to do next on the left, and its page on the right. */
 export function IdeaPage({ api, me, id }: PageProps & { id: string }) {
   const load = useCallback(() => api.ideas.open(id), [api, id]);
   const { data: idea, error, set } = useLoaded(load);
   const change = useChange();
-  /** What the architect is taking out, by id. */
-  const [out, setOut] = useState<readonly string[]>([]);
-  const [review, setReview] = useState<IdeaPath["review"] | null>(null);
   if (!idea) {
     return error ? (
       <ErrorNotice>{error}</ErrorNotice>
@@ -30,15 +36,9 @@ export function IdeaPage({ api, me, id }: PageProps & { id: string }) {
     void change.run(async () => {
       set(await work());
     });
-  const signs = idea.status === "sent" && !idea.own && me.can.includes("ideas.decide");
   const asking = idea.own && idea.status === "open";
   const next = asking ? QUESTIONS.find(({ key }) => !idea.answers[key]) : undefined;
   const { says, tone } = stateOf(idea);
-  const pick = signs
-    ? (each: string) => {
-        setOut(out.includes(each) ? out.filter((one) => one !== each) : [...out, each]);
-      }
-    : undefined;
   return (
     <div className="idea">
       <a className="idea-back" href={href("ideas")}>
@@ -79,167 +79,155 @@ export function IdeaPage({ api, me, id }: PageProps & { id: string }) {
             </fieldset>
           )}
           {asking && !next && (
-            <div className="idea-next">
-              <h2>What would you like to do?</h2>
-              <Button
-                disabled={change.busy}
-                onClick={() => {
-                  run(() => api.ideas.finish(id, "sent"));
-                }}
-              >
-                Send it to an architect
-              </Button>
-              {idea.page.reuse.length > 0 && (
-                <>
-                  <Button
-                    variant="secondary"
-                    disabled={change.busy}
-                    onClick={() => {
-                      run(() => api.ideas.finish(id, "reused"));
-                    }}
-                  >
-                    Use what we have
-                  </Button>
-                  <small>
-                    If something under Reuse already does the job, talk to its owner. This closes
-                    the idea.
-                  </small>
-                </>
-              )}
-            </div>
+            <Next
+              api={api.ideas}
+              busy={change.busy}
+              reuse={idea.page.reuse.length > 0}
+              onSend={(sponsor) => {
+                run(() => api.ideas.send(id, sponsor));
+              }}
+              onReuse={() => {
+                run(() => api.ideas.reuse(id));
+              }}
+            />
           )}
-          {signs && (
-            <Sign
+          {idea.waits && (
+            <Decide
               name={me.name}
               busy={change.busy}
-              review={review ?? idea.page.path?.review ?? "full"}
-              onReview={setReview}
-              onSign={(result, reasons) => {
-                run(() =>
-                  api.ideas.sign(id, {
-                    ...{ result, reasons, takeOut: [...out] },
-                    review: review ?? idea.page.path?.review ?? "full",
-                  }),
-                );
+              onDecide={(result, reasons) => {
+                run(() => api.ideas.decide(id, { result, reasons }));
               }}
             />
           )}
           {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
-          {!signs && <After idea={idea} api={api} me={me} />}
+          <After idea={idea} />
         </section>
         <article className="idea-page" aria-label="The page">
           <header>
             <h2>Early architecture check</h2>
-            <Badge tone={tone}>{idea.status === "signed" ? says : "Draft"}</Badge>
+            <Badge tone={tone}>{idea.decided ? says : "Draft"}</Badge>
           </header>
           {idea.decided ? (
             <p className="idea-signed">
               <b>{says}.</b> {idea.decided.reasons}
               <small>
-                Signed by {idea.decided.by}, {day(idea.decided.at)}
+                {idea.sponsor}, {day(idea.decided.at)}
               </small>
             </p>
           ) : (
             <p className="muted small">
               A match of your words with our own records, against version {idea.rulesVersion} of the
-              rules. It counts once an architect signs it.
+              rules. It's a draft until the sponsor decides.
             </p>
           )}
           <Part title="Reuse" line="What we already have that might do the job.">
             {idea.page.reuse.map((each) => (
-              <ReuseRow
-                key={each.id}
-                item={each}
-                reads={me.can.includes("decisions.read")}
-                out={out.includes(each.id)}
-                onPick={pick}
-              />
+              <ReuseRow key={each.id} item={each} reads={me.can.includes("decisions.read")} />
             ))}
             {!idea.page.reuse.length && <li className="muted">Nothing we have looks like this.</li>}
           </Part>
           <Part title="Rules" line="The ones likely to apply, and what could block it.">
             {idea.page.rules.map((each) => (
-              <RuleRow
-                key={each.id}
-                rule={each}
-                reads={me.can.includes("rules.read")}
-                out={out.includes(each.id)}
-                onPick={pick}
-              />
+              <RuleRow key={each.id} rule={each} reads={me.can.includes("rules.read")} />
             ))}
             {!idea.page.rules.length && <li className="muted">No rule stands out.</li>}
           </Part>
-          <Path path={idea.page.path} review={review} />
+          <Path path={idea.page.path} />
         </article>
       </div>
     </div>
   );
 }
 
-/** What comes after: a page to send on, and the design once it has the go-ahead. */
-function After({ idea, api, me }: { idea: Idea } & Pick<PageProps, "api" | "me">) {
-  const [copied, setCopied] = useState(false);
-  const start = useChange();
-  if (idea.status === "open") return null;
-  const ahead = idea.result === "go-ahead";
-  const designs = me.can.includes("designs.submit") && me.teams.length > 0;
+/** Where it's up to, once it has left its author. */
+function After({ idea }: { idea: Idea }) {
+  const says =
+    idea.status === "reused"
+      ? "Closed, to use what's already there."
+      : idea.status === "sent" && !idea.waits
+        ? `${idea.sponsor ?? "The sponsor"} has it. The answer shows here once they decide.`
+        : idea.result === "go-ahead"
+          ? "It's backed, and ready for a business case."
+          : null;
+  return says && <p className="idea-after">{says}</p>;
+}
+
+/** The page is whole, so its author picks where it goes. */
+function Next({
+  api,
+  busy,
+  reuse,
+  onSend,
+  onReuse,
+}: {
+  api: PageProps["api"]["ideas"];
+  busy: boolean;
+  /** Something on the page might already do the job. */
+  reuse: boolean;
+  onSend: (sponsor: string) => void;
+  onReuse: () => void;
+}) {
+  const { data: sponsors, error } = useLoaded(api.sponsors);
+  const [picked, setPicked] = useState("");
+  const only = sponsors?.length === 1 ? sponsors[0]?.id : undefined;
+  const sponsor = picked || only || "";
   return (
     <div className="idea-next">
-      {idea.status === "sent" && idea.own && (
-        <p>An architect has it. Their answer shows here once they sign.</p>
+      <h2>What would you like to do?</h2>
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {sponsors?.length === 0 ? (
+        <p>Nobody here can back it yet. Ask an admin to add your sponsor as a business user.</p>
+      ) : (
+        <>
+          <Field label="Your sponsor" hint="The person who'd own the result.">
+            <Select
+              value={sponsor}
+              onChange={(event) => {
+                setPicked(event.target.value);
+              }}
+            >
+              <option value="">Pick someone</option>
+              {sponsors?.map((each) => (
+                <option key={each.id} value={each.id}>
+                  {each.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Button
+            disabled={busy || !sponsor}
+            onClick={() => {
+              onSend(sponsor);
+            }}
+          >
+            Send it to your sponsor
+          </Button>
+        </>
       )}
-      {idea.status === "reused" && <p>Closed, to use what&apos;s already there.</p>}
-      {ahead && designs && (
-        <Button
-          disabled={start.busy}
-          onClick={() =>
-            void start.run(async () => {
-              const draft = await api.drafts.start({ said: asText(idea).slice(0, 4000) });
-              window.location.assign(href("requester", "draft", draft.id));
-            })
-          }
-        >
-          Start the design from this
-        </Button>
+      {reuse && (
+        <>
+          <Button variant="secondary" disabled={busy} onClick={onReuse}>
+            Use what we have
+          </Button>
+          <small>
+            If something under Reuse already does the job, talk to its owner. This closes the idea.
+          </small>
+        </>
       )}
-      <Button
-        variant="secondary"
-        onClick={() =>
-          void navigator.clipboard.writeText(asText(idea)).then(() => {
-            setCopied(true);
-          })
-        }
-      >
-        {copied ? (
-          <Check size={15} strokeWidth={1.75} aria-hidden="true" />
-        ) : (
-          <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
-        )}
-        {copied ? "Copied" : "Copy the page to send on"}
-      </Button>
-      {ahead && !designs && idea.own && (
-        <small>
-          Send it to your sponsor. If they back it, anyone who submits designs can open {idea.id}{" "}
-          here and start the design from it.
-        </small>
-      )}
-      {start.error && <ErrorNotice>{start.error}</ErrorNotice>}
     </div>
   );
 }
 
-function Sign({
+/** The gate out of Initiate: the sponsor backs it, or doesn't. */
+function Decide({
   name,
   busy,
-  review,
-  onReview,
-  onSign,
+  onDecide,
 }: {
   name: string;
   busy: boolean;
-  review: IdeaPath["review"];
-  onReview: (review: IdeaPath["review"]) => void;
-  onSign: (result: IdeaResult, reasons: string) => void;
+  onDecide: (result: IdeaResult, reasons: string) => void;
 }) {
   const [result, setResult] = useState<IdeaResult>("go-ahead");
   const [reasons, setReasons] = useState("");
@@ -249,28 +237,11 @@ function Sign({
       aria-label="Your answer"
       onSubmit={(event) => {
         event.preventDefault();
-        onSign(result, reasons.trim());
+        onDecide(result, reasons.trim());
       }}
     >
-      <p className="muted small">Untick anything on the page that doesn&apos;t belong.</p>
       <fieldset>
-        <legend>How much review the design needs</legend>
-        {(["light", "full"] as const).map((each) => (
-          <label key={each}>
-            <input
-              type="radio"
-              name="review"
-              checked={review === each}
-              onChange={() => {
-                onReview(each);
-              }}
-            />
-            {each === "light" ? "Light" : "Full"}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>Your answer</legend>
+        <legend>Do you back it?</legend>
         {(Object.keys(RESULTS) as IdeaResult[]).map((each) => (
           <label key={each}>
             <input
@@ -296,9 +267,9 @@ function Sign({
         />
       </Field>
       <Button type="submit" disabled={busy || !reasons.trim()}>
-        Sign as {name}
+        Decide as {name}
       </Button>
-      <small>Signing locks the page.</small>
+      <small>No money is spent yet. This locks the page.</small>
     </form>
   );
 }
@@ -313,30 +284,12 @@ function Part({ title, line, children }: { title: string; line: string; children
   );
 }
 
-interface Picked {
-  out: boolean;
-  /** Takes it out or puts it back. Only for the architect who's signing. */
-  onPick: ((id: string) => void) | undefined;
-}
-const Keep = ({ id, name, out, onPick }: Picked & { id: string; name: string }) =>
-  onPick ? (
-    <input
-      type="checkbox"
-      aria-label={`Keep ${name}`}
-      checked={!out}
-      onChange={() => {
-        onPick(id);
-      }}
-    />
-  ) : null;
-
 const KIND = { system: "System", design: "Signed design", blueprint: "Blueprint" } as const;
 
-function ReuseRow({ item, reads, out, onPick }: Picked & { item: IdeaReuse; reads: boolean }) {
-  const { id, kind, name, about, owner, lifecycle, source, because } = item;
+function ReuseRow({ item, reads }: { item: IdeaReuse; reads: boolean }) {
+  const { kind, name, about, owner, lifecycle, source, because } = item;
   return (
-    <li className={out ? "out" : undefined}>
-      <Keep id={id} name={name} out={out} onPick={onPick} />
+    <li>
       <div>
         <b>{reads && kind === "design" ? <a href={href("designs", source)}>{name}</a> : name}</b>
         <small>
@@ -349,11 +302,10 @@ function ReuseRow({ item, reads, out, onPick }: Picked & { item: IdeaReuse; read
   );
 }
 
-function RuleRow({ rule, reads, out, onPick }: Picked & { rule: IdeaRule; reads: boolean }) {
+function RuleRow({ rule, reads }: { rule: IdeaRule; reads: boolean }) {
   const { id, name, owner, text, blocks, source, because } = rule;
   return (
-    <li className={out ? "out" : undefined}>
-      <Keep id={id} name={name} out={out} onPick={onPick} />
+    <li>
       <div>
         <b>{reads ? <a href={href("standards", id)}>{`${id} ${name}`}</a> : `${id} ${name}`}</b>
         <small>Owner: {owner}</small>
@@ -376,15 +328,14 @@ const Source = ({ source, because }: { source: string; because: readonly string[
   </small>
 );
 
-function Path({ path, review }: { path: IdeaPath | null; review: IdeaPath["review"] | null }) {
+function Path({ path }: { path: IdeaPath | null }) {
   return (
     <section className="idea-part">
       <h3>Path</h3>
       {path ? (
         <>
           <p>
-            <b>A {review ?? path.review} design review.</b>{" "}
-            {review && review !== path.review ? "You changed this." : path.why.join(" ")}
+            <b>A {path.review} design review.</b> {path.why.join(" ")}
           </p>
           <ol>
             {path.steps.map(({ who, does }) => (

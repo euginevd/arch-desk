@@ -89,8 +89,8 @@ There's one web app with three portals. In the demo, a made-up person has each r
 
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
-| **Requester:** check an idea, send a design in and see where it's up to | Home, Designs, Ideas. A business user, who only checks ideas, has just Home | Sam, solution architect. Dana, senior claims handler, is the business user |
-| **Reviewer:** read what the agents found, then sign or send back | Home, Ideas, Reviews, Decisions. A lead reviewer also has Governance | Alex, enterprise security architect. Grace, enterprise architect, is the lead reviewer |
+| **Requester:** check an idea, send a design in and see where it's up to | Home, Designs, Ideas. A business user, who only checks ideas, has just Home | Sam, solution architect. Maeve, AML analyst, and Ruth, head of financial crime, are business users |
+| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Ideas and Governance | Alex, enterprise security architect. Grace, enterprise architect, is the lead reviewer |
 | **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan, application admin |
 
 It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
@@ -310,7 +310,7 @@ npm start
 
 Open the All portals page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
 
-- **Requester:** http://localhost:5173/requester, then **Continue as Sam**, or **Dana** to check an idea
+- **Requester:** http://localhost:5173/requester, then **Continue as Sam**, **Maeve** to check an idea, or **Ruth** to back it
 - **Reviewer:** http://localhost:5173/reviewer, then **Continue as Alex**, or **Grace** for Governance too
 - **Admin:** http://localhost:5173/admin, then **Continue as Jordan**
 

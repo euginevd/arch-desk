@@ -2,6 +2,7 @@
 
 .ideas-all {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
   width: 100%;
   max-width: 960px;
@@ -54,8 +55,7 @@
   margin-top: 10px;
 }
 
-.ideas-list a,
-.ideas-waiting {
+.ideas-list a {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -66,13 +66,11 @@
   text-decoration: none;
 }
 
-.ideas-list a:hover,
-.ideas-waiting:hover {
+.ideas-list a:hover {
   border-color: var(--acc-edge);
 }
 
-.ideas-list a > span:first-child,
-.ideas-waiting > span {
+.ideas-list a > span:first-child {
   flex: 1;
   min-width: 0;
 }
@@ -87,10 +85,6 @@
 
 .ideas-list small {
   color: var(--ink-2);
-}
-
-.ideas-waiting {
-  margin-bottom: 18px;
 }
 
 /* ---------- One idea ---------- */
@@ -210,7 +204,8 @@
   margin-right: 16px;
 }
 
-.idea-sign > .field {
+.idea-sign > .field,
+.idea-next > .field {
   width: 100%;
 }
 
@@ -254,11 +249,6 @@
   align-items: start;
   gap: 12px;
   margin-top: 12px;
-}
-
-.idea-part li.out > div {
-  opacity: 0.55;
-  text-decoration: line-through;
 }
 
 .idea-part li b {

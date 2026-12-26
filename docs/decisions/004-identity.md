@@ -39,7 +39,7 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 ### 3. Roles
 
-- **Business user** (Requester portal): checks their own ideas before a project starts, and sees nothing else ([Early architecture check](../ideas.md)).
+- **Business user** (Requester portal): checks an idea before a project starts, or backs one as its sponsor, and sees nothing else ([Early architecture check](../ideas.md)).
 - **Requester** (Requester portal): sees their own team's designs. Submits them, answers questions and shows that conditions are met.
 - **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
@@ -106,7 +106,8 @@ These aren't part of the decision. A demo has one made-up person for each role, 
 
 | Demo user | Role |
 | --- | --- |
-| Dana | Business user |
+| Maeve | Business user, with an idea |
+| Ruth | Business user, and the sponsor |
 | Sam | Requester |
 | Alex | Reviewer |
 | Grace | Lead Reviewer |

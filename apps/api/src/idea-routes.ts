@@ -5,7 +5,7 @@ import { inputGate } from "./gate.ts";
 import { IDEA_RESULTS, ideas } from "./ideas.ts";
 import { check, fresh, json, type On, param, stale, type WorkContext, Words } from "./work.ts";
 
-// The early architecture check, from typing an idea to signing its page (docs/ideas.md). With the
+// The early architecture check, from typing an idea to its sponsor backing it (docs/ideas.md). With the
 // feature off, or its phase, nothing here answers.
 
 const StartSchema = z.strictObject({ words: Words(2000) });
@@ -14,14 +14,8 @@ const AnswerSchema = z.strictObject({
   data: z.enum(ANSWERS.data).optional(),
   reliedOnBy: z.enum(ANSWERS.reliedOnBy).optional(),
 });
-const FinishSchema = z.strictObject({ to: z.enum(["reused", "sent"]) });
-const SignSchema = z.strictObject({
-  result: z.enum(IDEA_RESULTS),
-  reasons: Words(2000),
-  /** What the architect took out of Reuse and Rules, by id. */
-  takeOut: z.array(z.string().max(400)).max(20),
-  review: z.enum(["light", "full"]),
-});
+const SendSchema = z.strictObject({ sponsor: z.string().min(1).max(200) });
+const DecideSchema = z.strictObject({ result: z.enum(IDEA_RESULTS), reasons: Words(2000) });
 
 export function ideaRoutes(on: On, db: Db): void {
   const store = ideas(db);
@@ -32,6 +26,9 @@ export function ideaRoutes(on: On, db: Db): void {
   };
 
   on("GET", "/ideas", "ideas.read", async (c) => c.json(await store.list(c.get("worker"))));
+  on("GET", "/ideas/sponsors", "ideas.check", async (c) =>
+    c.json(await store.sponsors(c.get("worker"))),
+  );
   on("GET", "/ideas/:id", "ideas.read", (c) => show(c, param(c, "id")));
 
   on("POST", "/ideas", "ideas.check", async (c) => {
@@ -46,18 +43,24 @@ export function ideaRoutes(on: On, db: Db): void {
     return show(c, id);
   });
 
-  on("POST", "/ideas/:id/finish", "ideas.check", async (c) => {
+  on("POST", "/ideas/:id/send", "ideas.check", async (c) => {
     const id = param(c, "id");
-    await store.finish(c.get("worker"), id, check(FinishSchema, await json(c)).to);
+    await store.send(c.get("worker"), id, check(SendSchema, await json(c)).sponsor);
     return show(c, id);
   });
 
-  on("POST", "/ideas/:id/sign", "ideas.decide", async (c) => {
+  on("POST", "/ideas/:id/reuse", "ideas.check", async (c) => {
+    const id = param(c, "id");
+    await store.reuse(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/ideas/:id/decide", "ideas.back", async (c) => {
     if (!fresh(c)) return stale(c);
     const id = param(c, "id");
-    const by = check(SignSchema, await json(c));
+    const by = check(DecideSchema, await json(c));
     await gate.words(c.get("worker"), "note", by.reasons);
-    await store.sign(c.get("worker"), id, by);
+    await store.decide(c.get("worker"), id, by);
     return show(c, id);
   });
 }

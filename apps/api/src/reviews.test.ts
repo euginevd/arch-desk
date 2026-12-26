@@ -258,7 +258,7 @@ describe("the Assurance Team switch", () => {
     ] as const) {
       const refused = await t.call(ALEX, method, `/testing${path}`, undefined);
       expect(refused.status, path).toBe(409);
-      expect(refused.body).toMatchObject({ error: "Go-live review is switched off." });
+      expect(refused.body).toMatchObject({ error: "Readiness is switched off." });
     }
     // Home and Messages say nothing about it either.
     const home = (await t.call<Home>(SAM, "GET", "/home")).body;

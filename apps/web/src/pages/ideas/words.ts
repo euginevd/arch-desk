@@ -1,16 +1,20 @@
 import type { Tone } from "@arch-desk/ui";
 import type { Idea, IdeaResult, IdeaSummary, Me } from "../../api";
 
-/** They can check an idea, or answer one, while the feature is on. */
-export const seesIdeas = (me: Me) =>
-  me.features.includes("early-check") && me.can.includes("ideas.read");
+/** They can check an idea, back one or read them all, while the feature is on. */
+export const seesIdeas = (me: Me) => me.features.includes("ideas") && me.can.includes("ideas.read");
 
 export const RESULTS: Record<IdeaResult, { says: string; tone: Tone }> = {
   "go-ahead": { says: "Go ahead", tone: "good" },
   "use-existing": { says: "Use what we have", tone: "info" },
   "not-now": { says: "Not now", tone: "warn" },
 };
-export const stateOf = ({ status, result }: IdeaSummary): { says: string; tone: Tone } => {
+export const stateOf = ({
+  status,
+  result,
+  sponsor,
+  waits,
+}: IdeaSummary): { says: string; tone: Tone } => {
   if (result) return RESULTS[result];
   switch (status) {
     case "open":
@@ -18,7 +22,7 @@ export const stateOf = ({ status, result }: IdeaSummary): { says: string; tone: 
     case "reused":
       return { says: "Using what we have", tone: "info" };
     default:
-      return { says: "With an architect", tone: "warn" };
+      return { says: waits ? "Waiting for you" : `With ${sponsor ?? "the sponsor"}`, tone: "warn" };
   }
 };
 
@@ -63,23 +67,3 @@ export const answered = ({ answers }: Idea) =>
     const says = choices.find(([id]) => id === answers[key])?.[1];
     return says ? [{ ask, says }] : [];
   });
-
-/** The page in plain lines, to send on to a sponsor or start a design with. */
-export function asText(idea: Idea): string {
-  const { reuse, rules, path } = idea.page;
-  return [
-    `Idea ${idea.id}: ${idea.words}`,
-    idea.decided && idea.result
-      ? `${RESULTS[idea.result].says}, signed by ${idea.decided.by}. ${idea.decided.reasons}`
-      : "This is a draft. No architect has signed it.",
-    ...answered(idea).map(({ ask, says }) => `${ask} ${says}`),
-    `Reuse: ${reuse.map(({ name, owner }) => (owner ? `${name} (${owner})` : name)).join(", ") || "nothing found"}`,
-    `Rules: ${rules.map(({ id, name }) => `${id} ${name}`).join(", ") || "none found"}`,
-    ...(path
-      ? [
-          `Path: a ${path.review} design review. ${path.why.join(" ")}`,
-          ...path.steps.map(({ who, does }, i) => `${String(i + 1)}. ${who}: ${does}`),
-        ]
-      : []),
-  ].join("\n");
-}

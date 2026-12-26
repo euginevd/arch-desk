@@ -1,17 +1,18 @@
 import type { Db } from "./db.ts";
 import { DesignRefused, sha256 } from "./designs.ts";
-import { type Answers, earlyCheck, type IdeaPage, type ReviewSize } from "./early-check.ts";
+import { type Answers, earlyCheck, type IdeaPage } from "./early-check.ts";
 import { inventory } from "./inventory.ts";
-import { can, signs, type Worker } from "./roles.ts";
+import { can, CAN, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
 
 // Ideas (docs/ideas.md): someone types one, answers three questions and gets a page. They use what's
-// already there, or send it to an architect, who corrects it and signs. A signed page never changes.
+// already there, or send it to their sponsor, who backs it or doesn't. That's the gate out of
+// Initiate, and a decided page never changes.
 
 export const IDEA_RESULTS = ["go-ahead", "use-existing", "not-now"] as const;
 export type IdeaResult = (typeof IDEA_RESULTS)[number];
-export type IdeaStatus = "open" | "reused" | "sent" | "signed";
+export type IdeaStatus = "open" | "reused" | "sent" | "decided";
 
 export interface IdeaSummary {
   id: string;
@@ -20,14 +21,16 @@ export interface IdeaSummary {
   result: IdeaResult | null;
   by: string;
   at: string;
-  /** Theirs, so they can change it and can't sign it. */
   own: boolean;
+  sponsor: string | null;
+  /** It was sent to this person, and they haven't decided. */
+  waits: boolean;
 }
 export interface Idea extends IdeaSummary {
   answers: Answers;
   page: IdeaPage;
   rulesVersion: number;
-  decided: { by: string; at: string; reasons: string; sha256: string } | null;
+  decided: { at: string; reasons: string } | null;
 }
 
 interface Row {
@@ -42,42 +45,34 @@ interface Row {
   asked_at: Date;
   result: IdeaResult | null;
   reasons: string | null;
-  decided_by_name: string | null;
+  sponsor_id: string | null;
+  sponsor_name: string | null;
   decided_at: Date | null;
-  sha256: string | null;
 }
 
 const iso = (at: Date) => new Date(at).toISOString();
 const summary = (row: Row, worker: Worker): IdeaSummary => ({
   ...{ id: row.id, words: row.words, status: row.status, result: row.result },
   ...{ by: row.asked_by_name, at: iso(row.asked_at), own: row.asked_by === worker.id },
+  sponsor: row.sponsor_name,
+  waits: row.status === "sent" && row.sponsor_id === worker.id,
 });
 const whole = (row: Row, worker: Worker): Idea => ({
   ...summary(row, worker),
   ...{ answers: row.answers, page: row.page, rulesVersion: row.rules_version },
-  decided:
-    row.decided_by_name && row.decided_at
-      ? {
-          ...{ by: row.decided_by_name, at: iso(row.decided_at) },
-          ...{ reasons: row.reasons ?? "", sha256: row.sha256 ?? "" },
-        }
-      : null,
+  decided: row.decided_at ? { at: iso(row.decided_at), reasons: row.reasons ?? "" } : null,
 });
 
 export function ideas(db: Db) {
-  /**
-   * The ideas this person may see: their own, everything that's left its author for a reviewer, and
-   * what's been given the go-ahead for whoever could design it.
-   */
+  /** The ideas this person may see: their own, those sent to them, and every one for a lead reviewer. */
   const seen = async (from: Db, worker: Worker, id?: string): Promise<Row[]> => {
     const { rows } = await from.query<Row>(
-      `SELECT i.*, a.name AS asked_by_name, d.name AS decided_by_name
-         FROM ideas i JOIN people a ON a.id = i.asked_by LEFT JOIN people d ON d.id = i.decided_by
+      `SELECT i.*, a.name AS asked_by_name, s.name AS sponsor_name
+         FROM ideas i JOIN people a ON a.id = i.asked_by LEFT JOIN people s ON s.id = i.sponsor_id
         WHERE i.org_id = $1 AND ($3::text IS NULL OR i.id = $3)
-          AND (i.asked_by = $2 OR ($4 AND i.status <> 'open')
-            OR ($5 AND i.result = 'go-ahead'))
+          AND (i.asked_by = $2 OR i.sponsor_id = $2 OR ($4 AND i.status <> 'open'))
         ORDER BY i.asked_at DESC, i.id DESC`,
-      [worker.orgId, worker.id, id ?? null, signs(worker), can(worker.roles, "designs.submit")],
+      [worker.orgId, worker.id, id ?? null, can(worker.roles, "audit.read")],
     );
     return rows;
   };
@@ -154,58 +149,66 @@ export function ideas(db: Db) {
       });
     },
 
-    /** They'll use what's there, or an architect has it next. */
-    async finish(worker: Worker, id: string, to: "reused" | "sent"): Promise<void> {
+    /** Everyone who can back this person's idea. */
+    async sponsors(worker: Worker): Promise<{ id: string; name: string }[]> {
+      const { rows } = await db.query<{ id: string; name: string }>(
+        `SELECT p.id, p.name FROM people p JOIN person_roles r ON r.person_id = p.id
+          WHERE r.org_id = $1 AND r.role = ANY($2) AND p.id <> $3
+          GROUP BY p.id ORDER BY p.name, p.id`,
+        [worker.orgId, CAN["ideas.back"], worker.id],
+      );
+      return rows;
+    },
+
+    async send(worker: Worker, id: string, sponsor: string): Promise<void> {
+      if (!(await this.sponsors(worker)).some((each) => each.id === sponsor)) {
+        throw new DesignRefused("wrong", "Pick someone who can back it.");
+      }
       await db.transaction(async (tx) => {
         const row = await takeOwn(tx, worker, id);
         if (!row.page.path) throw new DesignRefused("not-ready", "Answer the questions first.");
-        await tx.query("UPDATE ideas SET status = $2 WHERE id = $1", [id, to]);
-        await audit(tx, worker, to === "sent" ? "idea.send" : "idea.reuse", { idea: id });
+        await tx.query("UPDATE ideas SET status = 'sent', sponsor_id = $2 WHERE id = $1", [
+          id,
+          sponsor,
+        ]);
+        await audit(tx, worker, "idea.send", { idea: id, sponsor });
       });
     },
 
-    /** Signs the page with the architect's corrections. What they took out is kept in the record. */
-    async sign(
+    /** They'll use what's already there, so it goes no further. */
+    async reuse(worker: Worker, id: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        await takeOwn(tx, worker, id);
+        await tx.query("UPDATE ideas SET status = 'reused' WHERE id = $1", [id]);
+        await audit(tx, worker, "idea.reuse", { idea: id });
+      });
+    },
+
+    /** The sponsor's answer. Only the one it was sent to can give it. */
+    async decide(
       worker: Worker,
       id: string,
-      by: { result: IdeaResult; reasons: string; takeOut: string[]; review: ReviewSize },
+      by: { result: IdeaResult; reasons: string },
     ): Promise<void> {
       await db.transaction(async (tx) => {
         const row = await take(tx, worker, id, "sent");
-        if (row.asked_by === worker.id) {
-          throw new DesignRefused("own-design", "Someone else has to sign your own idea.");
+        if (row.sponsor_id !== worker.id) {
+          throw new DesignRefused("not-yours", "This was sent to someone else.");
         }
-        const { path } = row.page;
-        if (!path) throw new DesignRefused("not-ready", "This page isn't finished.");
-        const keep = (each: { id: string }) => !by.takeOut.includes(each.id);
-        const page: IdeaPage = {
-          reuse: row.page.reuse.filter(keep),
-          rules: row.page.rules.filter(keep),
-          path: {
-            ...path,
-            review: by.review,
-            why: by.review === path.review ? path.why : [`${worker.name} changed this.`],
-            steps: path.steps.map((step) => ({
-              ...step,
-              does: step.does.replace(`a ${path.review} design`, `a ${by.review} design`),
-            })),
-          },
-        };
         const at = new Date().toISOString();
         const issued = JSON.stringify({
           ...{ id, words: row.words, answers: row.answers, rulesVersion: row.rules_version },
-          ...{ page, drafted: row.page, result: by.result },
-          signature: { by: { id: worker.id, name: worker.name }, at, reasons: by.reasons },
+          ...{ askedBy: { id: row.asked_by, name: row.asked_by_name }, page: row.page },
+          ...{ result: by.result, reasons: by.reasons },
+          sponsor: { id: worker.id, name: worker.name },
+          at,
         });
         await tx.query(
-          `UPDATE ideas SET status = 'signed', page = $2, result = $3, reasons = $4,
-                  decided_by = $5, decided_at = $6, issued = $7, sha256 = $8 WHERE id = $1`,
-          [
-            ...[id, secretJson(page), by.result, secret(by.reasons), worker.id, at],
-            ...[secret(issued), sha256(issued)],
-          ],
+          `UPDATE ideas SET status = 'decided', result = $2, reasons = $3, decided_at = $4,
+                  issued = $5, sha256 = $6 WHERE id = $1`,
+          [id, by.result, secret(by.reasons), at, secret(issued), sha256(issued)],
         );
-        await audit(tx, worker, "idea.sign", {
+        await audit(tx, worker, "idea.decide", {
           ...{ idea: id, result: by.result, sha256: sha256(issued) },
         });
       });

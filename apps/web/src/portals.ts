@@ -11,7 +11,7 @@ export const PORTALS = {
     page: "requester",
     line: "Submit your design and follow its review through to a decision.",
     /** Who signs in with one click in a demo, one for each role (apps/api/src/accounts.ts). */
-    demo: ["project-team", "business-user"],
+    demo: ["project-team", "business-user", "sponsor"],
   },
   /** The reviewers' (named_architect) and the lead reviewers'. Its id and first page are from before it was renamed. */
   architect: {

@@ -38,9 +38,9 @@ const SEES: Record<Role, Sees> = {
   },
   named_architect: {
     portal: "Reviewer portal",
-    menu: ["Home", "Ideas", "Reviews", "Decisions", "Go-live"],
+    menu: ["Home", "Reviews", "Decisions", "Go-live"],
     first: "home",
-    opens: ["home", "ideas", "designs", "go-live", "decisions"],
+    opens: ["home", "designs", "go-live", "decisions"],
   },
   // All a reviewer has, and Governance.
   lead_reviewer: {

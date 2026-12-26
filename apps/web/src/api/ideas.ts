@@ -1,4 +1,4 @@
-/* The early architecture check: an idea, its page, and what an architect answered. */
+/* The early architecture check: an idea, its page, and what its sponsor answered. */
 import { z } from "zod";
 import { at, type Call } from "./client";
 
@@ -7,12 +7,15 @@ export type IdeaResult = z.infer<typeof ResultSchema>;
 const SummarySchema = z.object({
   id: z.string(),
   words: z.string(),
-  /** open: still being written. reused: they'll use what's there. sent: an architect has it. */
-  status: z.enum(["open", "reused", "sent", "signed"]),
+  /** open: still being written. reused: they'll use what's there. sent: the sponsor has it. */
+  status: z.enum(["open", "reused", "sent", "decided"]),
   result: ResultSchema.nullable(),
   by: z.string(),
   at: z.string(),
   own: z.boolean(),
+  sponsor: z.string().nullable(),
+  /** It was sent to this person, and they haven't decided. */
+  waits: z.boolean(),
 });
 export type IdeaSummary = z.infer<typeof SummarySchema>;
 
@@ -62,19 +65,9 @@ export const IdeaSchema = SummarySchema.extend({
     path: PathSchema.nullable(),
   }),
   rulesVersion: z.number(),
-  decided: z
-    .object({ by: z.string(), at: z.string(), reasons: z.string(), sha256: z.string() })
-    .nullable(),
+  decided: z.object({ at: z.string(), reasons: z.string() }).nullable(),
 });
 export type Idea = z.infer<typeof IdeaSchema>;
-export interface SignIdea {
-  result: IdeaResult;
-  reasons: string;
-  /** What to leave out of the page, by id. */
-  takeOut: string[];
-  review: IdeaPath["review"];
-}
-
 export function createIdeas(call: Call) {
   return {
     list: async () => z.array(SummarySchema).parse(await call("/ideas")),
@@ -85,10 +78,15 @@ export function createIdeas(call: Call) {
         .id,
     answer: async (id: string, json: IdeaAnswers) =>
       IdeaSchema.parse(await call(at("/ideas", id, "answers"), { method: "PUT", json })),
-    finish: async (id: string, to: "reused" | "sent") =>
-      IdeaSchema.parse(await call(at("/ideas", id, "finish"), { method: "POST", json: { to } })),
-    sign: async (id: string, json: SignIdea) =>
-      IdeaSchema.parse(await call(at("/ideas", id, "sign"), { method: "POST", json })),
+    /** Who can back it. */
+    sponsors: async () =>
+      z.array(z.object({ id: z.string(), name: z.string() })).parse(await call("/ideas/sponsors")),
+    send: async (id: string, sponsor: string) =>
+      IdeaSchema.parse(await call(at("/ideas", id, "send"), { method: "POST", json: { sponsor } })),
+    reuse: async (id: string) =>
+      IdeaSchema.parse(await call(at("/ideas", id, "reuse"), { method: "POST" })),
+    decide: async (id: string, json: { result: IdeaResult; reasons: string }) =>
+      IdeaSchema.parse(await call(at("/ideas", id, "decide"), { method: "POST", json })),
   };
 }
 export type IdeasApi = ReturnType<typeof createIdeas>;

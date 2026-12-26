@@ -39,9 +39,9 @@ interface Definition {
 
 const LIST = [
   {
-    id: "early-check",
-    name: "Early architecture check",
-    does: "Tells someone with an idea what to reuse, which rules apply and who approves it.",
+    id: "ideas",
+    name: "Ideas",
+    does: "Checks a new idea against what you own, your rules and who has to approve it.",
     group: "initiate",
     starts: true,
     routes: ["GET /ideas", "GET /ideas/*", "POST /ideas", "POST /ideas/*", "PUT /ideas/*"],
@@ -50,7 +50,7 @@ const LIST = [
   // refused by what they do (roles.ts).
   {
     id: "architecture-team",
-    name: "Design review",
+    name: "Reviews",
     does: "Reviews designs against enterprise standards.",
     group: "design",
     starts: true,
@@ -58,7 +58,7 @@ const LIST = [
   },
   {
     id: "threat-models",
-    name: "Threat models",
+    name: "Threats",
     does: "The security reviewer lists what could go wrong with a design.",
     group: "design",
     starts: true,
@@ -66,7 +66,7 @@ const LIST = [
   },
   {
     id: "private-check",
-    name: "Private check",
+    name: "Precheck",
     does: "Requesters see what the reviewers may raise before they submit.",
     group: "design",
     starts: true,
@@ -74,7 +74,7 @@ const LIST = [
   },
   {
     id: "copy-prompt",
-    name: "Copy the template's prompt",
+    name: "Prompt",
     does: "Puts the template on the clipboard, for an AI tool your company approves.",
     group: "design",
     starts: true,
@@ -83,7 +83,7 @@ const LIST = [
   },
   {
     id: "saved-reviews",
-    name: "Import a completed review",
+    name: "Import",
     does: "Brings in a review that a coding agent finished outside arch-desk.",
     group: "design",
     starts: true,
@@ -91,7 +91,7 @@ const LIST = [
   },
   {
     id: "assurance-team",
-    name: "Go-live review",
+    name: "Readiness",
     does: "Checks what was built is ready to go live.",
     group: "transition",
     starts: false,
@@ -99,7 +99,7 @@ const LIST = [
   },
   {
     id: "portfolio-team",
-    name: "Portfolio plan",
+    name: "Portfolio",
     does: "Plans the enterprise and its future state.",
     group: "operate",
     starts: false,
@@ -107,15 +107,15 @@ const LIST = [
   },
   {
     id: "ask-the-desk",
-    name: "Ask the desk",
-    does: "The assistant that answers questions about designs and standards.",
+    name: "Assistant",
+    does: "Answers questions about designs and standards.",
     group: "every-phase",
     starts: true,
     routes: ["GET /desk", "GET /desk/*", "POST /desk/*"],
   },
   {
     id: "emails",
-    name: "Email notifications",
+    name: "Email",
     does: "Emails people when a design needs them, or something is said or decided about it.",
     group: "every-phase",
     starts: true,
@@ -123,8 +123,8 @@ const LIST = [
   },
   {
     id: "tests-on-plan",
-    name: "Use my Claude subscription for everything",
-    does: "Reviews, writing help, Ask the desk, portfolio plans and evaluations all run on it. They count towards its limits, and nothing uses the API key.",
+    name: "Subscription",
+    does: "Runs everything on your own Claude subscription, and nothing on the API key.",
     group: "ai-and-testing",
     starts: false,
     demo: true,

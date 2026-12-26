@@ -22,7 +22,7 @@ import { workRoutes } from "./work-routes.ts";
 const ORG = "financial-group";
 const JORDAN = "p-jordan";
 const PEOPLE = {
-  business_user: "p-dana",
+  business_user: "p-maeve",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -140,7 +140,7 @@ describe("the Features page's routes", () => {
     );
     expect(log.body.entries[0]).toMatchObject({
       by: "Jordan",
-      what: "Turned Threat models off",
+      what: "Turned Threats off",
     });
     expect((await flip(app, "sign-off", false)).status).toBe(404);
   });

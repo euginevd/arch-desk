@@ -3,7 +3,7 @@ import type { LibraryPage, Rule, System } from "@arch-desk/schemas";
 // The early architecture check (docs/ideas.md): what an idea could reuse, which rules are likely to
 // apply, and who has to approve it. Plain code, with no AI model. It compares the idea's words with
 // the organisation's own systems, blueprints and rules, so everything on the page is something they
-// wrote, and says where it came from. An architect corrects it before they sign.
+// wrote, and says where it came from. The sponsor reads it, and backs the idea or doesn't.
 
 export const ANSWERS = {
   cost: ["under-50k", "50k-500k", "over-500k", "unknown"],
@@ -13,7 +13,7 @@ export const ANSWERS = {
 export type Answers = { [K in keyof typeof ANSWERS]?: (typeof ANSWERS)[K][number] | undefined };
 
 export interface Reuse {
-  /** Its place in the page, for the architect to take it out by. */
+  /** Its place in the page. */
   id: string;
   kind: "system" | "design" | "blueprint";
   name: string;
@@ -198,13 +198,12 @@ function pathFor(answers: Answers, rules: readonly AppliesRule[], usesAi: boolea
     review,
     why: why.length ? why : ["It's for staff, with no personal information and a small cost."],
     steps: [
-      { who: "An architect", does: "Corrects this page and signs it." },
-      ...(cost === "under-50k"
-        ? []
-        : [{ who: "Your sponsor", does: "Backs the idea and finds the money." }]),
+      { who: "Your sponsor", does: "Backs the idea, or doesn't. That's the next step." },
+      { who: "The architecture review board", does: "Agrees to buy it or build it." },
+      { who: "Whoever approves the money", does: "Approves the business case." },
       ...[...owners].map(([who, ids]) => ({
         who,
-        does: `Owns ${ids.join(", ")}. Talk to them before anything is designed.`,
+        does: `Owns ${ids.join(", ")}. Talk to them before it's designed.`,
       })),
       { who: "A reviewer", does: `Signs the design, after a ${review} design review.` },
       ...(usesAi ? [{ who: "A reviewer", does: "Signs the go-live, once it's been tested." }] : []),

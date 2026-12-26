@@ -17,8 +17,9 @@ export const CAN = {
   "home.read": STAFF,
   // The early architecture check. Whose idea it may be is in ideas.ts.
   "ideas.check": ["business_user", "project_team"],
-  "ideas.read": ["business_user", "project_team", "named_architect", "lead_reviewer"],
-  "ideas.decide": ["named_architect", "lead_reviewer"],
+  // A sponsor is a business user too. A lead reviewer reads them all, and decides none.
+  "ideas.back": ["business_user"],
+  "ideas.read": ["business_user", "project_team", "lead_reviewer"],
   // What was written to their own teams. A reviewer's work is on Home.
   "messages.read": ["project_team"],
   // What a project team and the reviewers write to each other on a design.
@@ -125,7 +126,7 @@ export const allowed = (roles: readonly Role[]): Action[] =>
 export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
   business_user: {
     name: "Business user",
-    does: "Checks an idea against what's already here, before a project starts. Sees nothing else",
+    does: "Checks an idea before a project starts, or backs one as its sponsor. Sees nothing else",
   },
   project_team: {
     name: "Requester",
