@@ -26,7 +26,7 @@ import { ENGINE } from "./engine.ts";
 import { repoTools } from "./plan.ts";
 import { TESTS_VERSION } from "./tests.ts";
 
-// The go-live decision (docs/analysts.md 2, steps 4 to 6). The lead analyst writes the words and
+// The go-live decision (docs/analysts.md 2, steps 4 to 6). The drafter writes the words and
 // the conditions. Code sets the result, the open points and every link to a test, from what's
 // saved at that moment. A reviewer signs it.
 
@@ -40,7 +40,7 @@ export interface GoLiveFacts {
   findings: readonly GoLiveFact[];
   proposals: readonly ControlProposal[];
   untested: PlanScope["untested"];
-  /** Null until the lead analyst has checked them, or when nobody could. */
+  /** Null until the drafter has checked them, or when nobody could. */
   suppliers: SupplierCheck | null;
 }
 
@@ -52,7 +52,7 @@ export type GoLiveFact = ControlFinding &
     retest: (ControlFinding["retest"] & { at: string }) | null;
   };
 
-/** What the lead analyst drafted. The rest of the record is worked out from the facts. */
+/** What the drafter drafted. The rest of the record is worked out from the facts. */
 export interface GoLiveDraft {
   draftedBy: string;
   draftedAt: string;
@@ -122,7 +122,7 @@ export const resultOf = (facts: GoLiveFacts) =>
 const dayAfter = (from: string, days: number) =>
   new Date(Date.parse(from) + days * 86_400_000).toISOString().slice(0, 10);
 
-/** The conditions the evidence asks for by itself, whatever the lead analyst wrote. */
+/** The conditions the evidence asks for by itself, whatever the drafter wrote. */
 function neededConditions(facts: GoLiveFacts, at: string): Condition[] {
   const month = dayAfter(at, 30);
   const owner = "Requester";

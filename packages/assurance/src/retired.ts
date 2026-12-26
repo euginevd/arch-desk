@@ -3,7 +3,7 @@ import { type Agent, AGENTS_FOLDER, loadKept } from "@arch-desk/engine";
 import { analyst, ANALYSTS, DOES } from "./team.ts";
 
 // The agents that don't work on go-live reviews any more: the six from before the analysts, and the
-// two analysts whose work the lead took over. They never run again. Saved reviews name them, so each
+// three analysts whose work the drafter took over. They never run again. Saved reviews name them, so each
 // one's files stay readable, exactly as they were released.
 
 const FOLDER = `${AGENTS_FOLDER}retired/`;
@@ -17,6 +17,7 @@ const DID: Record<string, string> = {
   "compliance-mapper": "Matched findings and fixes to the checked control table.",
   "design-reviewer": "Reviewed a system that had a repository and no test endpoint.",
   "compliance-analyst": "Matched the findings to the controls they affect.",
+  "remediation-analyst": "Worked out a fix and a guardrail for each confirmed finding.",
   "risk-analyst": "Checked the suppliers the design names against the published rules.",
 };
 export const RETIRED = Object.keys(DID);

@@ -19659,7 +19659,14 @@ function date4(params) {
 }
 
 // packages/schemas/src/common.ts
-var agentWords = (ref) => (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+var CALLED = {
+  "lead-analyst": "drafter",
+  "test-analyst": "tester"
+};
+var agentWords = (ref) => {
+  const name = ref.split("@")[0] ?? ref;
+  return CALLED[name] ?? name.replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+};
 var AgentRefSchema = external_exports.string().regex(
   /^[a-z][a-z0-9-]*@\d+\.\d+\.\d+$/,
   "Name the agent with its version, like security-architect@1.2.0"
@@ -21909,6 +21916,9 @@ var Limits = external_exports.strictObject({
   totalTokens: whole.max(1e7),
   minutes: external_exports.number().positive().max(120)
 });
+var Tools = external_exports.array(
+  external_exports.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit.")
+).max(50);
 var Settings = external_exports.strictObject({
   name: external_exports.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: external_exports.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
@@ -21916,18 +21926,17 @@ var Settings = external_exports.strictObject({
   /** How hard the model thinks before it answers. Left out, it's the model's own default. */
   thinking: external_exports.enum(["low", "medium", "high"]).optional(),
   // The engine adds submit itself, for the answer.
-  tools: external_exports.array(
-    external_exports.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit.")
-  ).max(50),
+  tools: Tools,
   reads: Reads,
   limits: Limits,
   /**
    * What else it can be asked to do, apart from its main work. Each job has its own parts to read,
-   * its own limits and at least one skill that names it. A job has no tools.
+   * its own limits and at least one skill that names it. It has no tools, unless it names some of the
+   * agent's own.
    */
   jobs: external_exports.record(
     external_exports.string().regex(SLUG, "Use a name like threat-model."),
-    external_exports.strictObject({ reads: Reads, limits: Limits })
+    external_exports.strictObject({ tools: Tools.optional(), reads: Reads, limits: Limits })
   ).optional()
 });
 var SkillTop = external_exports.strictObject({
@@ -22097,7 +22106,14 @@ function readAgent(folder, name, where, say) {
       note(`${where}/skills/${skill}/SKILL.md: agent.yaml has no job called ${job}.`);
     }
   }
-  for (const job of Object.keys(config2?.jobs ?? {})) {
+  for (const [job, { tools: tools2 = [] }] of Object.entries(config2?.jobs ?? {})) {
+    for (const tool of tools2) {
+      if (!config2?.tools.includes(tool)) {
+        note(
+          `${where}/agent.yaml: The job ${job} uses ${tool}, which isn't one of the agent's tools.`
+        );
+      }
+    }
     if (!skills.some((skill) => skill.job === job)) {
       note(`${where}/agent.yaml: The job ${job} has no skill. Name it in one, as "job: ${job}".`);
     }

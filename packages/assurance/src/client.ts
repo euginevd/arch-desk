@@ -10,7 +10,7 @@ import type { Target } from "./targets.ts";
 export const gapUrl = (t: Target, gap: string) => `${t.baseUrl}/review/gaps/${gap}/close`;
 
 /**
- * The only URLs the test analyst may call on a target: its two review routes, and the close route
+ * The only URLs the tester may call on a target: its two review routes, and the close route
  * of the demo gaps its profile names (never a gap the model picks).
  */
 export function allowedUrls(t: Target): Set<string> {

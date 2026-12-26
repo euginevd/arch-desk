@@ -23,7 +23,7 @@ import { isFixedTest } from "./test-catalogue.ts";
 import type { TestPlan } from "./threat-model.ts";
 import { TEST_IDS, type TestId, TESTS } from "./tests.ts";
 
-// Test (docs/analysts.md 2, step 2). The test analyst asks for each planned test by its id. Code
+// Test (docs/analysts.md 2, step 2). The tester asks for each planned test by its id. Code
 // writes what's sent, sends it to the one approved endpoint and judges what the system did. So the
 // analyst never picks an address, never words a test, and can't call one held.
 

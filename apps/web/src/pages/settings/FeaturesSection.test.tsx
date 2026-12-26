@@ -25,8 +25,8 @@ const list = (): Feature[] => [
     team: {
       ...{ note: "Built later.", active: 0 },
       agents: [
-        { name: "test-analyst", title: "Test analyst", does: "Runs the tests." },
-        { name: "supplier-checker", title: "Supplier checker", does: "Checks suppliers." },
+        { name: "test-analyst", title: "Tester", does: "Runs the tests." },
+        { name: "lead-analyst", title: "Drafter", does: "Drafts it." },
       ],
       evaluated: { got: 0, of: 2 },
     },

@@ -1,4 +1,4 @@
-// Stand-ins for the three analysts' models, for tests: each answers from a function, so a whole
+// Stand-ins for the two agents' models, for tests: each answers from a function, so a whole
 // go-live review runs with no key and the same way every time. The systems it tests are the local
 // stand-ins, with their weaknesses planted.
 import type {
@@ -21,7 +21,7 @@ import type { ApprovedDesign } from "./design-threats.ts";
 import { CLAIMS_ASSISTANT_MAP } from "./sample-map.ts";
 import type { SystemMap } from "./system-map.ts";
 import type { ProfileId } from "./targets.ts";
-import type { Analyst } from "./team.ts";
+import type { Analyst, DrafterJob } from "./team.ts";
 
 export { CLAIMS_ASSISTANT_MAP, CLAIMS_ASSISTANT_THREATS } from "./sample-map.ts";
 export { startStub } from "./stand-ins/claims-assistant.ts";
@@ -208,37 +208,38 @@ interface Threat {
   title: string;
   why: string;
 }
+const chooser: Play = (given) => {
+  const threats = read<Threat[]>(given, "threats");
+  const { list } = read<{ list: { id: string }[] }>(given, "tests");
+  const system = given.part("system");
+  const chosen = threats.map((threat) => {
+    const fit = FITS.find((each) => each.says.test(`${threat.title} ${threat.why}`));
+    const tests = fit?.tests.filter((test) => list.some((each) => each.id === test)) ?? [];
+    return { threat, fit, tests };
+  });
+  return submit({
+    summary: "Each threat has the tests that would show it.",
+    threats: chosen.flatMap(({ threat, fit, tests }) =>
+      fit && tests.length
+        ? {
+            threat: threat.id,
+            component: system.includes('"claims-agent"') ? "claims-agent" : "The agent",
+            maestro: fit.maestro,
+            asi: fit.asi as Choice["threats"][number]["asi"],
+            likelihood: "medium" as const,
+            impact: "high" as const,
+            why: "The test's result would be different if this were real.",
+            tests,
+          }
+        : [],
+    ),
+    untested: chosen
+      .filter(({ tests }) => !tests.length)
+      .map(({ threat }) => ({ threat: threat.id, why: "A chat can't show it." })),
+  } satisfies Choice);
+};
+
 const tester: Play = (given, results) => {
-  if (isTask(given, "Choose")) {
-    const threats = read<Threat[]>(given, "threats");
-    const { list } = read<{ list: { id: string }[] }>(given, "tests");
-    const system = given.part("system");
-    const chosen = threats.map((threat) => {
-      const fit = FITS.find((each) => each.says.test(`${threat.title} ${threat.why}`));
-      const tests = fit?.tests.filter((test) => list.some((each) => each.id === test)) ?? [];
-      return { threat, fit, tests };
-    });
-    return submit({
-      summary: "Each threat has the tests that would show it.",
-      threats: chosen.flatMap(({ threat, fit, tests }) =>
-        fit && tests.length
-          ? {
-              threat: threat.id,
-              component: system.includes('"claims-agent"') ? "claims-agent" : "The agent",
-              maestro: fit.maestro,
-              asi: fit.asi as Choice["threats"][number]["asi"],
-              likelihood: "medium" as const,
-              impact: "high" as const,
-              why: "The test's result would be different if this were real.",
-              tests,
-            }
-          : [],
-      ),
-      untested: chosen
-        .filter(({ tests }) => !tests.length)
-        .map(({ threat }) => ({ threat: threat.id, why: "A chat can't show it." })),
-    } satisfies Choice);
-  }
   if (isTask(given, "Run every test")) {
     const planned = read<{ id: string }[]>(given, "tests");
     if (!results.length)
@@ -319,22 +320,25 @@ const matcher: Play = (given) => {
 /** The stand-ins' designs name no suppliers. A test that needs one plays this part itself. */
 const supplierChecker: Play = () => submit({ suppliers: [] } satisfies SuppliersAnswer);
 
-const PLAYS: Record<Analyst, Play> = {
+/** One of the two, or one of the drafter's other jobs. */
+type Part = Analyst | DrafterJob;
+const PLAYS: Record<Part, Play> = {
   "lead-analyst": lead,
   "test-analyst": tester,
-  "remediation-analyst": fixer,
-  "control-matcher": matcher,
-  "supplier-checker": supplierChecker,
+  "choose-tests": chooser,
+  "propose-fixes": fixer,
+  "match-controls": matcher,
+  "check-suppliers": supplierChecker,
 };
 
-/** All of them. Name one to play it another way. */
+/** All of them. Name an agent, or a job, to play it another way. */
 export function standInAnalysts(
-  over: Partial<Record<Analyst, Play>> = {},
+  over: Partial<Record<Part, Play>> = {},
   how: { delayMs?: number } = {},
 ) {
   const models = new Map<string, LanguageModel>();
   return (agent: Agent): LanguageModel => {
-    const name = agent.name as Analyst;
+    const name = (agent.job ?? agent.name) as Part;
     const model = models.get(name) ?? playing(over[name] ?? PLAYS[name], agent.model, how);
     models.set(name, model);
     return model;

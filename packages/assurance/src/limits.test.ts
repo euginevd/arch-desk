@@ -69,7 +69,7 @@ describe("a phase of the review", () => {
   it("fails when an analyst can't answer in two tries, and saves no result", async () => {
     const { outcome } = await test({ modelFor: () => playing(() => submit("no")) });
     expect(outcome.status).not.toBe("done");
-    expect(outcome.status !== "done" && outcome.reason).toContain("test analyst failed twice");
+    expect(outcome.status !== "done" && outcome.reason).toContain("tester failed twice");
   });
 
   it("says when the system is down, and proves nothing", async () => {

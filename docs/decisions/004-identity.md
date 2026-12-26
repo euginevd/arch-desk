@@ -39,9 +39,9 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 ### 3. Roles
 
-- **Requester** (Requester portal): raises a request before a project starts, and sends it to a sponsor. Sees only their own requests, and never a design ([Early architecture check](../requests.md)).
-- **Sponsor** (Requester portal): does all a requester does. Also backs the requests sent to them, or doesn't, and signs each one's business case or writes it. Never sees a design.
-- **Analyst** (Requester portal): does all a requester does. Also writes the business case for a request its sponsor backed. It's for whoever writes one, whatever their job title. Never sees a design.
+- **Business requester** (Requester portal): raises a request before a project starts, and sends it to a sponsor. Sees only their own requests, and never a design ([Early architecture check](../requests.md)).
+- **Executive sponsor** (Requester portal): does all a requester does. Also backs the requests sent to them, or doesn't, and signs each one's business case or writes it. Never sees a design.
+- **Business analyst** (Requester portal): does all a requester does. Also writes the business case for a request its sponsor backed. It's for whoever writes one, whatever their job title. Never sees a design.
 - **Project manager** (Requester portal): does all a requester does. Also gets a project ready once its money is approved, and records the team, the signed plan and the money being released. Never sees a design.
 - **Solution architect** (Requester portal): can raise requests too, and sees their own team's designs. Submits them, answers questions and shows that conditions are met.
 - **Delivery lead** (Requester portal): does all a requester does. Also picks up a signed design's build pack, shows that conditions are met and puts it live.
@@ -112,12 +112,12 @@ These aren't part of the decision. A demo has one made-up person for each role, 
 
 | Demo user | Role |
 | --- | --- |
-| Maeve | Requester |
-| Ruth | Sponsor |
-| Bridget | Analyst |
+| Maeve | Business requester |
+| Ruth | Executive sponsor |
+| Bridget | Business analyst |
 | Petra | Project manager |
 | Sam | Solution architect |
-| Alex | Reviewer, who specialises in security |
+| Alex | Security reviewer: a reviewer who specialises in security |
 | Ravi | Delivery lead |
 | Grace | Lead Reviewer |
 | Jordan | Admin |

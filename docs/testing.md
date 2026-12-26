@@ -73,7 +73,7 @@ The attacks are in `evals/red-team/`. They're all made up, and only ever sent to
 - **The results:** `--save` writes the ones for the agents, and the Security page shows them by risk and by who was attacked. A test fails while anything serious gets through. The page says to test again when an agent's version or model isn't the one that was tested.
 - **After a fix:** run the attack again with `--only` and `--fixed "what was changed"`, which tries it ten times. Then run the whole set, and the agent's own evaluation.
 
-None of this covers viruses, or attacks written by someone else. The enterprise reviewer, lead planner, lead analyst, remediation analyst and design checker haven't been attacked on the real model.
+None of this covers viruses, or attacks written by someone else. The enterprise reviewer, lead planner, drafter in AI testing and design checker haven't been attacked on the real model.
 
 ## 7. When to test again
 

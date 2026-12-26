@@ -47,7 +47,7 @@ They can take a request back any time before it's decided. The sponsor gets an e
 
 The emails need a mail server ([Email](email.md)). Without one, everything still shows in arch-desk.
 
-In the demo, Maeve is an AML analyst. Most of the team's time goes on gathering the evidence for each alert. Ruth, head of financial crime, is the sponsor, and Bridget is the analyst. Tess is a second sponsor, for the requests Ruth raises. Tess isn't on the sign-in page.
+The demo follows one project, AML Agents, from start to finish. Maeve, the business requester, works on money laundering alerts, and most of the team's time goes on gathering the evidence for each alert. Ruth is the executive sponsor, and Bridget is the business analyst. A role isn't one person: a group can have as many of each as it needs, and each request has its own requester and sponsor. Tess is a second sponsor, for the requests Ruth raises. Tess isn't on the sign-in page.
 
 ## Business case
 

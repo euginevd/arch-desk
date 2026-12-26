@@ -235,7 +235,7 @@ describe("the draft", () => {
     const design = { ...review.design, text: "Letters are printed by Harbour Print each night." };
     const facts = factsOf(review, () => ({ status: "false_positive", reason: "Test data." }));
     const risk = standInAnalysts({
-      "supplier-checker": () =>
+      "check-suppliers": () =>
         submit({
           suppliers: [
             {

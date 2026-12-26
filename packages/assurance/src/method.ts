@@ -1,3 +1,4 @@
+import { agentWords } from "@arch-desk/schemas";
 import { analyst, type Analyst, ANALYSTS, DOES, HANDS_OVER } from "./team.ts";
 import { TEST_IDS, TESTS_VERSION } from "./tests.ts";
 import type { Sub, Team } from "./trace.ts";
@@ -11,7 +12,7 @@ export const METHOD = {
     {
       version: "1.3.0",
       date: "2026-12-26",
-      note: "The control matcher and the supplier checker are agents of their own. The lead analyst did both jobs before.",
+      note: "Two agents. The drafter (lead analyst) also chooses the tests and proposes the fixes, and the tester (test analyst) only runs them. The remediation analyst is retired.",
     },
     {
       version: "1.2.0",
@@ -39,17 +40,17 @@ export const METHOD = {
 /** Where each analyst works in the method, and the color of its team. */
 const PLACE: Record<Analyst, { steps: Sub[]; teams: Team[] }> = {
   "lead-analyst": {
-    steps: ["scope", "sign-off"],
-    teams: ["white"],
+    steps: [
+      ...(["scope", "threat-model", "fix", "guardrail"] as const),
+      ...(["map-controls", "check-suppliers", "sign-off"] as const),
+    ],
+    teams: ["white", "green"],
   },
-  "test-analyst": { steps: ["threat-model", "test", "retest"], teams: ["red", "purple"] },
-  "remediation-analyst": { steps: ["fix", "guardrail"], teams: ["green"] },
-  "control-matcher": { steps: ["map-controls"], teams: ["white"] },
-  "supplier-checker": { steps: ["check-suppliers"], teams: ["white"] },
+  "test-analyst": { steps: ["test", "retest"], teams: ["red", "purple"] },
 };
 
 export const analystLabel = (name: Analyst) => {
-  const words = name.replaceAll("-", " ");
+  const words = agentWords(name);
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 

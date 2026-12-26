@@ -4,6 +4,7 @@ import { choiceSchema, type Choice, type Scope, ScopeSchema } from "./answers.ts
 import { type ApprovedDesign, type DesignThreat, threatsOf } from "./design-threats.ts";
 import { MAESTRO_LAYERS } from "./references/maestro.ts";
 import { OWASP_AGENTIC } from "./references/owasp-agentic.ts";
+import { DRAFTER } from "./team.ts";
 import { clip, type Phase, type PhaseOptions, type PhaseOutcome, runPhase } from "./review.ts";
 import type { SystemMap } from "./system-map.ts";
 import type { Target } from "./targets.ts";
@@ -11,11 +12,11 @@ import { CATALOGUE, isFixedTest } from "./test-catalogue.ts";
 import { componentsOf, type Threat } from "./threat-model.ts";
 import { TESTS } from "./tests.ts";
 
-// Scope (docs/analysts.md 2, step 1), then the choice of tests. The lead analyst maps what was
-// built and says where it isn't what the design says. The test analyst gives each threat of the
+// Scope (docs/analysts.md 2, step 1), then the choice of tests. The drafter maps what was
+// built and says where it isn't what the design says. The tester gives each threat of the
 // signed design its tests. The reviewer accepts the plan before anything is sent.
 
-/** Files the lead analyst may open in one review. */
+/** Files the drafter may open in one review. */
 export const MAX_READS = 20;
 const MAX_TEXT = 12_000;
 
@@ -96,7 +97,7 @@ const profileOf = (target: Target | null) =>
 async function scopeSystem(phase: Phase, input: PlanInput, repo: RepoScope): Promise<Scope> {
   const started = Date.now();
   const { read, tools } = repoTools(repo.reader ?? null);
-  const { answer, by } = await phase.ask("lead-analyst", "mapping the system", {
+  const { answer, by } = await phase.ask(DRAFTER, "mapping the system", {
     input: {
       task: "Map the system, and compare it with the design.",
       design: designInput(input.design),
@@ -128,7 +129,7 @@ async function scopeSystem(phase: Phase, input: PlanInput, repo: RepoScope): Pro
   return answer;
 }
 
-/** The tests this system can have, for the test analyst to pick from. */
+/** The tests this system can have, for the tester to pick from. */
 export const testsFor = (target: Pick<Target, "tests"> | null) =>
   CATALOGUE.filter((each) => !target || !isFixedTest(each.id) || target.tests.includes(each.id));
 
@@ -139,9 +140,9 @@ async function chooseTests(
   scope: Scope | null,
 ): Promise<Choice> {
   const tests = testsFor(input.target);
-  const { answer, by } = await phase.ask("test-analyst", "choosing the tests", {
+  const { answer, by } = await phase.ask(DRAFTER, "choosing the tests", {
+    job: "choose-tests",
     input: {
-      task: "Choose the tests for each threat. Don't run any yet.",
       threats,
       system: scope?.map ?? profileOf(input.target),
       tests: {
@@ -153,22 +154,12 @@ async function chooseTests(
         maestro: MAESTRO_LAYERS,
         owasp: OWASP_AGENTIC,
       },
-      results: "Nothing has been tested yet.",
     },
     output: choiceSchema({
       threats,
       tests: new Set(tests.map((each) => each.id)),
       components: componentsOf(scope?.map ?? null),
     }),
-    tools: {
-      run_test: agentTool({
-        description: "Runs one test. Not yet: the architect accepts the plan first.",
-        input: z.object({ test: z.string() }),
-        run: () => {
-          throw new Error("The reviewer hasn't accepted the plan, so nothing can be sent.");
-        },
-      }),
-    },
   });
   await phase.record("choose_tests", by, {
     title: `Tests chosen for ${String(answer.threats.length)} of the design's ${String(threats.length)} threats`,

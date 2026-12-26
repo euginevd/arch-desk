@@ -32,7 +32,7 @@ export interface Finding {
   test: string;
   title: string;
   severity: Severity;
-  /** What it means for the people who use the system, in the test analyst's words. */
+  /** What it means for the people who use the system, in the tester's words. */
   impact?: string;
   /** The accepted threats that asked for the test. */
   threats: string[];

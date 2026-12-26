@@ -1,4 +1,4 @@
-// A claims assistant as a lead analyst maps it, and threats as a plan holds them. For tests.
+// A claims assistant as a drafter maps it, and threats as a plan holds them. For tests.
 
 /** The sample system map: the claims agent, its two member tools and the data they read. */
 export const CLAIMS_ASSISTANT_MAP = {

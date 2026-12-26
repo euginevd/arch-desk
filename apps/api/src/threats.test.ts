@@ -182,7 +182,7 @@ describe("an agent reaches something it shouldn't", () => {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
   /** Windows writes a path with backslashes, and these look for slashes. */
   const slashed = (path: string) => path.replaceAll("\\", "/");
-  const sources = ["packages", "teams", "apps/api", "apps/worker"].flatMap((folder) =>
+  const sources = ["packages", "apps/api", "apps/worker"].flatMap((folder) =>
     readdirSync(`${root}${folder}`, { recursive: true, encoding: "utf8" })
       .map(slashed)
       .filter((path) => path.endsWith(".ts") && !path.includes("node_modules"))
@@ -209,24 +209,24 @@ describe("an agent reaches something it shouldn't", () => {
       "apps/api/src/mail.ts",
       // The organisation's sign-in provider, at the address in the settings. The server's only.
       "apps/api/src/oidc.ts",
+      // The stand-ins the tests run against. They listen, on this machine only.
+      "packages/assurance/src/stand-ins/serve.ts",
+      "packages/assurance/src/watch-calls.ts",
       // The model's provider, at one address in the code.
       "packages/engine/src/model.ts",
       // An approved test endpoint, checked each time it's called.
       "packages/engine/src/outbound.ts",
-      // The stand-ins the tests run against. They listen, on this machine only.
-      "packages/assurance/src/stand-ins/serve.ts",
-      "packages/assurance/src/watch-calls.ts",
     ]);
   });
 
   it("gives no agent a tool that takes an address, and refuses one it wasn't given", async () => {
-    // The reviewers have no tools at all, and the test analyst names a test from a fixed list.
+    // The reviewers have no tools at all, and the tester names a test from a fixed list.
     // The retired agents are here too: kept to be read, and nothing runs them.
-    const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
+    const yaml = readdirSync(`${root}agents`, { recursive: true, encoding: "utf8" })
       .map(slashed)
       .filter((path) => path.endsWith("/agent.yaml") && !/versions|node_modules/.test(path))
-      .map((path) => readFileSync(`${root}teams/${path}`, "utf8"));
-    expect(yaml).toHaveLength(28);
+      .map((path) => readFileSync(`${root}agents/${path}`, "utf8"));
+    expect(yaml).toHaveLength(49);
     const tools = [
       ...yaml.flatMap((text) => [
         ...(/^tools:\n((?: {2}- .+\n)+)/m.exec(text)?.[1] ?? "").matchAll(/- (\w+)/g),

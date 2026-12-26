@@ -1,4 +1,4 @@
-// Fix and Prevent: the remediation analyst proposes, and only the project team's change closes a
+// Fix and Prevent: the drafter proposes, and only the project team's change closes a
 // stand-in's gap.
 import { describe, expect, it } from "vitest";
 import { closeGap, NotAllowlisted, reviewFetch } from "./client.ts";
@@ -77,8 +77,8 @@ describe("the fix phase", () => {
       ["p2", "f1", "guardrail"],
     ]);
     expect(steps.map((s) => [s.method, s.sub, s.team, s.agent])).toEqual([
-      ["fix", "fix", "green", "remediation-analyst"],
-      ["prevent", "guardrail", "green", "remediation-analyst"],
+      ["fix", "fix", "green", "lead-analyst"],
+      ["prevent", "guardrail", "green", "lead-analyst"],
     ]);
     expect(steps[0]?.result).toContain("Waits for the reviewer's approval.");
     expect(opened).toEqual(["src/tools.py"]);

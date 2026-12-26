@@ -3,8 +3,9 @@ import { ruleText } from "@arch-desk/engine";
 import { suppliersSchema } from "./answers.ts";
 import type { ApprovedDesign } from "./design-threats.ts";
 import { clip, type Phase } from "./review.ts";
+import { DRAFTER } from "./team.ts";
 
-// Checks (docs/analysts.md 2, step 4). The lead analyst lists the suppliers the signed design
+// Checks (docs/analysts.md 2, step 4). The drafter lists the suppliers the signed design
 // names, and what the published rules ask of each that the design doesn't show. Code checks that
 // each one is really named there, and that each gap names a real rule.
 
@@ -47,7 +48,7 @@ export const withGaps = (check: SupplierCheck | null): Supplier[] =>
   check?.suppliers.filter((each) => each.gaps.length > 0) ?? [];
 
 /**
- * Asks the supplier checker for the suppliers, inside a phase. Null when nobody could check them,
+ * Asks the drafter for the suppliers, inside a phase. Null when nobody could check them,
  * because the design's words were deleted for being old or there are no published rules.
  */
 export async function askForSuppliers(
@@ -55,7 +56,8 @@ export async function askForSuppliers(
   { design, rules }: { design: ApprovedDesign; rules: RulesGiven | null },
 ): Promise<SupplierCheck | null> {
   if (design.text === null || !rules?.rules.length) return null;
-  const { answer, by } = await phase.ask("supplier-checker", "checking the suppliers", {
+  const { answer, by } = await phase.ask(DRAFTER, "checking the suppliers", {
+    job: "check-suppliers",
     input: {
       design: {
         ...{ record: design.recordId, name: design.name, version: design.version },

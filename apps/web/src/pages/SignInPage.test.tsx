@@ -29,7 +29,7 @@ const PEOPLE: TestAccount[] = [
   },
   {
     key: "administrator",
-    job: "Application admin",
+    job: "Admin",
     specialties: [],
     name: "Jordan",
     company: "Acme Bank",
@@ -69,7 +69,7 @@ describe("each portal's own door", () => {
       "Alex",
       "Enterprise security architect",
     ],
-    ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Application admin"],
+    ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Admin"],
   ])("%s", async (page, portal, title, name, job) => {
     at(page);
     open();

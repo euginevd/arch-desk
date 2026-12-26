@@ -5,9 +5,17 @@ import { day, when } from "../../when";
 // What the review page says and lets this person do, worked out from what the server sent. The
 // server checks every one of these again.
 
+/** The two in AI testing. Signed records keep their first names. */
+const CALLED: Partial<Record<string, string>> = {
+  "lead-analyst": "drafter",
+  "test-analyst": "tester",
+};
+
 /** "security-architect@1.0.0" as people say it: "security reviewer". "Architect" is for people. */
-export const agentWords = (ref: string): string =>
-  (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+export const agentWords = (ref: string): string => {
+  const name = ref.split("@")[0] ?? ref;
+  return CALLED[name] ?? name.replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+};
 export const agentLabel = (ref: string): string => {
   const words = agentWords(ref);
   return words.charAt(0).toUpperCase() + words.slice(1);

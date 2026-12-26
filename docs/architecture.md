@@ -14,7 +14,7 @@ Each agent does one job and is reused wherever that job comes up. Code calls the
 | Business case | Case writer |
 | Design, writing one | Design writer, document sorter, section rewriter, diagram redrawer, finding answerer, design checker |
 | Design, reviewing one | Enterprise, domain, solution, security and chief reviewers, threat analyst |
-| Transition | Test analyst, remediation analyst, control matcher, supplier checker, lead analyst |
+| Transition, with AI testing on | Tester, drafter |
 | Operate | Portfolio planner, lead planner |
 | Every phase | Desk assistant |
 

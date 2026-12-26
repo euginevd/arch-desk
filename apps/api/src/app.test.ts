@@ -51,15 +51,15 @@ describe("demo sign-in", () => {
     }[];
     expect(list.map((each) => [each.job, each.name])).toEqual([
       ["Every role", "Casey"],
-      ["AML analyst", "Maeve"],
-      ["Head of financial crime", "Ruth"],
-      ["Analyst", "Bridget"],
+      ["Business requester", "Maeve"],
+      ["Executive sponsor", "Ruth"],
+      ["Business analyst", "Bridget"],
       ["Project manager", "Petra"],
-      ["Architect", "Sam"],
-      ["Reviewer", "Alex"],
+      ["Solution architect", "Sam"],
+      ["Security reviewer", "Alex"],
       ["Delivery lead", "Ravi"],
       ["Lead reviewer", "Grace"],
-      ["Application admin", "Jordan"],
+      ["Admin", "Jordan"],
     ]);
   });
 
@@ -89,7 +89,7 @@ describe("demo sign-in", () => {
       name: "Sam",
       email: "sam@financialgroup.example",
       workspace: "Financial Group",
-      job: "Architect",
+      job: "Solution architect",
       logo: null,
       named: false,
       emails: true,

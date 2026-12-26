@@ -1,6 +1,6 @@
 // Retest (Prove · Retest): reruns exactly the tests that broke, with the same
 // plan and engine version, against the system after the fix. Each one runs twice; a finding is
-// fixed only when both runs hold. Code sends and code judges. The test analyst only sums it up.
+// fixed only when both runs hold. Code sends and code judges. The tester only sums it up.
 // "Retest all" also reruns the rest of the plan, to check nothing else regressed.
 import { agentTool } from "@arch-desk/engine";
 import { z } from "zod";
@@ -332,7 +332,7 @@ export interface Retested {
 }
 
 /**
- * The retest phase. Code reruns the tests and judges them, then the test analyst says what it means
+ * The retest phase. Code reruns the tests and judges them, then the tester says what it means
  * in a few words. The results stand without those words, so a failure there never loses them.
  */
 export const retestReview = (input: RetestInput): Promise<PhaseOutcome<Retested>> =>

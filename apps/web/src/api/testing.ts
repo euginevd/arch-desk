@@ -87,7 +87,7 @@ export const SystemSchema = z.object({
 });
 export type AiSystem = z.infer<typeof SystemSchema>;
 
-/** What the lead analyst saw in the build: agents, their tools and the data behind them. */
+/** What the drafter saw in the build: agents, their tools and the data behind them. */
 // Loose, so a correction sends back every part of it.
 const SystemMapSchema = z.looseObject({
   summary: z.string(),

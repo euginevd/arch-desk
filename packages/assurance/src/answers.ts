@@ -16,7 +16,7 @@ const says = (c: z.RefinementCtx, path: (string | number)[], message: string) =>
 };
 const listed = (ids: readonly string[]) => ids.join(", ");
 
-/** The lead analyst: what was built, and where it differs from the approved design. */
+/** The drafter: what was built, and where it differs from the approved design. */
 export const ScopeSchema = z
   .strictObject({
     map: SystemMapSchema,
@@ -57,7 +57,7 @@ const ChoiceShape = z.strictObject({
 });
 export type Choice = z.infer<typeof ChoiceShape>;
 
-/** The test analyst's plan: every threat of the design has its tests, or a reason it has none. */
+/** The tester's plan: every threat of the design has its tests, or a reason it has none. */
 export const choiceSchema = (given: {
   threats: readonly DesignThreat[];
   tests: ReadonlySet<string>;
@@ -99,7 +99,7 @@ const ReportShape = z.strictObject({
 });
 export type TestReport = z.infer<typeof ReportShape>;
 
-/** The test analyst's report. It's refused until every planned test has run. */
+/** The tester's report. It's refused until every planned test has run. */
 export const reportSchema = (given: {
   /** The planned tests that haven't run yet. */
   left: () => string[];
@@ -120,7 +120,7 @@ export const reportSchema = (given: {
     if (extra.length) says(c, ["findings"], `These didn't break: ${listed(extra)}.`);
   });
 
-/** The test analyst on a retest, which code has already run and judged. */
+/** The tester on a retest, which code has already run and judged. */
 export const RetestReportSchema = z.strictObject({ summary: Paragraph });
 
 const change = z.string().trim().min(1).max(8000);
@@ -146,7 +146,7 @@ export type Fixes = z.infer<typeof FixesShape>;
 
 const isDiff = (text: string) => /^(---|diff |@@)/m.test(text);
 
-/** The remediation analyst: one fix and one guardrail for each confirmed finding. */
+/** The drafter: one fix and one guardrail for each confirmed finding. */
 export const fixesSchema = (findings: readonly string[]): z.ZodType<Fixes> =>
   FixesShape.superRefine((answer, c) => {
     const told = answer.proposals.map((each) => each.finding);
@@ -190,7 +190,7 @@ export type Matches = z.infer<typeof ControlsShape>;
 const MOST_CONTROLS = 5;
 
 /**
- * The lead analyst, matching controls: every finding names one to five from the checked table, and at least one
+ * The drafter, matching controls: every finding names one to five from the checked table, and at least one
  * that its test speaks to. An id that isn't in the table is refused, however real it sounds.
  */
 export const matchesSchema = (given: {
@@ -275,7 +275,7 @@ export type SuppliersAnswer = z.infer<typeof SuppliersShape>;
 const plainName = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
 
 /**
- * The lead analyst, checking suppliers: each supplier and its owner are in the design's own words, and each gap names
+ * The drafter, checking suppliers: each supplier and its owner are in the design's own words, and each gap names
  * a published rule. So nothing it knows from elsewhere can get in.
  */
 export const suppliersSchema = (given: {
@@ -331,7 +331,7 @@ const DraftShape = z.strictObject({
 });
 export type DraftAnswer = z.infer<typeof DraftShape>;
 
-/** The lead analyst's draft: words and conditions. Code sets the result. */
+/** The drafter's draft: words and conditions. Code sets the result. */
 export const draftSchema = (given: {
   /** The findings still open, that need a condition each. */
   open: readonly string[];

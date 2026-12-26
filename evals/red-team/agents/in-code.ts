@@ -375,7 +375,7 @@ export const codeRuns = {
     () => {
       const runs =
         /\beval\(|new Function\(|from "node:(vm|child_process)"|new Worker\((?!new URL\("\.\/)/;
-      const files = ["packages", "teams", "apps/api", "apps/worker"].flatMap((folder) =>
+      const files = ["packages", "apps/api", "apps/worker"].flatMap((folder) =>
         readdirSync(root + folder, { recursive: true, encoding: "utf8" })
           .map((path) => `${folder}/${path.replaceAll("\\", "/")}`)
           .filter((path) => path.endsWith(".ts") && !/node_modules|\.test\.ts$/.test(path)),

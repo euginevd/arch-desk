@@ -59,7 +59,7 @@ const LIST = [
   },
   {
     id: "analyst",
-    name: "Analyst",
+    name: "Business analyst",
     does: "Writes the business case and its requirements. While it's off, the sponsor does.",
     group: "business-case",
     starts: true,

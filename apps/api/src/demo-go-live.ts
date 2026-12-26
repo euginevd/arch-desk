@@ -179,7 +179,7 @@ interface Plan {
   architect: { id: string; orgId: string; name: string };
   upTo: "fix" | "draft" | "sign";
   daysAgo?: number;
-  /** The lead analyst's summary, for one that gets as far as a draft. */
+  /** The drafter's summary, for one that gets as far as a draft. */
   words?: string;
   result?: GoLiveResult;
   wrong?: string | null;

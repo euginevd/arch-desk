@@ -72,7 +72,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The desk reads code through a GitHub App that belongs to the organisation's own account. An admin makes it from the app. What GitHub sends back is taken only from the person who asked, within an hour. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
 - Uploaded standards are never written to disk, and a zip opens no more than its limits allow, whatever size it says it is (`apps/api/src/rules-upload.ts`).
 - No personal access tokens. Repository names, refs and file paths are checked before they go into a URL, so none can climb out of the repository.
-- The remediation analyst only proposes a change. A reviewer approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
+- The drafter only proposes a change. A reviewer approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
 
 ### A design leaks through the model's provider
 

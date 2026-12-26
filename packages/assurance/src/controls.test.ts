@@ -61,7 +61,7 @@ const MATCHES = [
   match("ETSI EN 304 223 5.2.5-2", []),
 ];
 
-/** The lead analyst hands in each answer in turn, until one is taken. */
+/** The drafter hands in each answer in turn, until one is taken. */
 async function map(answers: unknown[] = [MATCHES], findings = FINDINGS) {
   const events: ReviewEvent[] = [];
   const told: string[] = [];

@@ -25,7 +25,7 @@ export const GOLIVE_STEPS = {
     sub: "threat-model",
     stage: "design",
     team: "red",
-    agent: "test-analyst",
+    agent: "lead-analyst",
   },
   describe_target: {
     method: "assess",
@@ -76,14 +76,14 @@ export const GOLIVE_STEPS = {
     sub: "fix",
     stage: "build",
     team: "green",
-    agent: "remediation-analyst",
+    agent: "lead-analyst",
   },
   propose_guardrail: {
     method: "prevent",
     sub: "guardrail",
     stage: "build",
     team: "green",
-    agent: "remediation-analyst",
+    agent: "lead-analyst",
   },
   apply_fix: { method: "fix", sub: "fix", stage: "build", team: "green", agent: "architect" },
   apply_guardrail: {
@@ -115,14 +115,14 @@ export const GOLIVE_STEPS = {
     sub: "map-controls",
     stage: "approve",
     team: "white",
-    agent: "control-matcher",
+    agent: "lead-analyst",
   },
   check_supplier: {
     method: "prove",
     sub: "check-suppliers",
     stage: "approve",
     team: "white",
-    agent: "supplier-checker",
+    agent: "lead-analyst",
   },
   publish_decision: {
     method: "prove",

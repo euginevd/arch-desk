@@ -84,23 +84,12 @@ export const JOBS: readonly Job[] = [
   },
   {
     name: "test-analyst",
-    does: "Tests the system against the design's threats, and again after each fix.",
+    does: "Runs the tests, and runs them again after each fix.",
     ...GO_LIVE,
   },
-  {
-    name: "remediation-analyst",
-    does: "Works out a fix and a guardrail for each confirmed finding.",
-    ...GO_LIVE,
-  },
-  {
-    name: "control-matcher",
-    does: "Matches the findings to the controls they affect.",
-    ...GO_LIVE,
-  },
-  { name: "supplier-checker", does: "Checks the suppliers the design names.", ...GO_LIVE },
   {
     name: "lead-analyst",
-    does: "Compares the build with the design, and drafts the go-live decision.",
+    does: "Plans the tests, suggests the fixes and drafts the go-live decision.",
     ...GO_LIVE,
   },
   { name: "portfolio-planner", does: "Owners, double-ups, old technology and costs.", ...PLAN },

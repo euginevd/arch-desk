@@ -1,11 +1,19 @@
 import { z } from "zod";
 
+/** The two in AI testing. Signed records keep their first names. */
+const CALLED: Partial<Record<string, string>> = {
+  "lead-analyst": "drafter",
+  "test-analyst": "tester",
+};
+
 /**
  * An agent as people say it: "security reviewer" for security-architect@1.2.0. Its own name stays as
  * it is in every record, and the pages call an AI one a reviewer too.
  */
-export const agentWords = (ref: string): string =>
-  (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+export const agentWords = (ref: string): string => {
+  const name = ref.split("@")[0] ?? ref;
+  return CALLED[name] ?? name.replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+};
 
 /** An agent and its version, such as security-architect@1.2.0. */
 export const AgentRefSchema = z

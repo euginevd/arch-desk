@@ -89,9 +89,9 @@ There's one web app with three portals. In the demo, a made-up person has each r
 
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
-| **Requester:** check a request, send a design in and see where it's up to | Home, Designs, Requests. A requester, a sponsor and an analyst have just Home | Maeve, AML analyst, raises requests. Ruth, head of financial crime, sponsors them. Bridget, analyst, writes the business cases. Sam is the solution architect |
-| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Requests and Governance | Alex, enterprise security architect. Grace, enterprise architect, is the lead reviewer |
-| **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan, application admin |
+| **Requester:** check a request, send a design in and see where it's up to | Home, Designs, Requests. A requester, a sponsor and an analyst have just Home | Maeve, business requester. Ruth, executive sponsor. Bridget, business analyst. Petra, project manager. Sam, solution architect. Ravi, delivery lead |
+| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Requests and Governance | Alex, security reviewer. Grace, lead reviewer |
+| **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan, admin |
 
 It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
@@ -197,15 +197,12 @@ Five AI reviewers check each design. None of them has a tool: the engine hands e
 | Security reviewer | Trust boundaries, threats and controls | The diagram, the data and its rules |
 | Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
 
-Five do the go-live review:
+Two do AI testing, a light first test of an AI system before go-live. It doesn't replace your own security testing, and it has its own switch:
 
-| Analyst | Responsibility | Tools |
+| Agent | Responsibility | Tools |
 | --- | --- | --- |
-| Lead analyst | Maps what was built, compares it with the signed design and drafts the go-live decision | Reads files in one repository, at one commit |
-| Test analyst | Chooses the tests from the design's threats, runs them, and runs them again after each fix | Runs a test from the fixed list, on the approved endpoint |
-| Remediation analyst | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
-| Control matcher | Matches findings to a checked table of controls | None |
-| Supplier checker | Checks the suppliers the design names against the published rules | None |
+| Tester | Runs the planned tests, and runs them again after each fix | Runs a test from the fixed list, on the approved endpoint |
+| Drafter | Compares what was built with the signed design, plans the tests, suggests the fixes, checks the controls and suppliers, and drafts the go-live decision | Reads files in one repository, at one commit. None for planning tests or checking controls and suppliers |
 
 </details>
 

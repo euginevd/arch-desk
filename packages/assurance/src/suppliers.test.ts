@@ -32,7 +32,7 @@ const PRINT = {
   gaps: [{ rule: "STD-942", missing: "There's no tested way to leave." }],
 };
 
-/** The lead analyst hands in each answer in turn, until one is taken. */
+/** The drafter hands in each answer in turn, until one is taken. */
 async function check(
   answers: unknown[],
   { text = TEXT, rules = [RULE] }: { text?: string | null; rules?: Rule[] } = {},
@@ -86,7 +86,7 @@ describe("checking the suppliers", () => {
     });
     const steps = events.flatMap((e) => (e.kind === "step" ? [e.step] : []));
     expect(steps[1]).toMatchObject({
-      ...{ agent: "supplier-checker", sub: "check-suppliers", tags: ["STD-942"] },
+      ...{ agent: "lead-analyst", sub: "check-suppliers", tags: ["STD-942"] },
       result: "It prints the letters. Missing: There's no tested way to leave (STD-942).",
     });
   });

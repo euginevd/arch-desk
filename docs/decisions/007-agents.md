@@ -36,7 +36,7 @@ Each agent does one job, and is reused wherever that job comes up. No agent belo
 
 ## Implications
 
-- An agent with a second job is split, and the new one starts without a score.
+- An agent with a second job is split, and the new one starts without a score. AI testing is the exception: it's a light first test, so two agents share it. One runs the tests and the other does the rest, and the rest of its jobs each run alone with only what they need.
 - Agents keep their names, because signed records and scores use them.
 - The five that review designs still say "Architecture Team" in their own instructions. Changing scored words means scoring them again.
 

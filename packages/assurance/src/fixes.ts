@@ -4,8 +4,9 @@ import type { Finding } from "./findings.ts";
 import { repoTools } from "./plan.ts";
 import { type PhaseOptions, type PhaseOutcome, type Proposal, runPhase } from "./review.ts";
 import type { SystemMap } from "./system-map.ts";
+import { DRAFTER } from "./team.ts";
 
-// Fix and guardrail (docs/analysts.md 2, step 3). The remediation analyst only proposes. The named
+// Fix and guardrail (docs/analysts.md 2, step 3). The drafter only proposes. The named
 // architect approves, the project team makes the change, and then the same test runs again.
 
 export interface FixInput extends PhaseOptions {
@@ -17,7 +18,8 @@ export interface FixInput extends PhaseOptions {
 
 export const proposeFixes = (input: FixInput): Promise<PhaseOutcome<Proposal[]>> =>
   runPhase(input, async (phase) => {
-    const { answer, by } = await phase.ask("remediation-analyst", "proposing the fixes", {
+    const { answer, by } = await phase.ask(DRAFTER, "proposing the fixes", {
+      job: "propose-fixes",
       input: {
         findings: input.findings.map(
           ({ id, title, severity, component, why, impact, evidence, fix }) => ({

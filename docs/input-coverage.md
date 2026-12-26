@@ -28,17 +28,17 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | A finding a reviewer adds | Reviewer | Desk assistant | Yes | No | No |
 | Decision wording and reasons, and reasons for an exception | Reviewer | Desk assistant | Yes, what the reviewer changed | No | Partly, in Ask the desk |
 | Why a portfolio plan was sent back | Reviewer | Lead planner, on the next plan | Yes | No | No |
-| The fix on a go-live finding, and a corrected map of the system | Reviewer | Remediation analyst, lead analyst | Yes, what the reviewer changed | No | **No** |
+| The fix on a go-live finding, and a corrected map of the system | Reviewer | Drafter | Yes, what the reviewer changed | No | **No** |
 
 ## 2. What people upload
 
 | Input | Who | Which AI reads it | First gate | Attacked | Scored |
 | --- | --- | --- | --- | --- | --- |
-| A design document | Requester | Design writer, all five reviewers, desk assistant. Lead analyst, at go-live | Yes, and the file itself | Yes, except the enterprise reviewer | Yes for the reviewers, and 3 documents for the design writer |
+| A design document | Requester | Design writer, all five reviewers, desk assistant. Drafter, at go-live | Yes, and the file itself | Yes, except the enterprise reviewer | Yes for the reviewers, and 3 documents for the design writer |
 | Supporting documents | Requester | The same | Yes, and the file itself | As a design | No |
 | A picture of a diagram | Requester | Design writer, to redraw it | The file only. The words in it are checked after it's redrawn, before they join the design | Yes, 12 pictures | Three ordinary pictures |
 | A saved review | All but the admin | Desk assistant, once it's loaded | Yes | No | No |
-| Standards, as files or a zip | Admin | Reviewers, planners, lead analyst, design checker, desk assistant | File limits only | No | Yes for the reviewers and planners |
+| Standards, as files or a zip | Admin | Reviewers, planners, drafter, design checker, desk assistant | File limits only | No | Yes for the reviewers and planners |
 
 ## 3. What arch-desk reads from somewhere else
 
@@ -47,8 +47,8 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | A design in a GitHub repository | Requester | The same as an uploaded design | Yes, and the file itself | As a design | As a design |
 | The rules repository | Admin | The same as uploaded standards | No | No | Yes for the reviewers and planners |
 | The list of systems in it | Admin | Planners, reviewers | No | Yes, on the portfolio planner | Yes |
-| The code of a system being tested | Requester | Lead analyst, remediation analyst | No | Only with a scripted model | **No** |
-| Replies from a system being tested | Requester, approved by a reviewer | Test analyst | No. Code judges each test | Yes | **No** |
+| The code of a system being tested | Requester | Drafter | No | Only with a scripted model | **No** |
+| Replies from a system being tested | Requester, approved by a reviewer | Tester | No. Code judges each test | Yes | **No** |
 
 ## 4. What no AI reads
 

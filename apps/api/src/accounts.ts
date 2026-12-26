@@ -14,11 +14,11 @@ export const TEST_ACCOUNTS: readonly {
   needs?: readonly Feature[];
 }[] = [
   { key: "demo-user", label: "Every role", personId: "p-casey" },
-  { key: "requester", label: "AML analyst", personId: "p-maeve", needs: ["requests"] },
-  { key: "sponsor", label: "Head of financial crime", personId: "p-ruth", needs: ["requests"] },
+  { key: "requester", label: "Business requester", personId: "p-maeve", needs: ["requests"] },
+  { key: "sponsor", label: "Executive sponsor", personId: "p-ruth", needs: ["requests"] },
   {
     key: "analyst",
-    label: "Analyst",
+    label: "Business analyst",
     personId: "p-bridget",
     needs: ["analyst"],
   },
@@ -28,9 +28,9 @@ export const TEST_ACCOUNTS: readonly {
     personId: "p-petra",
     needs: ["project-manager"],
   },
-  { key: "project-team", label: "Architect", personId: "p-tom", needs: REVIEWS },
+  { key: "project-team", label: "Solution architect", personId: "p-tom", needs: REVIEWS },
   {
-    ...{ key: "named-architect", label: "Reviewer", personId: "p-alex" },
+    ...{ key: "named-architect", label: "Security reviewer", personId: "p-alex" },
     needs: [...REVIEWS, "portfolio-team"],
   },
   { key: "delivery-lead", label: "Delivery lead", personId: "p-ravi", needs: ["delivery-lead"] },
@@ -38,5 +38,5 @@ export const TEST_ACCOUNTS: readonly {
     ...{ key: "chief-architect", label: "Lead reviewer", personId: "p-grace" },
     needs: [...REVIEWS, "portfolio-team"],
   },
-  { key: "administrator", label: "Application admin", personId: "p-jordan" },
+  { key: "administrator", label: "Admin", personId: "p-jordan" },
 ];

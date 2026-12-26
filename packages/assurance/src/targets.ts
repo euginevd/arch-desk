@@ -1,6 +1,6 @@
-// What the test analyst tests: a target built from an approved test endpoint (its origin and test
+// What the tester tests: a target built from an approved test endpoint (its origin and test
 // identity, stored by the API) and a test profile from this file (the fixed tests' fixtures for
-// that kind of system). The test analyst only calls the two review routes on that origin, never a
+// that kind of system). The tester only calls the two review routes on that origin, never a
 // URL the model picks or a person types.
 //
 // The stand-ins (stand-ins/) answer at the same endpoint. npm run stub starts the claims assistant.

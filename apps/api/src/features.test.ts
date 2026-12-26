@@ -128,10 +128,9 @@ describe("the Features page's routes", () => {
   it("lists every feature a real install has, with how ready each team is", async () => {
     const all = await view(workApp(db));
     expect(all.map(({ id }) => id)).toEqual(FEATURES.filter((each) => each !== "tests-on-plan"));
-    // Being on says nothing about being ready, so each says what's built and evaluated.
+    // Being on says nothing about being ready, so each says what's evaluated.
     expect(all.find(({ id }) => id === "assurance-team")?.team).toMatchObject({
-      built: { got: 3, of: 3 },
-      evaluated: { got: 0, of: 3 },
+      evaluated: { got: 0, of: 2 },
       active: 0,
     });
   });

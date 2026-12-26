@@ -28,9 +28,9 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
 
    | Display name | Value |
    | --- | --- |
-   | Requester | `requester` |
-   | Analyst | `analyst` |
-   | Sponsor | `sponsor` |
+   | Business requester | `requester` |
+   | Business analyst | `analyst` |
+   | Executive sponsor | `sponsor` |
    | Project manager | `project_manager` |
    | Delivery lead | `delivery_lead` |
    | Solution architect | `project_team` |

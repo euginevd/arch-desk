@@ -25,7 +25,7 @@ One page for each part of the finished app. The [README](../README.md#status-and
 | [Early architecture check](requests.md) | What to reuse, which rules apply and who approves a request, before a project starts |
 | [Lifecycle](lifecycle.md) | What people do from approved money to a system switched off |
 | [AI reviewers](ai-reviewers.md) | The five that review designs |
-| [Analysts](analysts.md) | The five that test AI systems before go-live |
+| [AI testing](analysts.md) | The two that give an AI system a light first test |
 | [Planners](planners.md) | The two that plan across every system |
 | [Security](security.md) | How arch-desk protects itself and the designs it holds |
 | [Testing](testing.md) | How we prove the agents get it right |

@@ -237,14 +237,16 @@ describe("users and roles", () => {
     expect(one("p-alex")).toMatchObject({ lastActive: null, away: true });
   });
 
-  it("has only the seven roles, and still names the old ones in the log", async () => {
+  it("has only these nine roles, and still names the old ones in the log", async () => {
     const { roles } = (await call("GET", "/settings/people")).body as { roles: { name: string }[] };
     expect(roles.map((each) => each.name)).toEqual([
       ...[
-        "Requester",
-        "Sponsor",
-        "Analyst",
+        "Business requester",
+        "Executive sponsor",
+        "Business analyst",
+        "Project manager",
         "Solution architect",
+        "Delivery lead",
         "Reviewer",
         "Lead reviewer",
         "Admin",

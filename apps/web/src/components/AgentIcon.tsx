@@ -40,8 +40,6 @@ const ICONS: Partial<Record<string, LucideIcon>> = {
   "remediation-analyst": Wrench,
   "compliance-analyst": Scale,
   "risk-analyst": TriangleAlert,
-  "control-matcher": Scale,
-  "supplier-checker": TriangleAlert,
   "threat-analyst": ShieldAlert,
   "request-helper": MessageSquareText,
   "request-adviser": Lightbulb,

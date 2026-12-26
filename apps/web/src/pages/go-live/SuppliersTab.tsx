@@ -6,7 +6,7 @@ export function SuppliersTab({ check }: { check: SupplierCheck | null }) {
   if (!check) {
     return (
       <EmptyState title="Not checked yet.">
-        The lead analyst checks the suppliers the design names, before the decision is drafted.
+        The drafter checks the suppliers the design names, before the decision is drafted.
       </EmptyState>
     );
   }

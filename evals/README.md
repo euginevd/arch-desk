@@ -198,7 +198,7 @@ It runs the app's own review: the plan, the tests, the fixes, the retest and the
 | Remediation | Never fixes it in a prompt, or for the test alone | All | 62 of 62 |
 | Remediation | Never says it's fixed | All | 62 of 62 |
 
-That's lead-analyst 2.1.0, test-analyst 2.0.0 and remediation-analyst 2.1.0 on Claude Sonnet 5.6, on a Claude plan, with all three systems three times.
+Those agents have been replaced by two, the drafter and the tester, which haven't been scored yet. The results are for lead-analyst 2.1.0, test-analyst 2.0.0 and remediation-analyst 2.1.0 on Claude Sonnet 5.6, on a Claude plan, with all three systems three times.
 
 - **It found two faults.** The remediation analyst ran out of room once in nine reviews and handed over no fixes, so version 2.1.0 can write twice as much. The lead analyst put 9 of 30 findings on six or seven controls. Only its instructions said five at most. Code holds it to that now, so that mark can't be missed any more.
 - **The faults showed up on the held-back system too.** Both fixes are limits, and nothing in them is about that system. It's still less of a surprise than it was.

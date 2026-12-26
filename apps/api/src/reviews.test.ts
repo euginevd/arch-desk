@@ -275,7 +275,7 @@ describe("where the tests come from", () => {
     expect(review).toMatchObject({
       status: "waiting_for_plan",
       design: { id: t.design.designId, decisionId: t.design.decisionId, version: 1 },
-      methodVersion: "1.2.0",
+      methodVersion: "1.3.0",
     });
     expect(findings).toEqual([]);
     const { threats, untested, events } = working({ review, findings, ...body });
@@ -286,7 +286,7 @@ describe("where the tests come from", () => {
     // The one no test can show is said out loud, and never called tested.
     expect(untested.map((each) => each.title)).toEqual(["No key owner is named"]);
     expect([...new Set(events.flatMap((e) => (e.agent ? [e.agent.id] : [])))]).toEqual([
-      "test-analyst",
+      "lead-analyst",
     ]);
     expect((await t.page()).stage).toMatchObject({ key: "plan", waitingOn: "architect" });
   });
@@ -514,7 +514,7 @@ describe("the decision", () => {
       const t = await drafted({ sources: { endpoint: true, repo: true } });
       const body = await t.show(t.id);
       const { draft, allowed, controls, cantSign } = working(body);
-      expect(draft).toMatchObject({ by: "lead-analyst@2.1.0", fresh: true });
+      expect(draft).toMatchObject({ by: "lead-analyst@3.0.0", fresh: true });
       // One of the design's threats has no test, so it can't be a plain go.
       expect(allowed).toEqual(["go-with-conditions", "no-go"]);
       expect(cantSign).toBeNull();
@@ -585,11 +585,11 @@ describe("the decision", () => {
       });
       expect(record.id).toMatch(/^GL-\d{4}$/);
       expect(record.versions.system).toContain(COMMIT.slice(0, 12));
-      // The design names no suppliers, and the lead analyst looked.
+      // The design names no suppliers, and the drafter looked.
       expect((await t.show(t.id)).working?.suppliers).toMatchObject({ suppliers: [] });
       expect(record.openPoints.some((each) => each.kind === "supplier")).toBe(false);
       expect((await t.page()).stage).toMatchObject({ key: "live", says: "Live, with conditions" });
-      for (const ref of ["lead-analyst@2.1.0", "test-analyst@2.0.0"]) {
+      for (const ref of ["lead-analyst@3.0.0", "test-analyst@2.1.0"]) {
         expect((await recordsBy(t.db, ref)).signed, ref).toEqual([
           expect.objectContaining({ kind: "go-live", inForce: true }),
         ]);

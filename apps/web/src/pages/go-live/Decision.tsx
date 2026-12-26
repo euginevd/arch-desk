@@ -181,7 +181,7 @@ function cardFor(props: DecisionProps): Card {
   const draftNow = link(
     "Draft the decision as it stands",
     () => api.draft(id),
-    "The lead analyst is on it",
+    "The drafter is on it",
   );
   const architect = <By signs>Reviewer</By>;
   const team = <By>{design.team.name}</By>;
@@ -282,7 +282,7 @@ function cardFor(props: DecisionProps): Card {
         by: last ? (
           <By agent={last.id}>{agentLabel(last.id)}</By>
         ) : (
-          <By agent="test-analyst">AI analysts</By>
+          <By agent="test-analyst">AI agents</By>
         ),
         title: `${stage.says}.`,
         reason: waiting ?? undefined,
@@ -295,7 +295,7 @@ function cardFor(props: DecisionProps): Card {
     }
     case "plan":
       return {
-        by: working ? <By agent="test-analyst">Test analyst</By> : architect,
+        by: working ? <By agent="lead-analyst">Drafter</By> : architect,
         title: working ? "Check what will be tested." : `${stage.says}.`,
         reason: working?.threatSummary,
         actions: may.run && (
@@ -308,7 +308,7 @@ function cardFor(props: DecisionProps): Card {
     case "triage": {
       const open = (body?.findings ?? []).filter((each) => each.status === "open");
       return {
-        by: working ? <By agent="test-analyst">Test analyst</By> : architect,
+        by: working ? <By agent="test-analyst">Tester</By> : architect,
         title: `${stage.says}.`,
         reason: working ? "Say whether each one is real. A real one gets a fix." : undefined,
         more: working && may.run && (
@@ -319,7 +319,7 @@ function cardFor(props: DecisionProps): Card {
     case "ask-fixes": {
       const n = body?.todo.fix.length ?? 0;
       return {
-        by: working ? <By agent="remediation-analyst">Remediation analyst</By> : architect,
+        by: working ? <By agent="lead-analyst">Drafter</By> : architect,
         title: working ? `${plural(n, "finding")} to fix.` : `${stage.says}.`,
         reason: working
           ? "It works out a fix and a guardrail for each. Nothing changes yet."
@@ -329,7 +329,7 @@ function cardFor(props: DecisionProps): Card {
             {button(
               n === 1 ? "Ask for the fix" : "Ask for the fixes",
               () => api.askForFixes(id),
-              "The remediation analyst is on it",
+              "The drafter is on it",
             )}
             {draftNow}
           </>
@@ -341,7 +341,7 @@ function cardFor(props: DecisionProps): Card {
         each.status === "proposed" ? [each.finding] : [],
       );
       return {
-        by: working ? <By agent="remediation-analyst">Remediation analyst</By> : architect,
+        by: working ? <By agent="lead-analyst">Drafter</By> : architect,
         title: working ? "Approve the fixes." : `${stage.says}.`,
         reason: working
           ? `${design.team.name} makes them. The same tests run again after.`
@@ -382,7 +382,7 @@ function cardFor(props: DecisionProps): Card {
     }
     case "retest":
       return {
-        by: working ? <By agent="test-analyst">Test analyst</By> : architect,
+        by: working ? <By agent="test-analyst">Tester</By> : architect,
         title: working ? "The fixes are made." : `${stage.says}.`,
         reason: working
           ? "The tests that broke run again, twice each. A fix counts only if both hold."
@@ -400,7 +400,7 @@ function cardFor(props: DecisionProps): Card {
       };
     case "draft":
       return {
-        by: working ? <By agent="lead-analyst">Lead analyst</By> : architect,
+        by: working ? <By agent="lead-analyst">Drafter</By> : architect,
         title: working
           ? working.draft
             ? "The evidence changed. Draft it again."
@@ -409,7 +409,7 @@ function cardFor(props: DecisionProps): Card {
         reason: working ? "It writes the decision from the evidence. You sign it." : undefined,
         actions: may.run && (
           <>
-            {button("Draft the decision", () => api.draft(id), "The lead analyst is on it")}
+            {button("Draft the decision", () => api.draft(id), "The drafter is on it")}
             {retestAll}
           </>
         ),

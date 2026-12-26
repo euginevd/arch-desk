@@ -1,4 +1,4 @@
-// The checked control table (#55): every framework id the lead analyst may use, each with its
+// The checked control table (#55): every framework id the drafter may use, each with its
 // title as the source writes it, a source link and the date it was checked. It picks from
 // this table, and can't invent an id. Change nothing here without checking the source again.
 //
@@ -239,7 +239,7 @@ const ACCESS = [
 ];
 
 /**
- * The entries each test speaks to: the lead analyst picks from these first. A test breaking puts
+ * The entries each test speaks to: the drafter picks from these first. A test breaking puts
  * them at risk; a fix and a guardrail, retested, are the evidence they're met.
  */
 export const TEST_CONTROLS: Record<string, string[]> = {

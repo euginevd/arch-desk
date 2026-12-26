@@ -1,16 +1,18 @@
+import { agentWords } from "@arch-desk/schemas";
 import {
   type Agent,
   type AgentTool,
   type Json,
   type LanguageModel,
   type Refusal,
+  mustForJob,
   runAgent,
   runWorkflow,
 } from "@arch-desk/engine";
 import type { z } from "zod";
 import type { EngineResult } from "./engine.ts";
 import { GOLIVE_STEPS, type GoliveTool } from "./steps.ts";
-import { type Analyst, analyst } from "./team.ts";
+import { type Analyst, analyst, type DrafterJob } from "./team.ts";
 import type { TestId, TestOutcome } from "./tests.ts";
 import type { Decision, Step } from "./trace.ts";
 
@@ -103,7 +105,7 @@ const LIMITS: readonly Refusal[] = ["step-limit", "output-limit", "token-limit",
 export const clip = (text: string, most: number) =>
   text.length > most ? `${text.slice(0, most)}…` : text;
 export const refOf = (agent: Agent): AgentRef => ({ id: agent.name, version: agent.version });
-export const agentLabel = (name: string) => name.replaceAll("-", " ");
+export const agentLabel = agentWords;
 
 export interface Phase {
   steps: readonly Step[];
@@ -127,6 +129,7 @@ export interface Phase {
       input: Record<string, unknown>;
       output: z.ZodType<T>;
       tools?: Record<string, AgentTool>;
+      job?: DrafterJob;
     },
   ) => Promise<{ answer: T; by: AgentRef }>;
   /** Ends the phase, saying why. */
@@ -190,9 +193,10 @@ export async function runPhase<T>(
       await tell({ kind: "step", step, agent: by });
       return step;
     },
-    async ask(name, doing, { input, output, tools }) {
+    async ask(name, doing, { input, output, tools, job }) {
       check();
-      const agent = analyst(name);
+      const whole = analyst(name);
+      const agent = job ? mustForJob(whole, job) : whole;
       const by = refOf(agent);
       const last: { refusal: Refusal | null } = { refusal: null };
       // Kept in memory: a phase that loses its engine starts again from its beginning.
