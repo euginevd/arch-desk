@@ -12,6 +12,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { WorkRequest } from "../../api";
+import { StageLine } from "../../components/Stages";
 import type { PageProps } from "../../menu";
 import { href } from "../../route";
 import { useChange, useLoaded } from "../../use-loaded";
@@ -23,7 +24,7 @@ import { Notes } from "./Notes";
 import { Also, Decided, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
 import { SponsorPage } from "./SponsorPage";
 import { Talk } from "./Talk";
-import { answered, costWords, KINDS, questionsFor, SIZES, stateOf } from "./words";
+import { answered, costWords, KINDS, phasesOf, questionsFor, SIZES, stateOf } from "./words";
 
 /** Between two looks while the desk is answering. */
 const ANSWER_MS = 1000;
@@ -68,6 +69,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
   const picks = !request.talks || request.talk.at(-1)?.status === "failed";
   const known = !asking || !request.talk.length || request.title !== null;
   const { says, tone } = stateOf(request);
+  const phases = phasesOf(request);
   const costs = request.costs && costWords(request.costs);
   const onNote = (words: string) => run(() => api.requests.note(id, words));
   return (
@@ -87,6 +89,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
             <Badge tone={tone}>{says}</Badge>
           </span>
         }
+        actions={phases && <StageLine stages={phases} />}
       />
       {request.backs ? (
         <SponsorPage

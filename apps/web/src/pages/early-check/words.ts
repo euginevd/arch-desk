@@ -1,4 +1,5 @@
 import type { Tone } from "@arch-desk/ui";
+import type { Stage } from "../../design-words";
 import type {
   Me,
   PastRequest,
@@ -65,6 +66,25 @@ export const OUTCOMES: Record<PastRequest["outcome"], { says: string; tone: Tone
 };
 export const SIZES = { small: "Small", medium: "Medium", large: "Large" } as const;
 
+/** Every phase a request goes through, from the idea to switching it off (docs/journey). */
+const PHASES = [
+  ...["Initiate", "Business case", "Mobilise", "Design"],
+  ...["Build and test", "Transition", "Operate", "Retire"],
+];
+
+/**
+ * Where a request is across the phases, or null once it's closed. Only Initiate is built, so that's
+ * the only one that can be under way or done.
+ */
+export function phasesOf({ status, result }: WorkRequestSummary): Stage[] | null {
+  const backed = result === "go-ahead";
+  if (!backed && status !== "open" && status !== "sent") return null;
+  return PHASES.map((name, at) => ({
+    name,
+    state: at > 0 ? "next" : backed ? "done" : "now",
+  }));
+}
+
 /** What happens next, in a few words. */
 export const nextOf = ({
   status,
@@ -107,6 +127,7 @@ export const KINDS: Record<RequestKind, { says: string }> = {
   tool: { says: "A tool to buy" },
   service: { says: "A business service" },
   replacement: { says: "A replacement" },
+  retire: { says: "A system to retire" },
 };
 
 /** Every question. Each answer is a pick, so there's nothing to fill in. */
@@ -166,12 +187,21 @@ const QUESTIONS = {
 
 /** The three each kind is asked. The server has the same list (apps/api/src/early-check.ts). */
 const USUAL = [QUESTIONS.cost, QUESTIONS.data, QUESTIONS.reliedOnBy];
-const ASKS: Record<RequestKind, readonly (typeof QUESTIONS)[keyof typeof QUESTIONS][]> = {
+type Question = {
+  [K in keyof typeof QUESTIONS]: Omit<(typeof QUESTIONS)[K], "ask"> & { ask: string };
+}[keyof typeof QUESTIONS];
+const ASKS: Record<RequestKind, readonly Question[]> = {
   new: USUAL,
   upgrade: [QUESTIONS.cost, QUESTIONS.change, QUESTIONS.reliedOnBy],
   tool: [QUESTIONS.cost, QUESTIONS.data, QUESTIONS.vendor],
   service: USUAL,
   replacement: USUAL,
+  // The same three, about something that's already there.
+  retire: [
+    { ...QUESTIONS.cost, ask: "Roughly what would it cost to retire?" },
+    { ...QUESTIONS.data, ask: "What information does it hold?" },
+    { ...QUESTIONS.reliedOnBy, ask: "Who relies on it now?" },
+  ],
 };
 export const questionsFor = ({ kind }: WorkRequestSummary) => ASKS[kind];
 

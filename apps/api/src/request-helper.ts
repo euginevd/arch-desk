@@ -41,6 +41,7 @@ const KIND_MEANS: Record<Kind, string> = {
   tool: "A product to buy",
   service: "Something the business would offer its customers or staff",
   replacement: "Something to take the place of what they have",
+  retire: "Switching off something they have, with nothing new in its place",
 };
 /** What each answer means. A new one has to be added here, or this won't compile. */
 const MEANS: {

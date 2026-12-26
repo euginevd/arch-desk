@@ -4,7 +4,7 @@ import { at, type Call } from "./client";
 
 const ResultSchema = z.enum(["go-ahead", "use-existing", "not-now"]);
 export type RequestResult = z.infer<typeof ResultSchema>;
-const KindSchema = z.enum(["new", "upgrade", "tool", "service", "replacement"]);
+const KindSchema = z.enum(["new", "upgrade", "tool", "service", "replacement", "retire"]);
 export type RequestKind = z.infer<typeof KindSchema>;
 const SummarySchema = z.object({
   id: z.string(),

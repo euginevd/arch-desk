@@ -7,7 +7,7 @@ import type { LibraryPage, Rule, System } from "@arch-desk/schemas";
 // and code still builds the page. The sponsor reads it, and backs the request or doesn't.
 
 /** What kind of request it is. The check is the same for each, and only the questions change. */
-export const KINDS = ["new", "upgrade", "tool", "service", "replacement"] as const;
+export const KINDS = ["new", "upgrade", "tool", "service", "replacement", "retire"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const ANSWERS = {
@@ -21,13 +21,15 @@ export type Answers = { [K in keyof typeof ANSWERS]?: (typeof ANSWERS)[K][number
 
 /** The kind, from the words alone. It's a guess, until the desk has read them or nobody else will. */
 export const guessKind = (words: string): Kind =>
-  /\b(replac\w*|retir\w*)\b/i.test(words)
+  /\breplac\w*\b/i.test(words)
     ? "replacement"
-    : /\b(upgrad\w*|(newer|newest|latest|next) version)\b/i.test(words)
-      ? "upgrade"
-      : /\b(buy|buying|purchas\w*|licen[cs]\w*|vendor|tool)\b/i.test(words)
-        ? "tool"
-        : "new";
+    : /\b(retir\w*|decommission\w*|(switch|turn)\w* off)\b/i.test(words)
+      ? "retire"
+      : /\b(upgrad\w*|(newer|newest|latest|next) version)\b/i.test(words)
+        ? "upgrade"
+        : /\b(buy|buying|purchas\w*|licen[cs]\w*|vendor|tool)\b/i.test(words)
+          ? "tool"
+          : "new";
 
 /** The three questions each kind is asked. An upgrade says what's changing, and a tool who sells it. */
 const USUAL = ["cost", "data", "reliedOnBy"] as const;
@@ -37,6 +39,7 @@ export const ASKS: Record<Kind, readonly (keyof Answers)[]> = {
   tool: ["cost", "data", "vendor"],
   service: USUAL,
   replacement: USUAL,
+  retire: USUAL,
 };
 
 /** How often the problem comes up and how long each one takes, as the person gave them. */
@@ -395,10 +398,13 @@ function pathFor(
 ): Path | null {
   if (ASKS[kind].some((key) => !answers[key])) return null;
   const { cost, data, reliedOnBy, change, vendor } = answers;
+  const retires = kind === "retire";
   const why = [
     ...(usesAi ? ["It sounds like it uses AI."] : []),
     ...(data === "personal" || data === "sensitive" ? ["It touches people's information."] : []),
-    ...(reliedOnBy === "customers" ? ["Customers would rely on it."] : []),
+    ...(reliedOnBy === "customers"
+      ? [retires ? "Customers rely on it." : "Customers would rely on it."]
+      : []),
     ...(cost === "over-500k" ? ["It could cost more than $500,000."] : []),
     ...(data === "unknown" ? ["Nobody knows yet what data it touches."] : []),
     ...(change === "data" ? ["It would hold or share more information."] : []),
@@ -420,7 +426,9 @@ function pathFor(
       { who: "Your sponsor", does: "Backs the request, or doesn't." },
       {
         who: "The architecture review board",
-        does: "Agrees how to do it, such as buying it or building it.",
+        does: retires
+          ? "Agrees how to retire it, and what happens to what it holds."
+          : "Agrees how to do it, such as buying it or building it.",
       },
       { who: "Whoever approves the money", does: "Approves the business case." },
       ...(vendor === "new" || vendor === "unknown"
@@ -433,7 +441,7 @@ function pathFor(
         : []),
       ...[...owners].map(([who, ids]) => ({
         who,
-        does: `Owns ${ids.join(", ")}. Talk to them before it's designed.`,
+        does: `Owns ${ids.join(", ")}. Talk to them before it's ${retires ? "switched off" : "designed"}.`,
       })),
       { who: "A reviewer", does: `Signs the design, after a ${review} design review.` },
       ...(usesAi ? [{ who: "A reviewer", does: "Signs the go-live, once it's been tested." }] : []),

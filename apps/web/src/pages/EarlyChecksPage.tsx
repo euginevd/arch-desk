@@ -9,6 +9,7 @@ import {
 } from "@arch-desk/ui";
 import { useCallback, useState } from "react";
 import type { WorkRequestSummary } from "../api";
+import { StageLine } from "../components/Stages";
 import { ListHead, type Work, WorkRows } from "../components/WorkRows";
 import type { PageProps } from "../menu";
 import { go, href } from "../route";
@@ -16,7 +17,7 @@ import { useChange, useLoaded } from "../use-loaded";
 import { ago, day } from "../when";
 import { RequestPage } from "./early-check/RequestPage";
 import "./early-check/early-check.css";
-import { KINDS, nextOf, seesRequests, stateOf } from "./early-check/words";
+import { KINDS, nextOf, phasesOf, seesRequests, stateOf } from "./early-check/words";
 
 /** Check a request, and every request this person can see. #/early-checks/<id> is one request's page. */
 export function EarlyChecksPage(props: PageProps) {
@@ -94,6 +95,7 @@ function All({ api, me }: PageProps) {
 /** One request as a row, laid out like a system on Go-live. */
 function requestRow(request: WorkRequestSummary): Work {
   const { says, tone } = stateOf(request);
+  const phases = phasesOf(request);
   return {
     key: request.id,
     href: href("early-checks", request.id),
@@ -102,6 +104,7 @@ function requestRow(request: WorkRequestSummary): Work {
     sub: `${KINDS[request.kind].says}${request.size ? `, ${request.size}` : ""}, from ${request.own ? "you" : request.by}, ${day(request.at)}`,
     why: nextOf(request),
     by: ago(request.at),
+    stage: phases ? <StageLine stages={phases} /> : <small>Closed in Initiate</small>,
     badge: { tone, says },
   };
 }
@@ -131,8 +134,8 @@ function Start({ api, name }: { api: PageProps["api"]["requests"]; name: string 
         What would you like to change, <em>{name.split(" ")[0]}?</em>
       </h1>
       <p>
-        A problem to fix, a tool to buy or a system to replace. Say it in your own words, and
-        you&apos;ll be asked for anything missing, one question at a time.
+        A problem to fix, a tool to buy, or a system to replace or retire. Say it in your own words,
+        and you&apos;ll be asked for anything missing, one question at a time.
       </p>
       <textarea
         aria-label="What would you like to change?"

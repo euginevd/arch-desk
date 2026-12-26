@@ -226,8 +226,26 @@ const FACTS: Record<string, Record<string, string>> = {
     unknown: "Nobody has picked a vendor.",
   },
 };
-const factsOf = ({ answers }: WorkRequest) =>
-  Object.entries(answers).flatMap(([key, value]) => FACTS[key]?.[value] ?? []);
+/** About something that's there now. */
+const NOW: typeof FACTS = {
+  data: {
+    none: "It holds nothing private.",
+    internal: "It holds internal documents.",
+    personal: "It holds people's details.",
+    sensitive: "It holds health or money details.",
+    unknown: "Nobody knows yet what information it holds.",
+  },
+  reliedOnBy: {
+    team: "One team relies on it.",
+    organisation: "Staff in many teams rely on it.",
+    customers: "Customers rely on it.",
+    unknown: "Nobody knows yet who relies on it.",
+  },
+};
+const factsOf = ({ kind, answers }: WorkRequest) =>
+  Object.entries(answers).flatMap(
+    ([key, value]) => (kind === "retire" && NOW[key]?.[value]) || (FACTS[key]?.[value] ?? []),
+  );
 
 const Step = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="request-step">

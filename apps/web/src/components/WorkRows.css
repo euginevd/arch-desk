@@ -140,6 +140,16 @@ button.work-row {
   .work-stage {
     display: none;
   }
+
+  /* How far something has come gets a line of its own. */
+  .work-stage:has(.stage-line) {
+    display: block;
+    grid-area: 2 / 2 / auto / -1;
+  }
+
+  .work-due {
+    grid-area: 1 / 4;
+  }
 }
 
 @media (max-width: 720px) {
@@ -152,6 +162,11 @@ button.work-row {
   .work-what,
   .work-why {
     grid-column: 1 / -1;
+  }
+
+  .work-stage:has(.stage-line) {
+    grid-area: auto / 1 / auto / -1;
+    margin-top: 6px;
   }
 
   .work-due {

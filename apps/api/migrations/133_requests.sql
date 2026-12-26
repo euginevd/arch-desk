@@ -13,7 +13,7 @@ CREATE TABLE requests (
   -- withdrawn: they took it back. sent: the sponsor has it.
   status text NOT NULL DEFAULT 'open'
     CHECK (status IN ('open', 'reused', 'joined', 'withdrawn', 'sent', 'decided')),
-  kind text NOT NULL CHECK (kind IN ('new', 'upgrade', 'tool', 'service', 'replacement')),
+  kind text NOT NULL CHECK (kind IN ('new', 'upgrade', 'tool', 'service', 'replacement', 'retire')),
   -- The version of the rules it was checked against.
   rules_version integer NOT NULL,
   -- The request in their words, and the page. Both sealed.

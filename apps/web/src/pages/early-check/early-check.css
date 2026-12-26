@@ -10,7 +10,7 @@
 }
 
 .requests-start > p {
-  max-width: 90ch;
+  max-width: 115ch;
   margin: 8px 0 0;
   color: var(--ink-2);
 }

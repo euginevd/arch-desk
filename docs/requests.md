@@ -1,6 +1,6 @@
 # Early architecture check
 
-Someone in the business needs something, and wants to know early whether it's worth taking further. It could be something new, an upgrade, a tool to buy, a business service or a replacement. They say what the problem is in their own words, the desk asks for what's missing, and they get one page back:
+Someone in the business needs something, and wants to know early whether it's worth taking further. It could be something new, an upgrade, a tool to buy, a business service, a replacement or a system to retire. They say what the problem is in their own words, the desk asks for what's missing, and they get one page back:
 
 - **Duplicates:** past requests like this one, who asked and how they went.
 - **Reuse:** what the organisation already has that might do the job.
@@ -22,7 +22,7 @@ Nobody backs their own request.
 
 ## Steps
 
-1. **Say what should change:** a requester's Home has one box, **What would you like to change?** It can be a problem to fix, a tool to buy or a system to replace. There's no type to pick and no form. A solution architect picks **Check a request** on Home.
+1. **Say what should change:** a requester's Home has one box, **What would you like to change?** It can be a problem to fix, a tool to buy, or a system to replace or retire. There's no type to pick and no form. A solution architect picks **Check a request** on Home.
 2. **Talk it through:** before it asks anything, the desk looks at past requests, what the organisation already has and the rules, and says what it found. It works out what kind of request it is, gives it a short title, and asks for what's missing, one question at a time. For work that comes up again and again, it asks how often and how long each one takes. "I don't know" is an answer. They can change something by saying so, until it's sent.
 3. **See the page:** the talk is on the left, with what the desk took from it underneath. The page is on the right and fills in as they answer. They can tell the desk when something on it is wrong. It's a draft until the sponsor decides.
 4. **Choose:** use what's already there, which closes the request, join someone else's request for the same thing, or send it to a sponsor. If they named one in the talk, that's the one picked. The desk never sends it.
@@ -34,8 +34,11 @@ Nobody backs their own request.
 | Kind | What it has to say |
 | --- | --- |
 | Something new, a business service or a replacement | The rough cost, the information it touches and who would rely on it |
+| A system to retire | The rough cost of retiring it, the information it holds and who relies on it now |
 | An upgrade | The rough cost, what's being changed and who would rely on it |
 | A tool to buy | The rough cost, the information it touches and whether we already buy from the vendor |
+
+**Tracking:** each row under **Your requests**, and each request's own page, shows where it is across the eight phases of the [journey](journey/README.md), from Initiate to Retire. It only tracks. Initiate is the one phase arch-desk carries for a request, so a backed one says the business case is next, and one that isn't going ahead says it closed in Initiate. The sponsor's list and the lead reviewer's show the same.
 
 They can take a request back any time before it's decided. The sponsor gets an email, and can't open it any more.
 
