@@ -7,7 +7,7 @@ import { at, openApp, someone } from "../../test-utils/open";
 const JORDAN = someone("administrator");
 const feature = (over: Partial<Feature>): Feature => ({
   ...{ id: "threat-models", name: "Threat models", does: "On the words.", on: true },
-  ...{ group: "design", locked: false, phaseOff: false, cant: null, team: null },
+  ...{ group: "design", locked: false, phaseOff: false, waitsFor: null, cant: null, team: null },
   ...over,
 });
 const ready = { note: null, built: { got: 1, of: 1 }, evaluated: { got: 1, of: 1 }, active: 0 };

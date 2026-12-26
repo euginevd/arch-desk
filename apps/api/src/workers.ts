@@ -1,6 +1,6 @@
 import { featuresOn } from "./features.ts";
 import type { Db } from "./db.ts";
-import type { Role, Worker } from "./roles.ts";
+import { type Role, ROLE_SWITCH, type Worker } from "./roles.ts";
 
 /** Someone with a role in the workspace, or null. Read on every request, so a change counts at once. */
 export async function findWorker(db: Db, id: string): Promise<Worker | null> {
@@ -46,7 +46,10 @@ export async function findWorker(db: Db, id: string): Promise<Worker | null> {
     email: row.email,
     orgId: row.org_id,
     orgName: row.org_name,
-    roles: row.roles,
+    roles: row.roles.filter((role) => {
+      const needs = ROLE_SWITCH[role];
+      return !needs || features.includes(needs);
+    }),
     teams: teams.rows,
     features,
     workLogin: row.work_login,

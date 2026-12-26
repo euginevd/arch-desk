@@ -29,7 +29,7 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
    | Display name | Value |
    | --- | --- |
    | Requester | `requester` |
-   | Business analyst | `business_analyst` |
+   | Analyst | `analyst` |
    | Sponsor | `sponsor` |
    | Solution architect | `project_team` |
    | Reviewer | `named_architect` |

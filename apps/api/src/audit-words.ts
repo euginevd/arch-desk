@@ -307,6 +307,11 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Decided request ${text(d.request)}: ${REQUEST_RESULT[text(d.result)] ?? text(d.result)}`,
   "request.join": (d) => `Joined request ${text(d.joined)}, and closed ${text(d.request)}`,
   "request.withdraw": (d) => `Took back request ${text(d.request)}`,
+  "request.approval": (d) =>
+    `Recorded that ${d.step === "money" ? "the money" : "the review board"} ${d.agreed ? "agreed" : "said no"} to request ${text(d.request)}`,
+  "request.design": (d) => `Picked up request ${text(d.request)} to design`,
+  "request.draft": (d) => `Started the design for request ${text(d.request)}`,
+  "requirements.finish": (d) => `Finished the business requirements for ${text(d.request)}`,
   "case.take": (d) => `Started writing the business case for ${text(d.request)}`,
   "case.release": (d) => `Put the business case for ${text(d.request)} back in the queue`,
   "case.send": (d) => `Sent the business case for ${text(d.request)} to its sponsor`,
@@ -397,6 +402,7 @@ export const AUDIT_KINDS = {
     "draft.",
     "request.",
     "case.",
+    "requirements.",
   ],
   rules: ["rules."],
   settings: [

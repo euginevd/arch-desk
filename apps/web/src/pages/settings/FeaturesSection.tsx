@@ -12,7 +12,7 @@ import "./features.css";
 
 /** The three columns. A phase's own switch is in its panel's head, and the last two have none. */
 const COLUMNS: readonly (readonly { group: Feature["group"]; title?: string }[])[] = [
-  [{ group: "initiate" }, { group: "design" }],
+  [{ group: "initiate" }, { group: "business-case" }, { group: "design" }],
   [{ group: "transition" }, { group: "operate" }],
   [
     { group: "every-phase", title: "Every phase" },
@@ -64,8 +64,8 @@ function About({ name, team }: { name: string; team: Team }) {
   );
 }
 
-/** It works now: its own switch is on, and its phase's is too. */
-const works = (each: Feature) => each.on && !each.phaseOff;
+/** It works now: its own switch is on, and so is everything it needs. */
+const works = (each: Feature) => each.on && !each.phaseOff && !each.waitsFor;
 
 /** Every switch in the app, by phase of delivery. #/settings/features */
 export function FeaturesSection(props: PageProps) {
@@ -113,6 +113,7 @@ export function FeaturesSection(props: PageProps) {
           <small>{each.does}</small>
           {each.locked && <small>{LOCKED}</small>}
           {!each.on && each.cant && <small className="feature-cant">{each.cant}</small>}
+          {each.waitsFor && <small>It needs {each.waitsFor}, which is off.</small>}
           {last(each) && <small>It&apos;s the last one on, so it stays on.</small>}
         </span>
         <span className="feature-switch">
@@ -121,7 +122,12 @@ export function FeaturesSection(props: PageProps) {
             checked={works(each)}
             label={each.name}
             disabled={
-              busy || each.locked || each.phaseOff || last(each) || (!each.on && each.cant !== null)
+              busy ||
+              each.locked ||
+              each.phaseOff ||
+              each.waitsFor !== null ||
+              last(each) ||
+              (!each.on && each.cant !== null)
             }
             onClick={() => {
               if (each.team) setAsking(each.id);

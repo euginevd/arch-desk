@@ -15,8 +15,9 @@ Someone turns off a check that makes a signed record worth trusting, or a featur
 Every on and off switch is on one page in the Admin portal.
 
 - **By phase:** features sit under the phase of delivery they belong to, and each phase has one switch over its features. Turning a phase off keeps each feature's own setting for when it's back on. A phase with nothing to switch doesn't show.
-- **Named in one word:** each feature has a one-word name on the page, with one line under it on what it does.
-- **Only where there's a reason:** a feature has a switch if it runs AI and costs money, sends something out, trusts work done outside arch-desk, is a whole team, or opens arch-desk to people outside the projects. The rest are always on.
+- **Roles first:** where a phase belongs to a role, the switch is named after the role. Turning it off takes the role's whole experience away, and its person in a demo. Two roles that can't work without each other share one switch.
+- **Named in one word:** any other feature has a one-word name on the page, with one line under it on what it does.
+- **Only where there's a reason:** a feature has a switch if it runs AI and costs money, sends something out, trusts work done outside arch-desk, is a whole team, or is a role with its own part of the portal. The rest are always on.
 - **Off means gone:** a feature that's off leaves the menus and its pages, and the server refuses its routes. What it saved is kept, and shows again when it's back on.
 - **One list in code:** it says what each feature is, its phase and which routes are its own. The page, the server and the tests all read it.
 - **The settings file wins:** it can fix a feature on or off for the whole install, or take the page away.

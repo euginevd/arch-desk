@@ -48,10 +48,11 @@ function All({ api, me }: PageProps) {
   const titles: [Group, string][] = [
     ["waiting", "Waiting on you"],
     ["queue", "Ready to write up"],
+    ["designs", "Ready to design"],
     ["yours", "Your requests"],
     ["backs", "You sponsor"],
     ["writes", "Cases you wrote"],
-    ["others", reads ? "Every request" : "You joined"],
+    ["others", reads ? "Every request" : "You follow"],
   ];
   return (
     <div className="requests-all">

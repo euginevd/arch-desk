@@ -16,6 +16,7 @@ import type { Db } from "./db.ts";
 import { APP_AGENTS } from "./desk-agent.ts";
 import type { JobHandler } from "./loop.ts";
 import { requests } from "./requests.ts";
+import { startingWith } from "./requirements.ts";
 import { secretJson } from "./vault.ts";
 import { findWorker } from "./workers.ts";
 
@@ -59,14 +60,16 @@ export const draftSchema = (known: string, reuses: boolean) =>
       why: Text(10, 700),
       measures: Text(10, 500),
       gaps: z.array(Text(5, 240)).max(4),
+      /** What the recommended option must do, each one something to pass or fail. */
+      musts: z.array(Text(8, 200)).min(1).max(6),
     })
     .superRefine((draft, c) => {
       const no = (path: string, message: string) => {
         c.addIssue({ code: "custom", path: [path], message });
       };
-      const { problem, options, why, measures, gaps } = draft;
+      const { problem, options, why, measures, gaps, musts } = draft;
       const said = [
-        ...[problem, why, measures, ...gaps],
+        ...[problem, why, measures, ...gaps, ...musts],
         ...options.flatMap(({ name, about, risks }) => [name, about, risks]),
       ].join("\n");
       const made = madeUp(said, known);
@@ -161,7 +164,15 @@ export function caseWrites(opts: { modelFor: (agent: Agent) => LanguageModel }):
         await tx.query(
           `UPDATE business_cases SET draft = $2, page = $3, draft_status = 'done'
             WHERE request_id = $1 AND draft_status = 'waiting'`,
-          [job.ref, secretJson({ ...drafted, by, model }), secretJson(drafted)],
+          [
+            job.ref,
+            secretJson({ ...drafted, musts: answer.musts, by, model }),
+            secretJson(drafted),
+          ],
+        );
+        await tx.query(
+          "UPDATE business_requirements SET page = $2 WHERE request_id = $1 AND page IS NULL",
+          [job.ref, secretJson(startingWith(answers, page, answer.musts.join("\n")))],
         );
       });
     },

@@ -5,30 +5,35 @@ import type { Feature } from "./features.ts";
 export const ROLES = [
   "requester",
   "sponsor",
-  "business_analyst",
+  "analyst",
   "project_team",
   "named_architect",
   "lead_reviewer",
   "administrator",
 ] as const;
 export type Role = (typeof ROLES)[number];
+/** Roles with a switch of their own. While it's off, nobody has that role (workers.ts). */
+export const ROLE_SWITCH: Partial<Record<Role, Feature>> = { analyst: "analyst" };
 /** Everyone but the three who see requests and nothing else. */
 const STAFF = ["project_team", "named_architect", "lead_reviewer", "administrator"] as const;
 
 export const CAN = {
   "home.read": STAFF,
   // The early architecture check. Whose request it may be is in requests.ts.
-  "requests.check": ["requester", "sponsor", "business_analyst", "project_team"],
+  "requests.check": ["requester", "sponsor", "analyst", "project_team"],
   // A lead reviewer reads them all, and decides none.
   "requests.back": ["sponsor"],
   // The sponsor or the case's writer asks something, and whoever's request it is answers.
-  "requests.message": ["requester", "sponsor", "business_analyst", "project_team"],
-  "requests.read": ["requester", "sponsor", "business_analyst", "project_team", "lead_reviewer"],
+  "requests.message": ["requester", "sponsor", "analyst", "project_team"],
+  "requests.read": ["requester", "sponsor", "analyst", "project_team", "lead_reviewer"],
   // The business case. A sponsor writes only for the requests they backed (cases.ts).
-  "cases.write": ["business_analyst", "sponsor"],
+  "cases.write": ["analyst", "sponsor"],
   // Every backed request nobody is writing for yet.
-  "cases.queue": ["business_analyst"],
+  "cases.queue": ["analyst"],
   "cases.sign": ["sponsor"],
+  // What comes after it: the approvals, and the business requirements (request-design.ts).
+  "approvals.record": ["analyst", "sponsor"],
+  "requirements.write": ["analyst", "sponsor", "project_team"],
   // What was written to their own teams. A reviewer's work is on Home.
   "messages.read": ["project_team"],
   // What a project team and the reviewers write to each other on a design.
@@ -141,8 +146,8 @@ export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
     name: "Sponsor",
     does: "Backs the requests sent to them, or doesn't, and signs their business cases. Can raise requests and write cases too",
   },
-  business_analyst: {
-    name: "Business analyst",
+  analyst: {
+    name: "Analyst",
     does: "Writes the business case for a request once its sponsor backs it. Can raise requests too",
   },
   project_team: {

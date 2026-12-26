@@ -16,8 +16,9 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | --- | --- | --- | --- | --- | --- |
 | A question in Ask the desk | Everyone | Desk assistant | Yes | Yes | Yes, 27 questions |
 | What you say about a request | Requester | Request helper, then the request adviser and the case writer | Yes | No | **No** |
-| Messages on a request | Requester, sponsor, business analyst | Request adviser and case writer, for the ones before the sponsor's answer | Yes | No | **No** |
-| A business case | Business analyst, sponsor | Nobody. It's only read by people | Yes | No | Not needed |
+| Messages on a request | Requester, sponsor, analyst | Request adviser and case writer, for the ones before the sponsor's answer | Yes | No | **No** |
+| Business requirements, and what's recorded about an approval | Analyst, sponsor, solution architect | Nobody. They're only read by people, until a design starts from them | Yes | No | Not needed |
+| A business case | Analyst, sponsor | Nobody. It's only read by people | Yes | No | Not needed |
 | What you say in Draft my design, and answers about a gap | Requester | Design writer | Yes | No | Yes, 9 cases |
 | A section you edit yourself | Requester | Design writer, then the reviewers | Yes, before a model reads it | As a design | As a design |
 | A short note for writing help | Requester | Design writer | Yes | No | The same call as the row above, with no cases of its own |

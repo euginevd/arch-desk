@@ -18,7 +18,7 @@ it("gives each role its portal", () => {
   expect(ROLES.map((role) => [role, portalsOf(someone(role))])).toEqual([
     ["requester", ["requester"]],
     ["sponsor", ["requester"]],
-    ["business_analyst", ["requester"]],
+    ["analyst", ["requester"]],
     ["project_team", ["requester"]],
     ["named_architect", ["architect"]],
     ["lead_reviewer", ["architect"]],
@@ -34,7 +34,7 @@ it("offers demo people the server has, who can open that portal's first page", (
   const people = {
     requester: "requester",
     sponsor: "sponsor",
-    "business-analyst": "business_analyst",
+    analyst: "analyst",
     "project-team": "project_team",
     "named-architect": "named_architect",
     "chief-architect": "lead_reviewer",

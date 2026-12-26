@@ -1,0 +1,64 @@
+import { Check } from "lucide-react";
+import { stagePageUrl, type WorkRequest } from "../../api";
+import { day } from "../../when";
+import { lower, RECORDS, stepNow } from "./words";
+
+/** Where it is, who has it and what comes after, the same for everyone who can open it. */
+export function Trail({ request }: { request: WorkRequest }) {
+  const { id, trail, casePage, requirements, caseSignedAt } = request;
+  const now = stepNow(request);
+  const next = now?.state === "now" ? trail[trail.indexOf(now) + 1] : undefined;
+  const pages = [
+    ["request", "Request"],
+    ...(casePage ? [["case", "Business case"] as const] : []),
+    ...(requirements && caseSignedAt ? [["requirements", "Requirements"] as const] : []),
+  ] as const;
+  return (
+    <section className="request-trail" aria-label="Where it's up to">
+      <p>
+        {!now ? (
+          <b>Every step here is done.</b>
+        ) : now.state === "stopped" ? (
+          <>
+            <b>It stopped at: {lower(now.name)}.</b> {now.who} said no
+            {now.at && ` on ${day(now.at)}`}.
+          </>
+        ) : (
+          <>
+            <b>
+              Now with {request.waits && !RECORDS.has(now.name) ? "you" : lower(now.who)}:{" "}
+              {lower(now.name)}
+            </b>
+            {now.at && `, since ${day(now.at)}`}.
+            {next && ` Then ${lower(next.who)}: ${lower(next.name)}.`}
+          </>
+        )}
+      </p>
+      <p className="request-pages">
+        <span>Download</span>
+        {pages.map(([page, says]) => (
+          <a key={page} href={stagePageUrl(id, page)} download>
+            {says}
+          </a>
+        ))}
+      </p>
+      <details>
+        <summary>See every step</summary>
+        <ol>
+          {trail.map(({ name, who, state, at }) => (
+            <li key={name} className={`is-${state}`}>
+              <i aria-hidden="true">{state === "done" && <Check size={11} strokeWidth={3.5} />}</i>
+              <b>{name}</b>
+              <span>
+                {who}
+                {state === "done" && at && `, ${day(at)}`}
+                {state === "now" && " has it now"}
+                {state === "stopped" && " said no"}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </section>
+  );
+}

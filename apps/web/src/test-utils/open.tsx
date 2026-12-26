@@ -9,7 +9,7 @@ import { useRoute } from "../route";
 const NAMES: Record<Role, string> = {
   requester: "Maeve",
   sponsor: "Ruth",
-  business_analyst: "Bridget",
+  analyst: "Bridget",
   project_team: "Sam",
   named_architect: "Alex",
   lead_reviewer: "Grace",

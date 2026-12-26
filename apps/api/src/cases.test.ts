@@ -2,6 +2,8 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import type { CasePage } from "./business-case.ts";
 import { caseFrom, draftSchema } from "./case-writer.ts";
 import type { Db } from "./db.ts";
+import type { DraftView } from "./drafts.ts";
+import { setFeature } from "./features.ts";
 import type { WorkRequest, WorkRequestSummary } from "./requests.ts";
 import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
@@ -51,7 +53,7 @@ const PAGE: CasePage = {
 
 it("goes from the queue to a signature, and only its sponsor signs", async () => {
   const id = await backed("p-maeve", "p-ruth");
-  // It's in every business analyst's queue. Whoever asked follows it, and doesn't read it yet.
+  // It's in every analyst's queue. Whoever asked follows it, and doesn't read it yet.
   const queue = (await app.call<WorkRequestSummary[]>("p-bridget", "GET", "/requests")).body;
   expect(queue.find((each) => each.id === id)?.case).toMatchObject({ takes: true, writer: null });
   expect((await see("p-maeve", id)).body.casePage).toBeNull();
@@ -103,11 +105,88 @@ it("lets a sponsor raise a request for another to back, and write their own case
   expect((await post("p-tess", `/${id}/case/sign`)).body.case?.status).toBe("signed");
 }, 60_000);
 
+it("goes from a signed case to a design, with every step in sight", async () => {
+  const id = await backed("p-maeve", "p-ruth");
+  const now = async (person: string) =>
+    (await see(person, id)).body.trail.find(({ state }) => state === "now" || state === "stopped");
+  expect(await now("p-maeve")).toMatchObject({
+    name: "Write the business case",
+    who: "An analyst",
+  });
+  await post("p-bridget", `/${id}/case/take`);
+  const options = PAGE.options.map((each) => ({ ...each, saves: 80_000 }));
+  await save("p-bridget", id, { ...PAGE, options });
+  await post("p-bridget", `/${id}/case/send`);
+  expect(await now("p-maeve")).toMatchObject({ name: "Sign it", who: "Ruth" });
+  await post("p-ruth", `/${id}/case/sign`);
+
+  // The approvals are given elsewhere. Someone on the case writes them down, in order.
+  const agreed = (step: string, who: string, yes = true) => ({ step, agreed: yes, who, note: "" });
+  const approve = (person: string, body: object) => post(person, `/${id}/approvals`, body);
+  expect((await approve("p-maeve", agreed("board", "Grace"))).status).toBe(403);
+  expect((await approve("p-tess", agreed("board", "Grace"))).status).toBe(404);
+  expect((await approve("p-bridget", agreed("money", "Margot"))).status).toBe(409);
+  await approve("p-bridget", agreed("board", "Grace", false));
+  expect(await now("p-maeve")).toMatchObject({ state: "stopped", who: "Grace" });
+  await approve("p-bridget", agreed("board", "The review board"));
+  expect((await see("p-tom", id)).status).toBe(404);
+  await approve("p-ruth", agreed("money", "Margot"));
+  await expect(db.query("DELETE FROM request_approvals")).rejects.toThrow(/are kept/);
+
+  // It's with the solution architects now. Two people write the requirements, a part each.
+  expect((await see("p-tom", id)).body).toMatchObject({ designs: true, editsRequirements: false });
+  const write = (person: string, body: object) =>
+    app.call<WorkRequest>(person, "PUT", `/requests/${id}/requirements`, body);
+  await write("p-bridget", { musts: "Staff type an address once.\nAll three match." });
+  expect((await write("p-tom", { critical: "x" })).status).toBe(403);
+  expect((await post("p-bridget", `/${id}/requirements/finish`)).status).toBe(409);
+  await post("p-tom", `/${id}/design/take`);
+  await post("p-tom", `/${id}/notes`, { words: "How fast must they match?" });
+  expect((await see("p-bridget", id)).body.asks).toBe("you");
+  await write("p-tom", { critical: "It can be down for a day." });
+  expect((await see("p-bridget", id)).body.requirements).toMatchObject({
+    ...{ musts: "Staff type an address once.\nAll three match.", data: "People's details." },
+    critical: "It can be down for a day.",
+  });
+  expect((await post("p-tom", `/${id}/design`)).status).toBe(409);
+  expect((await post("p-tom", `/${id}/requirements/finish`)).status).toBe(200);
+  expect((await write("p-bridget", { musts: "Something else." })).status).toBe(403);
+
+  // The design starts with all of it, each part still to check.
+  const { draft } = (await post<{ draft: string }>("p-tom", `/${id}/design`)).body;
+  expect((await post<{ draft: string }>("p-tom", `/${id}/design`)).body.draft).toBe(draft);
+  const sections = (await app.call<DraftView>("p-tom", "GET", `/drafts/${draft}`)).body.sections;
+  const summary = sections.find((each) => each.id === "summary");
+  expect(summary).toMatchObject({ state: "to-check" });
+  expect(summary?.text).toContain("1. Staff type an address once.");
+  expect(sections.find((each) => each.id === "cost")?.text).toContain("Margot approved the money");
+  expect(await now("p-maeve")).toMatchObject({ phase: 3, who: "Sam" });
+
+  for (const page of ["request", "case", "requirements"]) {
+    const file = await app.call("p-tom", "GET", `/requests/${id}/pages/${page}`);
+    expect(file.headers.get("Content-Type"), page).toBe("application/pdf");
+  }
+  expect((await app.call("p-tess", "GET", `/requests/${id}/pages/case`)).status).toBe(404);
+}, 60_000);
+
+it("gives a case to its sponsor when analysts are switched off, and takes the role away", async () => {
+  const id = await backed("p-maeve", "p-ruth");
+  await post("p-bridget", `/${id}/case/take`);
+  const turn = (on: boolean) =>
+    setFeature(db, { orgId: "financial-group", feature: "analyst", on, byId: "p-jordan" });
+  await turn(false);
+  expect((await app.call("p-bridget", "GET", "/requests")).status).toBe(403);
+  expect((await post("p-ruth", `/${id}/case/take`)).body.case).toMatchObject({ writes: true });
+  await turn(true);
+  expect((await app.call("p-bridget", "GET", "/requests")).status).toBe(200);
+}, 60_000);
+
 it("keeps a draft to what it was given, with every number left for a person", () => {
   const draft = {
     ...{ problem: "Staff retype each address into three systems.", suggests: 1 },
     options: [{ kind: "build", name: "Join them up", about: "Type it once.", risks: "It's old." }],
     ...{ why: "It ends the retyping.", measures: "Count the retyped ones.", gaps: [] },
+    musts: ["Staff type an address once."],
   };
   const takes = (over: object, reuses = false) =>
     draftSchema("Staff retype each address into three systems", reuses).safeParse({

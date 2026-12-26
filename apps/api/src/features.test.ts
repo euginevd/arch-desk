@@ -24,7 +24,7 @@ const JORDAN = "p-jordan";
 const PEOPLE = {
   requester: "p-maeve",
   sponsor: "p-ruth",
-  business_analyst: "p-bridget",
+  analyst: "p-bridget",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -92,12 +92,13 @@ describe("each feature on the server", () => {
       for (const { method, path, action } of own) {
         expect(await ask(method, path, action), path).not.toMatchObject(refused);
       }
-      const other = FEATURES.filter((each) => each !== id);
+      const needsIt = FEATURE_LIST.filter((each) => each.with === id).map((each) => each.id);
+      const other = FEATURES.filter((each) => each !== id && !needsIt.some((one) => one === each));
       await setFeature(db, { orgId: ORG, feature: id, on: false, byId: JORDAN });
       for (const { method, path, action } of own) {
         expect(await ask(method, path, action), path).toMatchObject(refused);
       }
-      // Only this one went.
+      // Only this one went, and whatever can't work without it.
       expect(await featuresOn(db, ORG)).toEqual(other);
     },
   );

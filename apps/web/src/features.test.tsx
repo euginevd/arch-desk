@@ -29,6 +29,7 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
   // Its pages stay, to read what's there. The server refuses the changes.
   "architecture-team": "the server decides",
   requests: ["project_team", "requester", button("Check a request")],
+  analyst: "the server decides",
   "assurance-team": ["named_architect", "home", link("Go-live")],
   "portfolio-team": ["named_architect", "home", link("Portfolio")],
   "threat-models": [

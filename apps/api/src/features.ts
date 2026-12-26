@@ -14,6 +14,7 @@ import type { Method } from "./work.ts";
 /** The phases with something to switch, in order. Each has a switch over all its features. */
 export const PHASES = [
   { id: "initiate", name: "Initiate" },
+  { id: "business-case", name: "Business case" },
   { id: "design", name: "Design" },
   { id: "transition", name: "Transition" },
   { id: "operate", name: "Operate" },
@@ -31,6 +32,8 @@ interface Definition {
   group: Group;
   /** Before anyone has touched its switch. */
   starts: boolean;
+  /** It only works while this other one does. */
+  with?: string;
   /** Only a demo has it. */
   demo?: true;
   /** The routes only it uses. A path that ends in * is everything under it. */
@@ -40,8 +43,8 @@ interface Definition {
 const LIST = [
   {
     id: "requests",
-    name: "Requests",
-    does: "Checks a request against what you own, your rules and who has to approve it.",
+    name: "Requester and Sponsor",
+    does: "One raises a request and the other backs it, so they go on and off together.",
     group: "initiate",
     starts: true,
     routes: [
@@ -52,12 +55,22 @@ const LIST = [
       "PUT /requests/*",
     ],
   },
+  {
+    id: "analyst",
+    name: "Analyst",
+    does: "Writes the business case and its requirements. While it's off, the sponsor does.",
+    group: "business-case",
+    starts: true,
+    with: "requests",
+    // The role goes with it (workers.ts), and every route it uses is a sponsor's too.
+    routes: [],
+  },
   // The three teams. Architecture's designs can still be read while it's off, so its routes are
   // refused by what they do (roles.ts).
   {
     id: "architecture-team",
-    name: "Reviews",
-    does: "Reviews designs against enterprise standards.",
+    name: "Solution architect and Reviewer",
+    does: "One sends designs in and the other decides, so they go on and off together.",
     group: "design",
     starts: true,
     routes: "team",
@@ -200,10 +213,17 @@ export const phaseIsOff = (states: States, id: Feature): boolean => {
   const { group } = featureOf(id);
   return isPhase(group) && !states.get(group)?.on && !states.get(id)?.locked;
 };
+const isOn = (states: States, id: Feature): boolean =>
+  states.get(id)?.on === true && !phaseIsOff(states, id);
+/** The one it can't work without, by name, while that one is off. */
+export const waitsFor = (states: States, id: Feature): string | null => {
+  const other = FEATURE_LIST.find((each) => each.id === featureOf(id).with);
+  return other && !isOn(states, other.id) ? other.name : null;
+};
 
 /** What's on, once each one's phase is counted. */
 export const onFrom = (states: States): Feature[] =>
-  FEATURES.filter((id) => states.get(id)?.on && !phaseIsOff(states, id));
+  FEATURES.filter((id) => isOn(states, id) && !waitsFor(states, id));
 export const featuresOn = async (db: Db, orgId: string) => onFrom(await featureStates(db, orgId));
 export const hasFeature = async (db: Db, orgId: string, feature: Feature) =>
   (await featuresOn(db, orgId)).includes(feature);

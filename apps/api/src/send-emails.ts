@@ -112,7 +112,7 @@ export function letterFor(
     },
     "case-ready": {
       subject: `Needs a business case: ${name}`,
-      says: `${by} backed the request "${name}". It's in your queue, for you or another business analyst to pick up.`,
+      says: `${by} backed the request "${name}". It's in your queue, for you or another analyst to pick up.`,
     },
     "case-sent": {
       subject: `Business case for you to sign: ${name}`,
@@ -125,6 +125,10 @@ export function letterFor(
     "case-signed": {
       subject: `Business case signed: ${name}`,
       says: `${by} signed the business case for "${name}".`,
+    },
+    "design-ready": {
+      subject: `Ready to design: ${name}`,
+      says: `The money for "${name}" is approved. The business case and its requirements are ready for you or another solution architect to pick up.`,
     },
   }[row.kind];
   // The page for whichever side of the design they're on.

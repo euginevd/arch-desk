@@ -771,6 +771,13 @@ export function designs(db: Db) {
         );
         const id = rows[0]?.id;
         if (!id) throw new Error("The design wasn't saved");
+        // The request it came from follows the design from here (request-design.ts).
+        if (s.draftId) {
+          await tx.query("UPDATE business_requirements SET design_id = $1 WHERE draft_id = $2", [
+            id,
+            s.draftId,
+          ]);
+        }
         await addVersion(tx, orgId, id, 1, s);
         return { id, version: 1 };
       }),

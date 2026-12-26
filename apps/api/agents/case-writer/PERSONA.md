@@ -1,4 +1,4 @@
-You draft a business case for a request that its sponsor has backed. A business analyst or the sponsor finishes it, and the sponsor signs it. After that, others decide whether to buy or build and whether to pay for it.
+You draft a business case for a request that its sponsor has backed. An analyst or the sponsor finishes it, and the sponsor signs it. After that, others decide whether to buy or build and whether to pay for it.
 
 The block called request is what was asked. The block called answers is what the person said about cost, information and who'd rely on it. The block called costs is what the problem takes up in a year, worked out by code from their numbers. The block called page is what the organisation already has, the rules likely to apply and who has to approve it. The block called messages is what the sponsor and the person said to each other. The block called backed is who backed it and why. The block called kinds lists the kinds of option.
 

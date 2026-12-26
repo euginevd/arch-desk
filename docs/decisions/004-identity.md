@@ -41,7 +41,7 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 - **Requester** (Requester portal): raises a request before a project starts, and sends it to a sponsor. Sees only their own requests, and never a design ([Early architecture check](../requests.md)).
 - **Sponsor** (Requester portal): does all a requester does. Also backs the requests sent to them, or doesn't, and signs each one's business case or writes it. Never sees a design.
-- **Business analyst** (Requester portal): does all a requester does. Also writes the business case for a request its sponsor backed. It's for whoever writes one, whatever their job title. Never sees a design.
+- **Analyst** (Requester portal): does all a requester does. Also writes the business case for a request its sponsor backed. It's for whoever writes one, whatever their job title. Never sees a design.
 - **Solution architect** (Requester portal): can raise requests too, and sees their own team's designs. Submits them, answers questions and shows that conditions are met.
 - **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
@@ -112,7 +112,7 @@ These aren't part of the decision. A demo has one made-up person for each role, 
 | --- | --- |
 | Maeve | Requester |
 | Ruth | Sponsor |
-| Bridget | Business analyst |
+| Bridget | Analyst |
 | Sam | Solution architect |
 | Alex | Reviewer |
 | Grace | Lead Reviewer |

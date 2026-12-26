@@ -236,7 +236,7 @@ describe("people and roles", () => {
       ...[
         "Requester",
         "Sponsor",
-        "Business analyst",
+        "Analyst",
         "Solution architect",
         "Reviewer",
         "Lead reviewer",

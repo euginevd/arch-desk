@@ -72,7 +72,7 @@ const DEMO_ROLES = [
   { personId: "p-ruth", role: "sponsor" },
   // Nobody backs their own request, so Ruth needs someone else to send one to.
   { personId: "p-tess", role: "sponsor" },
-  { personId: "p-bridget", role: "business_analyst" },
+  { personId: "p-bridget", role: "analyst" },
   { personId: "p-tom", role: "project_team" },
   { personId: "p-noah", role: "named_architect" },
   { personId: "p-alex", role: "named_architect" },

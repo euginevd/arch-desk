@@ -80,7 +80,7 @@ describe("a real install", () => {
     );
     expect(rows).toEqual([
       { name: "Alex", roles: ["named_architect"] },
-      { name: "Bridget", roles: ["business_analyst"] },
+      { name: "Bridget", roles: ["analyst"] },
       { name: "Grace", roles: ["lead_reviewer"] },
       { name: "Jordan", roles: ["administrator"] },
       { name: "Maeve", roles: ["requester"] },

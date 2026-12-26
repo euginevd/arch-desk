@@ -1,3 +1,4 @@
+import type { Approval, ApprovalStep } from "./approvals.ts";
 import { blankCase, type CasePage, missingFrom } from "./business-case.ts";
 import { cases, couldTake, openCase } from "./cases.ts";
 import type { Db } from "./db.ts";
@@ -22,7 +23,10 @@ import { emails } from "./emails.ts";
 import { inventory } from "./inventory.ts";
 import { enqueue } from "./jobs.ts";
 import { can, CAN, type Worker } from "./roles.ts";
+import { requirements } from "./request-design.ts";
+import { type Requirements, startingWith, missingIn } from "./requirements.ts";
 import { rules } from "./rules.ts";
+import { trailOf, type TrailStep } from "./trail.ts";
 import { secret, secretJson } from "./vault.ts";
 
 // Requests (docs/requests.md): someone says what the problem is, and the desk asks for what's missing
@@ -85,6 +89,10 @@ export interface WorkRequestSummary {
   case: CaseSummary | null;
   /** Someone asked something about it, and this is who has to answer. */
   asks: "you" | "them" | null;
+  /** Every step, who has it and since when. Empty for one that closed without being sent. */
+  trail: TrailStep[];
+  /** The money is approved, and this person could pick it up to design. */
+  designs: boolean;
 }
 export interface RequestTurn {
   id: string;
@@ -110,6 +118,25 @@ export interface WorkRequest extends WorkRequestSummary {
   /** The desk could try the draft again. */
   caseFailed: boolean;
   caseSignedAt: string | null;
+  /** What others approved after it was signed, the latest for each step. */
+  approvals: Approval[];
+  /** The one this person could write down now, or null. */
+  records: ApprovalStep | null;
+  /** The business requirements, for whoever can read the case. */
+  requirements: Requirements | null;
+  requirementsNeed: string[];
+  requirementsDoneAt: string | null;
+  /** This person can change them. */
+  editsRequirements: boolean;
+  /** This person can finish them. */
+  finishes: boolean;
+  /** Who picked it up to design. */
+  architect: string | null;
+  /** This person did. */
+  designing: boolean;
+  /** The draft or the design they started, for that architect alone. */
+  draftId: string | null;
+  designId: string | null;
   /** Only its sponsor gets it. */
   advice: Advice | null;
   advising: boolean;
@@ -153,6 +180,18 @@ export interface Row {
   case_signed_at: Date | null;
   writer_id: string | null;
   writer_name: string | null;
+  requirements: Requirements | null;
+  architect_id: string | null;
+  architect_name: string | null;
+  picked_at: Date | null;
+  finished_at: Date | null;
+  draft_id: string | null;
+  design_id: string | null;
+  design_status: string | null;
+  design_at: Date | null;
+  approvals: Approval[];
+  /** When anything last happened to it. */
+  moved_at: Date | null;
 }
 
 const iso = (at: Date) => new Date(at).toISOString();
@@ -170,27 +209,76 @@ const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
     ...{ takes: couldTake(row, worker), drafting: row.case_draft === "waiting" },
     returned: row.case_returned === true,
   },
+  trail: trailOf(row, {
+    approvals: row.approvals,
+    analysts: worker.features.includes("analyst"),
+    designs: worker.features.includes("architecture-team"),
+  }),
+  designs: couldDesign(row, worker),
 });
+export const agreedTo = ({ approvals }: Row, step: ApprovalStep) =>
+  approvals.some((each) => each.step === step && each.agreed);
+/** Solution architects pick up what's paid for. */
+export const couldDesign = (row: Row, worker: Worker): boolean =>
+  agreedTo(row, "money") &&
+  row.architect_id === null &&
+  can(worker.roles, "designs.submit") &&
+  worker.features.includes("architecture-team");
+/** Whoever writes the case or sponsors it can write down the next approval, or put the last one right. */
+export const couldRecord = (row: Row, worker: Worker): ApprovalStep | null =>
+  row.case_status !== "signed" ||
+  row.architect_id !== null ||
+  (row.writer_id !== worker.id && row.sponsor_id !== worker.id)
+    ? null
+    : agreedTo(row, "board")
+      ? "money"
+      : "board";
+/** Its writer has them from the start, and the architect once they've picked it up. */
+export const editsThem = (row: Row, worker: Worker): boolean =>
+  row.finished_at === null && (row.writer_id === worker.id || row.architect_id === worker.id);
 const waitsOn = (row: Row, worker: Worker): boolean =>
   row.case_status === "open"
     ? row.writer_id === worker.id && asksOf(row, worker) !== "them"
-    : (row.status === "sent" || row.case_status === "sent") && row.sponsor_id === worker.id;
+    : row.case_status === "signed"
+      ? afterSigning(row, worker)
+      : (row.status === "sent" || row.case_status === "sent") && row.sponsor_id === worker.id;
+/** The approvals to write down, then the requirements to finish and the design to start. */
+const afterSigning = (row: Row, worker: Worker): boolean =>
+  row.architect_id === null
+    ? row.writer_id === worker.id &&
+      !agreedTo(row, "money") &&
+      !row.approvals.some(({ agreed }) => !agreed)
+    : asksOf(row, worker) !== "them" &&
+      ((row.finished_at === null && row.writer_id === worker.id) ||
+        (row.design_id === null && row.architect_id === worker.id));
 /**
- * Whoever's request it is answers: its sponsor before it's backed, then the case's writer. So only a
- * message from one of those waits on anyone.
+ * Who asks and who answers: the sponsor asks whoever raised it, then the case's writer does. The
+ * architect asks the writer. So only a message from the one who asks waits on anyone.
  */
+export const talkOf = (row: Row): [asker: string, answers: string] | null => {
+  const pair: [string | null, string | null] =
+    row.status === "sent"
+      ? [row.sponsor_id, row.asked_by]
+      : row.case_status === "open"
+        ? [row.writer_id, row.asked_by]
+        : row.architect_id && row.finished_at === null
+          ? [row.architect_id, row.writer_id]
+          : [null, null];
+  return pair[0] && pair[1] && pair[0] !== pair[1] ? [pair[0], pair[1]] : null;
+};
 const asksOf = (row: Row, worker: Worker): WorkRequestSummary["asks"] => {
-  const asker =
-    row.status === "sent" ? row.sponsor_id : row.case_status === "open" ? row.writer_id : null;
-  if (asker === null || row.last_note_by !== asker || asker === row.asked_by) return null;
-  return row.asked_by === worker.id ? "you" : "them";
+  const pair = talkOf(row);
+  if (!pair || row.last_note_by !== pair[0]) return null;
+  return pair[1] === worker.id ? "you" : "them";
 };
 /** Whoever asked follows the case, and reads it once it's signed. */
 const readsCase = (row: Row, worker: Worker): boolean =>
   row.case_status !== null &&
   (row.sponsor_id === worker.id ||
     row.writer_id === worker.id ||
+    row.architect_id === worker.id ||
     couldTake(row, worker) ||
+    couldDesign(row, worker) ||
     can(worker.roles, "audit.read") ||
     (row.case_status === "signed" && row.asked_by === worker.id));
 const whole = (
@@ -216,6 +304,26 @@ const caseOf = (row: Row, worker: Worker) => {
     caseNeeds: page && row.case_status === "open" ? missingFrom(page) : [],
     caseFailed: row.case_draft === "failed" && row.case_page === null,
     caseSignedAt: row.case_signed_at && iso(row.case_signed_at),
+    ...afterCase(row, worker, page !== null),
+  };
+};
+
+/** They start with what the request already says. */
+export const requirementsOf = (row: Row): Requirements =>
+  row.requirements ?? startingWith(row.answers, row.page);
+const afterCase = (row: Row, worker: Worker, reads: boolean) => {
+  const now = reads ? requirementsOf(row) : null;
+  const edits = editsThem(row, worker);
+  const own = row.architect_id === worker.id;
+  return {
+    approvals: row.approvals,
+    records: couldRecord(row, worker),
+    requirements: now,
+    requirementsNeed: now && row.finished_at === null ? missingIn(now) : [],
+    requirementsDoneAt: row.finished_at && iso(row.finished_at),
+    ...{ editsRequirements: edits, finishes: edits && row.architect_id !== null },
+    ...{ architect: row.architect_name, designing: own },
+    ...{ draftId: own ? row.draft_id : null, designId: own ? row.design_id : null },
   };
 };
 
@@ -243,21 +351,49 @@ export function requests(db: Db) {
                 ORDER BY n.at DESC LIMIT 1) AS last_note_by,
               c.status AS case_status, c.draft_status AS case_draft, c.page AS case_page,
               c.returned AS case_returned, c.signed_at AS case_signed_at, c.writer_id,
-              w.name AS writer_name
+              w.name AS writer_name, q.page AS requirements, q.architect_id, h.name AS architect_name,
+              q.picked_at, q.finished_at, q.draft_id, q.design_id, d.status AS design_status,
+              d.at AS design_at,
+              GREATEST(r.asked_at, d.at, (SELECT max(l.at) FROM audit_log l
+                WHERE l.org_id = r.org_id AND l.detail ->> 'request' = r.id)) AS moved_at
          FROM requests r JOIN people a ON a.id = r.asked_by LEFT JOIN people s ON s.id = r.sponsor_id
          LEFT JOIN business_cases c ON c.request_id = r.id LEFT JOIN people w ON w.id = c.writer_id
+         LEFT JOIN business_requirements q ON q.request_id = r.id
+         LEFT JOIN people h ON h.id = q.architect_id
+         LEFT JOIN LATERAL (SELECT v.status, v.updated_at AS at
+                              FROM design_reviews v WHERE v.design_id = q.design_id
+                             ORDER BY v.design_version DESC LIMIT 1) d ON true
         WHERE r.org_id = $1 AND ($3::text IS NULL OR r.id = $3)
           AND (r.asked_by = $2 OR (r.sponsor_id = $2 AND r.status <> 'withdrawn')
             OR EXISTS (SELECT 1 FROM request_joins j WHERE j.request_id = r.id AND j.person_id = $2)
             OR c.writer_id = $2 OR ($5 AND c.status = 'open' AND c.writer_id IS NULL)
+            OR q.architect_id = $2 OR ($6 AND q.architect_id IS NULL AND (
+                 SELECT p.agreed FROM request_approvals p WHERE p.request_id = r.id AND p.step = 'money'
+                  ORDER BY p.id DESC LIMIT 1))
             OR ($4 AND r.status NOT IN ('open', 'withdrawn')))
         ORDER BY r.asked_at DESC, r.id DESC`,
       [
         ...[worker.orgId, worker.id, id ?? null, can(worker.roles, "audit.read")],
         can(worker.roles, "cases.queue"),
+        can(worker.roles, "designs.submit") && worker.features.includes("architecture-team"),
       ],
     );
-    return rows;
+    if (!rows.length) return [];
+    const { rows: given } = await from.query<Omit<Approval, "at"> & { request: string; at: Date }>(
+      `SELECT DISTINCT ON (a.request_id, a.step) a.request_id AS request, a.step, a.agreed, a.who,
+              a.note, p.name AS by, a.at
+         FROM request_approvals a JOIN people p ON p.id = a.by_id
+        WHERE a.request_id = ANY($1::text[]) ORDER BY a.request_id, a.step, a.id DESC`,
+      [rows.map((row) => row.id)],
+    );
+    return rows.map((row) => ({
+      ...row,
+      approvals: given
+        .filter(({ request }) => request === row.id)
+        .map(({ step, agreed, who, note, by, at }) => ({
+          ...{ step, agreed, who, note, by, at: iso(at) },
+        })),
+    }));
   };
   const audit = (tx: Db, worker: Worker, action: string, detail: object) =>
     tx.query(
@@ -361,6 +497,7 @@ export function requests(db: Db) {
 
   return {
     ...cases({ db, take, audit }),
+    ...requirements({ db, take, audit }),
     list: async (worker: Worker) => (await seen(db, worker)).map((row) => summary(row, worker)),
     async open(worker: Worker, id: string): Promise<WorkRequest | null> {
       const [row] = await seen(db, worker, id);
@@ -576,17 +713,17 @@ export function requests(db: Db) {
 
     /**
      * The sponsor asks something, or whoever's request it is answers. An answer changes the suggestion.
-     * Once it's backed, it's between them and whoever writes the business case.
+     * Once it's backed, it's between them and whoever writes the business case, and then between that
+     * writer and the solution architect.
      */
     async note(worker: Worker, id: string, words: string, advises: boolean): Promise<void> {
       await db.transaction(async (tx) => {
         const [now] = await seen(tx, worker, id);
-        const onCase = now?.case_status === "open" && now.writer_id !== null;
+        const onCase = now?.status === "decided" && talkOf(now) !== null;
         const row = await take(tx, worker, id, onCase ? "decided" : "sent");
-        const asker = onCase ? row.writer_id : row.sponsor_id;
-        const other =
-          asker === worker.id ? row.asked_by : row.asked_by === worker.id ? asker : null;
-        if (!other || other === worker.id) {
+        const pair = talkOf(row);
+        const other = pair?.includes(worker.id) ? pair.find((each) => each !== worker.id) : null;
+        if (!other) {
           throw new DesignRefused("not-yours", "Only the two of them can write here.");
         }
         const { rows } = await tx.query<{ n: number }>(

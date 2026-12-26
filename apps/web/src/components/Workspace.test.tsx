@@ -36,7 +36,7 @@ const SEES: Record<Role, Sees> = {
     first: "requester",
     opens: ["requester", "early-checks"],
   },
-  business_analyst: {
+  analyst: {
     portal: "Requester portal",
     menu: ["Home"],
     first: "requester",

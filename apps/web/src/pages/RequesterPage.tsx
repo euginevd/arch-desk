@@ -1,6 +1,6 @@
 import { AssistantMark, Avatar, Button, ErrorNotice, Input, Notice } from "@arch-desk/ui";
 import { ArrowRight, CircleAlert, CircleHelp } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { Asked, DesignSummary, DraftRow, Home, TeamTask, Unread } from "../api";
 import { AskBox } from "../components/AskBox";
 import { Ideas } from "../components/Ideas";
@@ -53,6 +53,13 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
   /** The files an upload starts with, or null while there isn't one. */
   const [sending, setSending] = useState<File[] | null>(null);
   const start = useChange();
+  const sees = seesRequests(me);
+  const { data: ready } = useLoaded(
+    useCallback(
+      async () => (sees ? await api.requests.list() : []).filter(({ designs }) => designs),
+      [api, sees],
+    ),
+  );
   const work = home?.projectTeam;
   usePoll(reload, work?.designs.some(isMoving) ?? false);
   const latest = work?.designs[0];
@@ -93,7 +100,7 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             }}
             onFiles={setSending}
             onRequest={
-              seesRequests(me)
+              sees
                 ? () => {
                     go("early-checks");
                   }
@@ -111,6 +118,17 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             />
           )}
         </div>
+        {ready?.[0] && (
+          <p className="request-advice hello-ready">
+            <b>
+              {ready.length === 1 ? "One request is" : `${String(ready.length)} requests are`} paid
+              for and ready to design.
+            </b>{" "}
+            <a href={ready.length === 1 ? href("early-checks", ready[0].id) : href("early-checks")}>
+              {ready.length === 1 ? `Open ${ready[0].title ?? ready[0].id}` : "See them"}
+            </a>
+          </p>
+        )}
         {(error ?? start.error) && <ErrorNotice>{error ?? start.error}</ErrorNotice>}
         {!me.teams.length && (
           // As when someone's first sign-in is with their work login.

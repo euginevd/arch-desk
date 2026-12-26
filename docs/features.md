@@ -4,12 +4,15 @@ An admin switches features on and off in Platform, Features. It's the only place
 
 They're laid out by the phase of delivery they belong to, and each phase has a switch over all its features. A phase with no features yet doesn't show.
 
+Initiate, Business case and Design list roles first. Turning a role off takes away everything it does, and its person on a demo's sign-in page. Two roles that can't work without each other share a switch. Analyst needs Requester and Sponsor, so it's off while they are.
+
 A feature that's off leaves the menus and its pages, and the server refuses it. What it saved is kept.
 
 | Feature | Id | Phase | A new install |
 | --- | --- | --- | --- |
-| **[Requests](requests.md).** Checks a request against what you own, your rules and who has to approve it. | `requests` | Initiate | On |
-| **Reviews.** Architecture Team reviews designs against enterprise standards. | `architecture-team` | Design | On |
+| **[Requester and Sponsor](requests.md).** One raises a request and the other backs it. | `requests` | Initiate | On |
+| **[Analyst](requests.md#business-case).** Writes the business case and its requirements. While it's off, the sponsor does. | `analyst` | Business case | On |
+| **Solution architect and Reviewer.** One sends designs in and the other decides, with the Architecture Team's AI reviewers. | `architecture-team` | Design | On |
 | **Threats.** The security reviewer lists what could go wrong with a design. | `threat-models` | Design | On |
 | **Precheck.** Solution architects see what the reviewers may raise before they submit. | `private-check` | Design | On |
 | **Prompt.** Puts the template on the clipboard, for an AI tool your company approves. | `copy-prompt` | Design | On |
@@ -20,9 +23,9 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Email.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Every phase | On |
 | **Subscription.** Everything runs on your own Claude subscription: reviews, writing help, Ask the desk, portfolio plans and evaluations ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | AI and testing, in a demo | Off |
 
-Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of Requests, Reviews, Readiness and Portfolio always stays on.
+Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of Requester and Sponsor, Solution architect and Reviewer, Readiness and Portfolio always stays on.
 
-**To try one phase alone,** leave it on and turn the other phases off. With only Initiate on, a requester raises a request, their sponsor backs it and a business analyst writes its case, with no designs or reviews. A solution architect's Home becomes the same box, and Designs leaves their menu. In a demo, the sign-in page leaves out anyone who'd have nothing to do. Turn the phases back on and everything is as it was.
+**To try one phase alone,** leave it on and turn the other phases off. With only Initiate on, a requester raises a request, and their sponsor backs it and writes its case, with no designs or reviews. Turn Business case on too, and an analyst writes it. A solution architect's Home becomes the same box, and Designs leaves their menu. In a demo, the sign-in page leaves out anyone who'd have nothing to do. Turn the phases back on and everything is as it was.
 
 ## From the settings file
 
@@ -42,6 +45,6 @@ Add it to the list in `apps/api/src/features.ts` with its phase and its routes, 
 
 ## What has no switch
 
-A feature has a switch only if an organisation could have a real reason to turn it off: it runs AI and costs money, it sends something out, it trusts work done outside arch-desk, it's a whole team, or it opens arch-desk to people outside the projects. The rest are always on, such as comments on a design, the templates, search inside designs, the auditor's pack, model evaluations and model choice.
+A feature has a switch only if an organisation could have a real reason to turn it off: it runs AI and costs money, it sends something out, it trusts work done outside arch-desk, it's a whole team, or it's a role with its own part of the portal. The rest are always on, such as comments on a design, the templates, search inside designs, the auditor's pack, model evaluations and model choice.
 
 A signed record depends on these, so they can't be turned off either: signing in, the multi-factor check on it, roles, nobody changing their own, the audit log, the checks on what's sent in, and a person signing every decision.

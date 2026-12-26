@@ -40,6 +40,37 @@ const CasePageSchema = z.object({
 });
 export type CasePage = z.infer<typeof CasePageSchema>;
 
+const TrailSchema = z.object({
+  /** The phase it's in, counting from 0. */
+  phase: z.number(),
+  name: z.string(),
+  /** Whoever did it, has it, or will. */
+  who: z.string(),
+  state: z.enum(["done", "now", "next", "stopped"]),
+  /** When it was done, or since when they've had it. */
+  at: z.string().nullable(),
+});
+export type TrailStep = z.infer<typeof TrailSchema>;
+const ApprovalStepSchema = z.enum(["board", "money"]);
+export type ApprovalStep = z.infer<typeof ApprovalStepSchema>;
+const ApprovalSchema = z.object({
+  step: ApprovalStepSchema,
+  agreed: z.boolean(),
+  /** Who approved it, and who wrote that down. */
+  who: z.string(),
+  note: z.string().nullable(),
+  by: z.string(),
+  at: z.string(),
+});
+const RequirementsSchema = z.object({
+  musts: z.string(),
+  nice: z.string(),
+  data: z.string(),
+  critical: z.string(),
+  limits: z.string(),
+});
+export type Requirements = z.infer<typeof RequirementsSchema>;
+
 const SummarySchema = z.object({
   id: z.string(),
   kind: KindSchema,
@@ -62,6 +93,10 @@ const SummarySchema = z.object({
   case: CaseSummarySchema.nullable(),
   /** The sponsor asked something, and this is who has to answer. */
   asks: z.enum(["you", "them"]).nullable(),
+  /** Every step, in order. */
+  trail: z.array(TrailSchema),
+  /** The money is approved, and this person could pick it up to design. */
+  designs: z.boolean(),
 });
 export type WorkRequestSummary = z.infer<typeof SummarySchema>;
 
@@ -165,6 +200,21 @@ export const RequestSchema = SummarySchema.extend({
   /** The desk could try the draft again. */
   caseFailed: z.boolean(),
   caseSignedAt: z.string().nullable(),
+  approvals: z.array(ApprovalSchema),
+  /** The approval this person could write down now. */
+  records: ApprovalStepSchema.nullable(),
+  requirements: RequirementsSchema.nullable(),
+  /** What they need before anyone can design from them. */
+  requirementsNeed: z.array(z.string()),
+  requirementsDoneAt: z.string().nullable(),
+  editsRequirements: z.boolean(),
+  finishes: z.boolean(),
+  /** The solution architect who picked it up, and whether that's this person. */
+  architect: z.string().nullable(),
+  designing: z.boolean(),
+  /** What they started from it. Only that architect gets these. */
+  draftId: z.string().nullable(),
+  designId: z.string().nullable(),
   /** What the desk suggests. Only its sponsor gets it. */
   advice: z
     .object({ suggests: ResultSchema, why: z.string(), ask: z.string().nullable() })
@@ -248,6 +298,28 @@ export function createRequests(call: Call) {
       ),
     signCase: async (id: string) =>
       RequestSchema.parse(await call(at("/requests", id, "case", "sign"), { method: "POST" })),
+    /** Writes down what someone outside arch-desk decided. */
+    recordApproval: async (
+      id: string,
+      json: { step: ApprovalStep; agreed: boolean; who: string; note: string },
+    ) =>
+      RequestSchema.parse(await call(at("/requests", id, "approvals"), { method: "POST", json })),
+    saveRequirements: async (id: string, json: Partial<Requirements>) =>
+      RequestSchema.parse(await call(at("/requests", id, "requirements"), { method: "PUT", json })),
+    finishRequirements: async (id: string) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "requirements", "finish"), { method: "POST" }),
+      ),
+    pickUp: async (id: string) =>
+      RequestSchema.parse(await call(at("/requests", id, "design", "take"), { method: "POST" })),
+    /** Answers with the draft's id. */
+    startDesign: async (id: string) =>
+      z
+        .object({ draft: z.string() })
+        .parse(await call(at("/requests", id, "design"), { method: "POST" })).draft,
   };
 }
+/** What a stage made, as a PDF. */
+export const stagePageUrl = (id: string, page: "request" | "case" | "requirements") =>
+  `/api/work${at("/requests", id, "pages", page)}`;
 export type RequestsApi = ReturnType<typeof createRequests>;

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ApprovalSchema } from "./approvals.ts";
+import { brandOf } from "./brand.ts";
 import { budgetOf } from "./budget.ts";
 import { CaseSchema, wordsIn } from "./business-case.ts";
 import { DesignRefused } from "./designs.ts";
@@ -6,7 +8,10 @@ import { ANSWERS } from "./early-check.ts";
 import { inputGate } from "./gate.ts";
 import { engineStatus } from "./jobs.ts";
 import { spend } from "./limits.ts";
+import { pdfFile } from "./pdf-file.ts";
 import { REQUEST_RESULTS, requests } from "./requests.ts";
+import { RequirementsSchema } from "./requirements.ts";
+import { STAGE_NAMES, STAGE_PAGES, stagePage } from "./stage-page.ts";
 import { check, fresh, json, type On, param, stale, type WorkContext, Words } from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
 
@@ -176,5 +181,60 @@ export function requestRoutes(on: On, deps: WorkDeps): void {
     const id = param(c, "id");
     await store.signCase(c.get("worker"), id);
     return show(c, id);
+  });
+
+  // What comes after it: the approvals, the requirements and the design (request-design.ts).
+  on("POST", "/requests/:id/approvals", "approvals.record", async (c) => {
+    const id = param(c, "id");
+    const said = check(ApprovalSchema, await json(c));
+    await gate.words(c.get("worker"), "note", said.who, said.note);
+    await store.recordApproval(c.get("worker"), id, said);
+    return show(c, id);
+  });
+
+  on("PUT", "/requests/:id/requirements", "requirements.write", async (c) => {
+    const id = param(c, "id");
+    const some = check(RequirementsSchema.partial(), await json(c));
+    await gate.words(c.get("worker"), "note", ...Object.values(some).filter(Boolean));
+    await store.saveRequirements(c.get("worker"), id, some);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/requirements/finish", "requirements.write", async (c) => {
+    const id = param(c, "id");
+    await store.finishRequirements(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/design/take", "designs.submit", async (c) => {
+    const id = param(c, "id");
+    await store.pickUp(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/design", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    const draft = await store.startDesign(worker, id, (tx) => requests(tx).open(worker, id));
+    return c.json({ draft }, 201);
+  });
+
+  on("GET", "/requests/:id/pages/:page", "requests.read", async (c) => {
+    const worker = c.get("worker");
+    const request = await store.open(worker, param(c, "id"));
+    const which = STAGE_PAGES.find((each) => each === param(c, "page"));
+    const text = request && which ? stagePage(request, which) : null;
+    if (!request || !which || !text) return c.json({ error: "No such page." }, 404);
+    const file = await pdfFile(text, {
+      title: STAGE_NAMES[which],
+      brand: await brandOf(db, worker.orgId),
+      edge: `${STAGE_NAMES[which]} for ${request.id}. Uncontrolled copy: the current one is in arch-desk.`,
+    });
+    c.header("Content-Type", "application/pdf");
+    c.header(
+      "Content-Disposition",
+      `attachment; filename="${request.id} ${STAGE_NAMES[which]}.pdf"`,
+    );
+    return c.body(file);
   });
 }

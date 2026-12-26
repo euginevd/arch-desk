@@ -25,6 +25,7 @@ import { Notes } from "./Notes";
 import { Also, Decided, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
 import { SponsorPage } from "./SponsorPage";
 import { Talk } from "./Talk";
+import { Trail } from "./Trail";
 import { answered, costWords, KINDS, phasesOf, questionsFor, SIZES, stateOf } from "./words";
 
 /** Between two looks while the desk is answering. */
@@ -96,6 +97,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
         }
         actions={phases && <StageLine stages={phases} />}
       />
+      {phases && !asking && <Trail request={request} />}
       {request.casePage ? (
         <BusinessCase
           // A new draft, or someone else's turn, starts the page again from what's saved.

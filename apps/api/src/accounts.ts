@@ -17,16 +17,19 @@ export const TEST_ACCOUNTS: readonly {
   { key: "requester", label: "AML analyst", personId: "p-maeve", needs: ["requests"] },
   { key: "sponsor", label: "Head of financial crime", personId: "p-ruth", needs: ["requests"] },
   {
-    key: "business-analyst",
-    label: "Business analyst",
+    key: "analyst",
+    label: "Analyst",
     personId: "p-bridget",
-    needs: ["requests"],
+    needs: ["analyst"],
   },
   { key: "project-team", label: "Solution architect", personId: "p-tom", needs: REVIEWS },
   {
     ...{ key: "named-architect", label: "Enterprise security architect", personId: "p-alex" },
     needs: [...REVIEWS, "portfolio-team"],
   },
-  { key: "chief-architect", label: "Enterprise architect", personId: "p-grace" },
+  {
+    ...{ key: "chief-architect", label: "Enterprise architect", personId: "p-grace" },
+    needs: [...REVIEWS, "portfolio-team"],
+  },
   { key: "administrator", label: "Application admin", personId: "p-jordan" },
 ];

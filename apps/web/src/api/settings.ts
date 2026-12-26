@@ -7,12 +7,17 @@ export const FeatureSchema = z.object({
   name: z.string(),
   does: z.string(),
   /** The phase of delivery it belongs to. The last two aren't phases. */
-  group: z.enum(["initiate", "design", "transition", "operate", "every-phase", "ai-and-testing"]),
+  group: z.enum([
+    ...(["initiate", "business-case", "design", "transition", "operate"] as const),
+    ...(["every-phase", "ai-and-testing"] as const),
+  ]),
   on: z.boolean(),
   /** Fixed in the install's settings file, so nobody can change it here. */
   locked: z.boolean(),
   /** Its phase is off, so this is off too, whatever its own switch says. */
   phaseOff: z.boolean(),
+  /** One it can't work without is off: that one's name. */
+  waitsFor: z.string().nullable(),
   /** Why it can't be switched on yet. */
   cant: z.string().nullable(),
   /** For a team. Being on says nothing about being ready. */
@@ -179,6 +184,7 @@ export const EmailsSchema = z.object({
         "case-sent",
         "case-returned",
         "case-signed",
+        "design-ready",
       ]),
       /** The design's id, or the request's. An admin sees neither, so never its name. */
       design: z.string(),

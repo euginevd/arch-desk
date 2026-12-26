@@ -7,6 +7,7 @@ import type {
   RequestCosts,
   RequestKind,
   RequestResult,
+  TrailStep,
   WorkRequest,
   WorkRequestSummary,
 } from "../../api";
@@ -29,21 +30,23 @@ export const RESULTS: Record<RequestResult, { says: string; means: string; tone:
   },
   "not-now": { says: "Not now", means: "It stops here", tone: "neutral" },
 };
-export const stateOf = ({
-  status,
-  result,
-  sponsor,
-  waits,
-  asks,
-  case: written,
-}: WorkRequestSummary): { says: string; tone: Tone } => {
+export const stateOf = (request: WorkRequestSummary): { says: string; tone: Tone } => {
+  const { status, result, sponsor, waits, asks, case: written } = request;
   if (asks) {
     return asks === "you"
       ? { says: "Question for you", tone: "warn" }
       : { says: "Waiting for an answer", tone: "info" };
   }
   if (written) {
-    if (written.status === "signed") return { says: "Case signed", tone: "good" };
+    if (written.status === "signed") {
+      const now = stepNow(request);
+      if (waits) return { says: "Waiting for you", tone: "warn" };
+      if (request.designs) return { says: "Ready to design", tone: "info" };
+      if (!now) return { says: "Done here", tone: "good" };
+      return now.state === "stopped"
+        ? { says: "Stopped", tone: "neutral" }
+        : { says: "Case signed", tone: "good" };
+    }
     if (written.status === "sent") {
       return waits
         ? { says: "Yours to sign", tone: "warn" }
@@ -86,34 +89,61 @@ const PHASES = [
   ...["Build and test", "Transition", "Operate", "Retire"],
 ];
 
-/**
- * Where a request is across the phases, or null once it's closed. Business case is under way once
- * someone is writing it, and it's never done here: a signed one still needs the review board and the
- * money, and arch-desk doesn't carry those yet.
- */
-export function phasesOf({ status, result, case: written }: WorkRequestSummary): Stage[] | null {
-  const backed = result === "go-ahead";
-  if (!backed && status !== "open" && status !== "sent") return null;
+/** The step it's at, or null once it's closed or every step is done. */
+export const stepNow = ({ trail }: WorkRequestSummary): TrailStep | null =>
+  trail.find(({ state }) => state === "now" || state === "stopped") ?? null;
+
+/** Where a request is across the phases, or null once it closed before a business case. */
+export function phasesOf(request: WorkRequestSummary): Stage[] | null {
+  const { status, result, trail } = request;
+  if (result !== "go-ahead" && status !== "open" && status !== "sent") return null;
+  const now = stepNow(request);
+  const last = trail.at(-1)?.phase ?? 0;
   return PHASES.map((name, at) => ({
     name,
-    state: at === 0 ? (backed ? "done" : "now") : at === 1 && written?.writer ? "now" : "next",
+    state: now
+      ? at < now.phase
+        ? "done"
+        : at > now.phase
+          ? "next"
+          : now.state === "stopped"
+            ? "stopped"
+            : "now"
+      : at <= last
+        ? "done"
+        : "next",
   }));
 }
 
+/** What's left after the case is signed, for whoever is looking. */
+function afterSigning(request: WorkRequestSummary): string {
+  const now = stepNow(request);
+  if (request.designs) return "Pick it up to design";
+  if (!now) return "Every step here is done";
+  if (now.state === "stopped") return `${now.who} said no`;
+  if (!request.waits) return `Waiting on ${lower(now.who)}: ${lower(now.name)}`;
+  return RECORDS.has(now.name) ? `Record it: ${lower(now.name)}` : now.name;
+}
+/** These two are decided outside arch-desk, and written down here. */
+export const RECORDS = new Set(["Agree to buy or build", "Approve the money"]);
+/** Mid-sentence, unless it starts with someone's name. */
+export const lower = (words: string) =>
+  words.replace(
+    /^(?:An?|The|Whoever|Someone|Raise|Back|Write|Sign|Agree|Approve|Pick|Finish|Design)\b/,
+    (first) => first.toLowerCase(),
+  );
+
 /** What happens next, in a few words. */
-export const nextOf = ({
-  status,
-  result,
-  own,
-  sponsor,
-  waits,
-  asks,
-  case: written,
-}: WorkRequestSummary): string => {
+export const nextOf = (request: WorkRequestSummary): string => {
+  const { status, result, own, sponsor, waits, asks, case: written } = request;
   if (written) {
-    if (asks === "you") return `Answer ${written.writer ?? "the business analyst"}`;
+    if (asks === "you") {
+      return written.status === "signed"
+        ? "Answer the architect"
+        : `Answer ${written.writer ?? "the analyst"}`;
+    }
     if (asks === "them") return "Waiting for an answer";
-    if (written.status === "signed") return "Review board, then the money";
+    if (written.status === "signed") return afterSigning(request);
     if (written.status === "sent") {
       return waits ? "Sign the business case" : `Waiting on ${sponsor ?? "the sponsor"} to sign`;
     }
@@ -130,10 +160,11 @@ export const nextOf = ({
 };
 
 /** Which list a request goes under, for whoever is looking. */
-export type Group = "waiting" | "queue" | "yours" | "backs" | "writes" | "others";
+export type Group = "waiting" | "queue" | "designs" | "yours" | "backs" | "writes" | "others";
 export const groupOf = (request: WorkRequestSummary): Group => {
   const { waits, asks, own, backs, case: written } = request;
   if (waits || asks === "you") return "waiting";
+  if (request.designs) return "designs";
   if (own) return "yours";
   if (backs) return "backs";
   if (written?.takes) return "queue";

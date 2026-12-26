@@ -128,7 +128,7 @@ async function draft(byId: string, status: "open" | "fixed" = "open") {
 const PEOPLE: Record<Role, string> = {
   requester: "p-maeve",
   sponsor: "p-ruth",
-  business_analyst: "p-bridget",
+  analyst: "p-bridget",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -137,10 +137,8 @@ const PEOPLE: Record<Role, string> = {
 
 describe("the roles", () => {
   // Everyone but the three who see requests and nothing else.
-  const STAFF = ROLES.filter(
-    (role) => !["requester", "sponsor", "business_analyst"].includes(role),
-  );
-  const ASKS: Role[] = ["requester", "sponsor", "business_analyst", "project_team"];
+  const STAFF = ROLES.filter((role) => !["requester", "sponsor", "analyst"].includes(role));
+  const ASKS: Role[] = ["requester", "sponsor", "analyst", "project_team"];
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": STAFF,
@@ -156,13 +154,19 @@ describe("the roles", () => {
     "POST /requests/:id/withdraw": ASKS,
     "POST /requests/:id/notes": ASKS,
     "POST /requests/:id/decide": ["sponsor"],
-    "PUT /requests/:id/case": ["business_analyst", "sponsor"],
-    "POST /requests/:id/case/take": ["business_analyst", "sponsor"],
-    "POST /requests/:id/case/release": ["business_analyst", "sponsor"],
-    "POST /requests/:id/case/draft": ["business_analyst", "sponsor"],
-    "POST /requests/:id/case/send": ["business_analyst", "sponsor"],
+    "PUT /requests/:id/case": ["analyst", "sponsor"],
+    "POST /requests/:id/case/take": ["analyst", "sponsor"],
+    "POST /requests/:id/case/release": ["analyst", "sponsor"],
+    "POST /requests/:id/case/draft": ["analyst", "sponsor"],
+    "POST /requests/:id/case/send": ["analyst", "sponsor"],
     "POST /requests/:id/case/return": ["sponsor"],
     "POST /requests/:id/case/sign": ["sponsor"],
+    "POST /requests/:id/approvals": ["analyst", "sponsor"],
+    "PUT /requests/:id/requirements": ["analyst", "sponsor", "project_team"],
+    "POST /requests/:id/requirements/finish": ["analyst", "sponsor", "project_team"],
+    "POST /requests/:id/design/take": ["project_team"],
+    "POST /requests/:id/design": ["project_team"],
+    "GET /requests/:id/pages/:page": [...ASKS, "lead_reviewer"],
     "GET /messages": ["project_team"],
     "GET /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
     "POST /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],

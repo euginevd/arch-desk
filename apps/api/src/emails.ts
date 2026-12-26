@@ -20,6 +20,7 @@ export type EmailKind =
   | "request-joined"
   | "request-withdrawn"
   | "case-ready"
+  | "design-ready"
   | "case-sent"
   | "case-returned"
   | "case-signed";
@@ -141,6 +142,9 @@ export function emails(tx: Db) {
       request(orgId, id, "case-returned", [writer], { by }),
     caseSigned: (orgId: string, id: string, to: readonly string[], by: string) =>
       request(orgId, id, "case-signed", to, { by }),
+    /** The money is approved, so a solution architect can pick it up. */
+    designReady: (orgId: string, id: string, architects: readonly string[], by: string) =>
+      request(orgId, id, "design-ready", architects, { by }),
     /** The AI reviewers have finished, so a person decides. */
     toDecide: async (orgId: string, designId: string, decision: string) => {
       const about: About = { orgId, designId, kind: "to-decide", once: `to-decide/${decision}` };

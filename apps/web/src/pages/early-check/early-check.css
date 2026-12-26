@@ -567,3 +567,111 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* ---------- Where it's up to ---------- */
+
+.request-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 24px;
+  margin-bottom: 16px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--soft);
+}
+
+.request-trail p {
+  margin: 0;
+}
+
+.request-trail > p:first-child {
+  flex: 1 1 420px;
+}
+
+.request-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.875rem;
+}
+
+.request-pages span {
+  color: var(--ink-2);
+}
+
+.request-trail details[open] {
+  flex-basis: 100%;
+}
+
+.request-trail summary {
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.request-trail ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px 20px;
+  margin: 12px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.request-trail li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-content: start;
+  gap: 0 8px;
+}
+
+.request-trail li span {
+  grid-column: 2;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.request-trail li i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+
+.request-trail li.is-done i {
+  border-color: var(--acc);
+  background: var(--acc);
+  color: var(--bg);
+}
+
+.request-trail li.is-now i {
+  border-width: 5px;
+  border-color: var(--acc);
+}
+
+.requirements {
+  display: grid;
+  gap: 12px;
+}
+
+.request-folded > summary {
+  cursor: pointer;
+}
+
+.approvals {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approvals b,
+.approvals span,
+.approvals small {
+  display: block;
+}

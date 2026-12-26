@@ -22,6 +22,7 @@ const KIND: Record<Email["kind"], string> = {
   "case-sent": "Business case to sign",
   "case-returned": "Business case sent back",
   "case-signed": "Business case signed",
+  "design-ready": "Ready to design",
 };
 const STATUS = {
   waiting: { tone: "info", says: "Waiting" },

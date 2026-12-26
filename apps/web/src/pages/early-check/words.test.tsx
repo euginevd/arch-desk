@@ -4,18 +4,21 @@ import type { WorkRequestSummary } from "../../api";
 import { StageLine } from "../../components/Stages";
 import { overThree, phasesOf } from "./words";
 
+/** One step in each phase, with this one under way. */
+const trail = (now: number, state: "now" | "stopped" = "now") =>
+  [0, 1, 2, 3].map((phase) => ({
+    ...{ phase, name: `Step ${String(phase)}`, who: "Ruth", at: null },
+    state: phase < now ? ("done" as const) : phase === now ? state : ("next" as const),
+  }));
 const at = (over: Partial<WorkRequestSummary>) =>
-  phasesOf({ status: "open", result: null, ...over } as WorkRequestSummary);
+  phasesOf({ status: "open", result: null, trail: trail(0), ...over } as WorkRequestSummary);
 
 it.each([
   [{ status: "open" }, "Step 1 of 8: Initiate"],
   [{ status: "sent" }, "Step 1 of 8: Initiate"],
-  // Backed isn't the same as started: the business case hasn't begun.
-  [{ status: "decided", result: "go-ahead" }, "Next: Business case"],
-  [
-    { status: "decided", result: "go-ahead", case: { writer: "Bridget" } as never },
-    "Step 2 of 8: Business case",
-  ],
+  [{ status: "decided", result: "go-ahead", trail: trail(1) }, "Step 2 of 8: Business case"],
+  [{ status: "decided", result: "go-ahead", trail: trail(3) }, "Step 4 of 8: Design"],
+  [{ status: "decided", result: "go-ahead", trail: trail(4) }, "Next: Build and test"],
 ] as const)("tracks %o", (request, says) => {
   render(<StageLine stages={at(request) ?? []} />);
   expect(screen.getByText(says)).toBeVisible();

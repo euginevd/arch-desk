@@ -12,6 +12,7 @@ import {
   phaseIsOff,
   PHASES,
   setFeature,
+  waitsFor,
 } from "./features.ts";
 import { type TeamView, teamViews } from "./products.ts";
 import { check, json, type On, param, type WorkContext } from "./work.ts";
@@ -31,6 +32,8 @@ export interface FeatureView {
   locked: boolean;
   /** Its phase is off, so this is off too, whatever its own switch says. */
   phaseOff: boolean;
+  /** Another one it can't work without is off: that one's name. */
+  waitsFor: string | null;
   /** Why it can't be switched on yet, or null. */
   cant: string | null;
   /** For a team: its agents, how ready it is, and its work under way. */
@@ -54,6 +57,7 @@ export function featureRoutes(on: On, db: Db, config: Pick<Config, "DEMO" | "PLA
         on: states.get(id)?.on ?? false,
         locked: states.get(id)?.locked ?? false,
         phaseOff: phaseIsOff(states, id),
+        waitsFor: waitsFor(states, id),
         cant:
           id === "tests-on-plan" && !config.PLAN_READY
             ? "Run claude setup-token, put the result in .env as CLAUDE_CODE_OAUTH_TOKEN, and start arch-desk again."

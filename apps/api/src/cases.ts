@@ -8,7 +8,7 @@ import { can, type Worker } from "./roles.ts";
 import { secret, secretJson } from "./vault.ts";
 
 // The business case for a request its sponsor backed (docs/requests.md). The desk drafts it, a
-// business analyst or the sponsor writes it, and only the sponsor signs it. The request it's for is
+// analyst or the sponsor writes it, and only the sponsor signs it. The request it's for is
 // locked by then, so nothing here changes it.
 
 /** The job that drafts one. Its ref is the request's id. */
@@ -17,8 +17,12 @@ export const BUSINESS_CASE = "business-case";
 /** They could pick it up: it's in the queue, or they sponsor it. */
 export const couldTake = (row: Row, worker: Worker): boolean =>
   row.case_status === "open" &&
-  row.writer_id === null &&
-  (row.sponsor_id === worker.id || can(worker.roles, "cases.queue"));
+  (row.writer_id === null
+    ? row.sponsor_id === worker.id || can(worker.roles, "cases.queue")
+    : // With analysts switched off, one an analyst had is the sponsor's, so it can't get stuck.
+      row.sponsor_id === worker.id &&
+      row.writer_id !== worker.id &&
+      !worker.features.includes("analyst"));
 
 /** Opens the case for a request that was just backed. With `drafts`, the desk writes the first one. */
 export async function openCase(tx: Db, worker: Worker, id: string, drafts: boolean): Promise<void> {
@@ -26,10 +30,15 @@ export async function openCase(tx: Db, worker: Worker, id: string, drafts: boole
     "INSERT INTO business_cases (request_id, org_id, draft_status) VALUES ($1, $2, $3)",
     [id, worker.orgId, drafts ? "waiting" : "failed"],
   );
+  await tx.query("INSERT INTO business_requirements (request_id, org_id) VALUES ($1, $2)", [
+    id,
+    worker.orgId,
+  ]);
   if (drafts) await enqueue(tx, { orgId: worker.orgId, kind: BUSINESS_CASE, ref: id });
+  if (!worker.features.includes("analyst")) return;
   const { rows } = await tx.query<{ id: string }>(
     `SELECT DISTINCT person_id AS id FROM person_roles
-      WHERE org_id = $1 AND role = 'business_analyst'`,
+      WHERE org_id = $1 AND role = 'analyst'`,
     [worker.orgId],
   );
   const analysts = rows.map((each) => each.id);

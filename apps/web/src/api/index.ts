@@ -26,7 +26,7 @@ export type * from "./designs";
 export * from "./drafts";
 export * from "./gate";
 export type * from "./home";
-export type * from "./requests";
+export * from "./requests";
 export type * from "./messages";
 export type * from "./portfolio";
 export type * from "./pictures";

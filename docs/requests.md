@@ -7,7 +7,7 @@ Someone in the business needs something, and wants to know early whether it's wo
 - **Rules:** which standards are likely to apply, and what could block it.
 - **Path:** how big it is, how much design review it needs, and who approves it.
 
-It carries the Initiate phase of the [journey](journey/README.md#1-initiate), and starts the next one, [Business case](#business-case). A request goes in, and the gate is the sponsor backing it or not. No architect is involved until Design. On the Features page it's called Requests, and its id is `requests` ([Features](features.md)).
+It carries a request through the first phases of the [journey](journey/README.md#1-initiate): Initiate, [Business case](#business-case), then the [handover to a solution architect](#after-the-case-is-signed). No architect is involved until the money is approved. On the Features page it's two switches: Requester and Sponsor (`requests`), and Analyst (`analyst`) ([Features](features.md)).
 
 ## Who does what
 
@@ -15,8 +15,8 @@ It carries the Initiate phase of the [journey](journey/README.md#1-initiate), an
 | --- | --- |
 | Requester | Raises requests, and sees only their own. It's all they see in arch-desk |
 | Sponsor | Raises requests too. Backs the ones sent to them, or doesn't, then signs each business case or writes it themselves |
-| Business analyst | Raises requests too. Writes the business case for a request once it's backed. It's a role, so the person could be a project manager or anyone else |
-| Solution architect | Can raise requests too |
+| Analyst | Raises requests too. Writes the business case for a request once it's backed, and its business requirements. It's a role, so the person could be a project manager or anyone else |
+| Solution architect | Can raise requests too. Picks up the ones whose money is approved, finishes the requirements with the analyst and starts the design |
 | Lead reviewer | Reads every request sent to a sponsor or closed, in one list, and decides none |
 
 They all use the one portal, and their role decides what's in it. Nobody backs their own request, so a sponsor sends theirs to another sponsor.
@@ -30,7 +30,7 @@ They all use the one portal, and their role decides what's in it. Nobody backs t
 5. **Back it:** the sponsor gets an email with who's asking, what it's called and a link. The link opens one screen: the ask, what the problem costs beside the rough price, what's already there, what could stop it and what backing it means for them. Beside it the desk suggests an answer. Nothing is picked for them.
 6. **Ask first:** the sponsor can ask a question before deciding, and whoever asked can answer. Both stay with the request, and an answer brings a new suggestion.
 7. **Decide:** go ahead, use what we have, or not now, with a reason. It needs a recent sign-in, and it locks the page. Whoever asked, and anyone who joined, gets an email.
-8. **Carry on:** a backed request goes to the business analysts' queue, for its [business case](#business-case).
+8. **Carry on:** a backed request goes to the analysts' queue, for its [business case](#business-case).
 
 | Kind | What it has to say |
 | --- | --- |
@@ -39,7 +39,7 @@ They all use the one portal, and their role decides what's in it. Nobody backs t
 | An upgrade | The rough cost, what's being changed and who would rely on it |
 | A tool to buy | The rough cost, the information it touches and whether we already buy from the vendor |
 
-**Tracking:** each row under **Your requests**, and each request's own page, shows where it is across the eight phases of the [journey](journey/README.md), from Initiate to Retire. It only tracks. A backed one says the business case is next, and moves to it once someone is writing it. It stays there after the sponsor signs, because the review board and the money still have to agree. One that isn't going ahead says it closed in Initiate. Everyone has the same list with their own requests in it: a requester sees what they raised, a business analyst the queue and the cases they write, and a sponsor everything they sponsor. What's waiting on that person is first.
+**Tracking:** each row under **Your requests**, and each request's own page, shows where it is across the eight phases of the [journey](journey/README.md), from Initiate to Retire. Once it's sent, its page has one line that's the same for everyone who can open it: who has it now, what they have to do, since when, and who comes next. **See every step** lists them all, with who did each one and when. Code works it out from what's saved, so nobody keeps it up to date. It follows a request until its design is approved, and doesn't track the phases after that yet. One that isn't going ahead says it closed in Initiate. Everyone has the same list with their own requests in it: a requester sees what they raised, an analyst the queue and the cases they write, and a sponsor everything they sponsor. What's waiting on that person is first.
 
 They can take a request back any time before it's decided. The sponsor gets an email, and can't open it any more.
 
@@ -47,18 +47,45 @@ They can take a request back any time before it's decided. The sponsor gets an e
 
 The emails need a mail server ([Email](email.md)). Without one, everything still shows in arch-desk.
 
-In the demo, Maeve is an AML analyst. Most of the team's time goes on gathering the evidence for each alert. Ruth, head of financial crime, is the sponsor, and Bridget is the business analyst. Tess is a second sponsor, for the requests Ruth raises. Tess isn't on the sign-in page.
+In the demo, Maeve is an AML analyst. Most of the team's time goes on gathering the evidence for each alert. Ruth, head of financial crime, is the sponsor, and Bridget is the analyst. Tess is a second sponsor, for the requests Ruth raises. Tess isn't on the sign-in page.
 
 ## Business case
 
 1. **Draft:** when a sponsor backs a request, Claude drafts its case: the problem, up to three options beside doing nothing, the one it would recommend, how to tell it worked and what nobody knows yet. It gives no costs or savings.
-2. **Pick it up:** every business analyst gets an email and sees it under **Ready to write up**. One of them picks it up, or its sponsor writes it. Whoever has it can put it back.
+2. **Pick it up:** every analyst gets an email and sees it under **Ready to write up**. One of them picks it up, or its sponsor writes it. Whoever has it can put it back.
 3. **Write it:** they change what's wrong and fill in what each option costs to set up, costs to run and saves in a year. Code adds up three years. It saves as they type.
 4. **Ask:** they can message whoever raised the request, starting from the questions in the draft.
 5. **Send it:** once the problem, the recommended option's numbers, the reason and the measures are there, it goes to the sponsor.
 6. **Sign it:** the sponsor signs, or sends it back with what to change. One they wrote themselves they just sign. Signing needs a recent sign-in, and locks the case. Whoever raised the request can read it from then on.
 
-It stops there. The architecture review board agreeing to buy or build, and whoever approves the money, aren't in arch-desk yet.
+With Analyst switched off, nobody has that role and the sponsor writes the case. A case an analyst had already started, the sponsor can take over.
+
+## After the case is signed
+
+1. **Two approvals, written down:** the architecture review board agrees to buy or build, then someone approves the money. Both happen outside arch-desk. The case's writer or its sponsor records who agreed and when, or that they said no, and everyone on the request can see it. Nothing is approved, bought or paid here. A record can't be changed, so a mistake is put right by recording it again, and the latest one counts.
+2. **Pick it up:** once the money is approved, solution architects get an email and see it on Home and under **Ready to design**. One of them picks it up.
+3. **Finish the requirements:** the analyst and the architect finish the [business requirements](#business-requirements) together. They can message each other on the request. Finishing locks them.
+4. **Start the design:** the architect's draft opens with what the earlier phases found already in it, each part marked **Check this**. Nothing counts as theirs until they've read it.
+
+| Part of the design | Where it comes from |
+| --- | --- |
+| Summary | The problem, the chosen option, what it must do and how to tell it worked |
+| Data | The requirements |
+| Systems | What the early check found to reuse |
+| Security | The limits in the requirements, and the rules likely to apply with their owners |
+| Availability | How critical it is |
+| Cost | The chosen option's numbers, and who approved the money |
+| Decisions | Every option that was compared, why this one won and what the board said |
+
+The diagram, hosting and exceptions are still the architect's to write. With the Solution architect and Reviewer feature off, it ends once the money is approved.
+
+### Business requirements
+
+What the chosen option has to do: must have, nice to have, data, how critical and limits. They can be started inside the business case. Claude proposes the must haves with its draft, and code fills in the data, how critical it is and the rules it has to meet from what the request already says. Two people can write at once, because only the parts someone changed are saved.
+
+## Exports
+
+Under **Download**, each stage has a page to keep or send as a PDF: the request, the business case and the business requirements. Each is about a page, and a case with several options can run to two. A design has its own document and evidence pack. Whoever can read a page in arch-desk can download it, and each says it's an uncontrolled copy.
 
 ## What the AI does
 
@@ -66,7 +93,7 @@ Three agents work on a request. Their folders are in `apps/api/agents`, and none
 
 - **`request-helper`** does the talking. It reads what the person said, picks the kind, fills in the answers and picks which systems and rules bear on the problem.
 - **`request-adviser`** suggests one of the three answers to the sponsor, with a reason and perhaps a question to ask first. Only the sponsor sees it, and what it suggested is kept with their answer.
-- **`case-writer`** drafts the business case, once. It leaves every cost and saving blank, and its draft is kept with the signed case.
+- **`case-writer`** drafts the business case, once, with what the answer must do. It leaves every cost and saving blank, and its draft is kept with the signed case.
 
 What keeps them in line:
 
@@ -92,4 +119,4 @@ Code builds the page, from what the agent picked or from its own matches. Code i
 - **Path** asks for a full review if it uses AI, touches people's information, serves customers, costs more than $500,000, or nobody knows yet what data it touches. So does an upgrade that holds more information, moves somewhere else or isn't clear yet, and a tool from a new vendor or one nobody has picked. Anything else is a light one.
 - **It finds by words, not meaning.** A system that does the job but describes it in other words won't show, because the agent never gets it.
 
-The words, the page and the business case are sealed in the database. A decided page and a signed case can't change.
+The words, the page, the business case, the requirements and what was said about each approval are sealed in the database. A decided page, a signed case, finished requirements and a recorded approval can't change.
