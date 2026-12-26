@@ -36,6 +36,12 @@ const SEES: Record<Role, Sees> = {
     first: "requester",
     opens: ["requester", "early-checks"],
   },
+  business_analyst: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
   project_team: {
     portal: "Requester portal",
     menu: ["Home", "Designs", "Requests"],

@@ -14,12 +14,13 @@ import { useCallback, useState } from "react";
 import type { WorkRequest } from "../../api";
 import { StageLine } from "../../components/Stages";
 import type { PageProps } from "../../menu";
-import { href } from "../../route";
+import { go, href } from "../../route";
 import { useChange, useLoaded } from "../../use-loaded";
 import { usePoll } from "../../use-poll";
 import { day } from "../../when";
 import "../design/design.css";
 import "../design/sign.css";
+import { BusinessCase } from "./BusinessCase";
 import { Notes } from "./Notes";
 import { Also, Decided, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
 import { SponsorPage } from "./SponsorPage";
@@ -35,7 +36,11 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
   const { data: request, error, set, reload } = useLoaded(load);
   const change = useChange();
   const answering = request?.talk.at(-1)?.status === "waiting";
-  usePoll(reload, (answering || request?.advising === true) && !change.busy, ANSWER_MS);
+  usePoll(
+    reload,
+    (answering || request?.advising === true || request?.case?.drafting === true) && !change.busy,
+    ANSWER_MS,
+  );
   const back = (
     <a className="crumb" href={href("early-checks")}>
       <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -91,7 +96,20 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
         }
         actions={phases && <StageLine stages={phases} />}
       />
-      {request.backs ? (
+      {request.casePage ? (
+        <BusinessCase
+          // A new draft, or someone else's turn, starts the page again from what's saved.
+          key={`${String(request.case?.drafting)} ${String(request.case?.status)} ${String(request.case?.writes)}`}
+          api={api.requests}
+          request={request}
+          first={request.casePage}
+          name={me.name}
+          onChange={set}
+          onGone={() => {
+            go("early-checks");
+          }}
+        />
+      ) : request.backs ? (
         <SponsorPage
           request={request}
           name={me.name}
@@ -174,12 +192,12 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
             )}
             <Notes
               notes={request.notes}
-              to={request.own && request.status === "sent" ? request.sponsor : null}
+              to={request.own ? askerOf(request) : null}
               busy={change.busy}
               onSend={onNote}
               asker
             >
-              <h2>Messages with {request.sponsor}</h2>
+              <h2>Messages{askerOf(request) ? ` with ${askerOf(request) ?? ""}` : ""}</h2>
             </Notes>
             {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
             {request.own && (asking || request.status === "sent") && (
@@ -246,6 +264,19 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
   );
 }
 
+/** Who can ask about it now: its sponsor, then whoever writes the business case. */
+const askerOf = ({ status, sponsor, case: written }: WorkRequest) =>
+  status === "sent" ? sponsor : written?.status === "open" ? written.writer : null;
+
+/** Where the business case is, for whoever asked. */
+function caseWords({ sponsor, case: written }: WorkRequest): string {
+  const signs = sponsor ?? "The sponsor";
+  if (written?.status === "sent") return `The business case is written. ${signs} has it to sign.`;
+  return written?.writer
+    ? `${written.writer} is writing the business case, and may ask you something here.`
+    : "Next is the business case. Whoever writes it may ask you something here.";
+}
+
 /** Where it's up to, once it has left its author. */
 function After({ request }: { request: WorkRequest }) {
   const says =
@@ -266,16 +297,19 @@ function After({ request }: { request: WorkRequest }) {
   }
   if (request.decided && request.result) {
     return (
-      <Decided
-        result={request.result}
-        reasons={request.decided.reasons}
-        by={`${request.sponsor ?? "The sponsor"}, ${day(request.decided.at)}`}
-        next={
-          request.result === "go-ahead"
-            ? `Next is the business case. ${request.sponsor ?? "The sponsor"} takes it from here.`
-            : undefined
-        }
-      />
+      <>
+        {request.asks === "you" && (
+          <p className="request-after is-yours">
+            {askerOf(request)} asked you something. Answer it under Messages.
+          </p>
+        )}
+        <Decided
+          result={request.result}
+          reasons={request.decided.reasons}
+          by={`${request.sponsor ?? "The sponsor"}, ${day(request.decided.at)}`}
+          next={request.result === "go-ahead" ? caseWords(request) : undefined}
+        />
+      </>
     );
   }
   if (request.asks === "you") {

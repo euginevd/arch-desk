@@ -208,3 +208,31 @@ export function Also({ page }: { page: WorkRequest["page"] }) {
     </details>
   );
 }
+
+/** The early architecture check, as its sponsor and whoever writes the business case read it. */
+export const WholeCheck = ({ page }: { page: WorkRequest["page"] }) => (
+  <>
+    <Part title="Duplicates" line="Past requests like this one, and how they went.">
+      {page.duplicates.map((each) => (
+        <PastRow key={each.id} past={each} />
+      ))}
+      {!page.duplicates.length && (
+        <li className="muted">Nobody has asked for anything like this.</li>
+      )}
+    </Part>
+    <Part title="Reuse" line="What we already have that might do the job.">
+      {page.reuse.map((each) => (
+        <ReuseRow key={each.id} item={each} reads={false} />
+      ))}
+      {!page.reuse.length && <li className="muted">Nothing we have looks like this.</li>}
+    </Part>
+    <Part title="Rules" line="The ones likely to apply. Open one to see what could block it.">
+      {page.rules.map((each) => (
+        <RuleRow key={each.id} rule={each} reads={false} />
+      ))}
+      {!page.rules.length && <li className="muted">No rule stands out.</li>}
+    </Part>
+    <Also page={page} />
+    <Path path={page.path} />
+  </>
+);

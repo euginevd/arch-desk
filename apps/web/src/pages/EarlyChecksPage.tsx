@@ -7,7 +7,7 @@ import {
   PageHeader,
   Skeleton,
 } from "@arch-desk/ui";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import type { WorkRequestSummary } from "../api";
 import { StageLine } from "../components/Stages";
 import { ListHead, type Work, WorkRows } from "../components/WorkRows";
@@ -17,7 +17,15 @@ import { useChange, useLoaded } from "../use-loaded";
 import { ago, day } from "../when";
 import { RequestPage } from "./early-check/RequestPage";
 import "./early-check/early-check.css";
-import { KINDS, nextOf, phasesOf, seesRequests, stateOf } from "./early-check/words";
+import {
+  type Group,
+  groupOf,
+  KINDS,
+  nextOf,
+  phasesOf,
+  seesRequests,
+  stateOf,
+} from "./early-check/words";
 
 /** Check a request, and every request this person can see. #/early-checks/<id> is one request's page. */
 export function EarlyChecksPage(props: PageProps) {
@@ -33,21 +41,44 @@ function All({ api, me }: PageProps) {
   const { data: requests, error } = useLoaded(api.requests.list);
   const checks = me.can.includes("requests.check");
   const backs = me.can.includes("requests.back");
-  const waiting = requests?.filter((each) => each.waits || each.asks === "you") ?? [];
-  const others = requests?.filter((each) => !each.waits && each.asks !== "you") ?? [];
+  const writes = me.can.includes("cases.queue");
+  const reads = me.can.includes("audit.read");
+  /** They came to do someone else's request, so raising their own is behind a button. */
+  const [raising, setRaising] = useState(false);
+  const titles: [Group, string][] = [
+    ["waiting", "Waiting on you"],
+    ["queue", "Ready to write up"],
+    ["yours", "Your requests"],
+    ["backs", "You sponsor"],
+    ["writes", "Cases you wrote"],
+    ["others", reads ? "Every request" : "You joined"],
+  ];
   return (
     <div className="requests-all">
-      {checks ? (
+      {checks && (raising || (!backs && !writes)) ? (
         <Start api={api.requests} name={me.name} />
-      ) : backs ? (
+      ) : backs || writes ? (
         <div className="ink-panel requests-start">
           <h1>
-            What should go ahead, <em>{me.name.split(" ")[0]}?</em>
+            {backs ? "What should go ahead" : "What's worth paying for"},{" "}
+            <em>{me.name.split(" ")[0]}?</em>
           </h1>
           <p>
-            People have asked you to sponsor these. For each one, see what it&apos;s worth,
-            what&apos;s already there and what could stop it, then decide.
+            {backs
+              ? "People have asked you to sponsor these. Decide which ones go ahead, then sign the business case for each, or write it yourself."
+              : "A sponsor has backed these. Pick one up, check Claude's draft, work out the numbers and send it to be signed."}
           </p>
+          {checks && (
+            <div>
+              <Button
+                onClick={() => {
+                  setRaising(true);
+                }}
+              >
+                Raise a request
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <PageHeader
@@ -64,28 +95,27 @@ function All({ api, me }: PageProps) {
         </>
       ) : !requests.length ? (
         <EmptyState title="No requests yet.">
-          {checks
-            ? "Each one you check shows here."
-            : backs
-              ? "Each one shows here once someone sends it to you."
-              : "Each one shows here once it's with a sponsor."}
+          {backs
+            ? "Each one shows here once someone sends it to you."
+            : writes
+              ? "Each one shows here once its sponsor backs it."
+              : checks
+                ? "Each one you check shows here."
+                : "Each one shows here once it's with a sponsor."}
         </EmptyState>
       ) : (
         <>
-          {waiting.length > 0 && (
-            <>
-              <ListHead title="Waiting on you" waiting={waiting.length} />
-              <WorkRows label="Waiting on you" rows={waiting.map(requestRow)} firstUp />
-            </>
-          )}
-          {others.length > 0 && (
-            <>
-              <ListHead
-                title={checks ? "Your requests" : backs ? "You've answered" : "Every request"}
-              />
-              <WorkRows label="Requests" rows={others.map(requestRow)} />
-            </>
-          )}
+          {titles.map(([group, title]) => {
+            const rows = requests.filter((each) => groupOf(each) === group);
+            if (!rows.length) return null;
+            const first = group === "waiting";
+            return (
+              <Fragment key={group}>
+                <ListHead title={title} waiting={first ? rows.length : undefined} />
+                <WorkRows label={title} rows={rows.map(requestRow)} firstUp={first} />
+              </Fragment>
+            );
+          })}
         </>
       )}
     </div>
@@ -111,7 +141,7 @@ function requestRow(request: WorkRequestSummary): Work {
 
 /** One to try, for someone who only wants to see how it goes. */
 const EXAMPLE =
-  "About 500 anti-money laundering (AML) alerts come in a day, and most of our time goes on gathering the evidence for each one";
+  "Staff type each customer's change of address into three systems, about 200 times a day, and it takes about 10 minutes each time";
 
 function Start({ api, name }: { api: PageProps["api"]["requests"]; name: string }) {
   const [words, setWords] = useState("");

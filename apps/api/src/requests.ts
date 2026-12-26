@@ -1,3 +1,5 @@
+import { blankCase, type CasePage, missingFrom } from "./business-case.ts";
+import { cases, couldTake, openCase } from "./cases.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, sha256 } from "./designs.ts";
 import {
@@ -44,6 +46,22 @@ export interface RequestNote {
   own: boolean;
   words: string;
   at: string;
+  /** It's about the business case, so it came after the sponsor's answer. */
+  onCase: boolean;
+}
+
+/** Where the business case is, for a request that was backed. */
+export interface CaseSummary {
+  status: "open" | "sent" | "signed";
+  /** Who's writing it, or null while nobody has picked it up. */
+  writer: string | null;
+  /** This person is writing it. */
+  writes: boolean;
+  /** This person could pick it up. */
+  takes: boolean;
+  drafting: boolean;
+  /** Its sponsor sent it back. */
+  returned: boolean;
 }
 
 export interface WorkRequestSummary {
@@ -60,8 +78,11 @@ export interface WorkRequestSummary {
   sponsor: string | null;
   /** Null until the questions are answered. */
   size: Size | null;
-  /** It was sent to this person, and they haven't decided. */
+  /** It was sent to this person, decided or not. */
+  backs: boolean;
+  /** This person has to do something: decide it, or write or sign its business case. */
   waits: boolean;
+  case: CaseSummary | null;
   /** Someone asked something about it, and this is who has to answer. */
   asks: "you" | "them" | null;
 }
@@ -82,8 +103,13 @@ export interface WorkRequest extends WorkRequestSummary {
   costs: Costs | null;
   page: CheckPage;
   rulesVersion: number;
-  /** It was sent to this person, decided or not. */
-  backs: boolean;
+  /** The case itself, for whoever writes, signs or could pick it up, and a lead reviewer. */
+  casePage: CasePage | null;
+  /** What the case needs before it can be signed. */
+  caseNeeds: string[];
+  /** The desk could try the draft again. */
+  caseFailed: boolean;
+  caseSignedAt: string | null;
   /** Only its sponsor gets it. */
   advice: Advice | null;
   advising: boolean;
@@ -95,7 +121,7 @@ export interface WorkRequest extends WorkRequestSummary {
   decided: { at: string; reasons: string } | null;
 }
 
-interface Row {
+export interface Row {
   id: string;
   kind: Kind;
   status: RequestStatus;
@@ -120,6 +146,13 @@ interface Row {
   sponsor_id: string | null;
   sponsor_name: string | null;
   decided_at: Date | null;
+  case_status: CaseSummary["status"] | null;
+  case_draft: "waiting" | "done" | "failed" | null;
+  case_page: CasePage | null;
+  case_returned: boolean | null;
+  case_signed_at: Date | null;
+  writer_id: string | null;
+  writer_name: string | null;
 }
 
 const iso = (at: Date) => new Date(at).toISOString();
@@ -129,16 +162,37 @@ const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
   ...{ by: row.asked_by_name, at: iso(row.asked_at), own: row.asked_by === worker.id },
   sponsor: row.sponsor_name,
   size: row.page.path?.size ?? null,
-  waits: row.status === "sent" && row.sponsor_id === worker.id,
+  backs: row.sponsor_id === worker.id,
+  waits: waitsOn(row, worker),
   asks: asksOf(row, worker),
+  case: row.case_status && {
+    ...{ status: row.case_status, writer: row.writer_name, writes: row.writer_id === worker.id },
+    ...{ takes: couldTake(row, worker), drafting: row.case_draft === "waiting" },
+    returned: row.case_returned === true,
+  },
 });
-/** The sponsor asks and whoever's request it is answers, so only the sponsor's note waits on anyone. */
-const asksOf = (row: Row, worker: Worker): WorkRequestSummary["asks"] =>
-  row.status !== "sent" || row.last_note_by === null || row.last_note_by !== row.sponsor_id
-    ? null
-    : row.asked_by === worker.id
-      ? "you"
-      : "them";
+const waitsOn = (row: Row, worker: Worker): boolean =>
+  row.case_status === "open"
+    ? row.writer_id === worker.id && asksOf(row, worker) !== "them"
+    : (row.status === "sent" || row.case_status === "sent") && row.sponsor_id === worker.id;
+/**
+ * Whoever's request it is answers: its sponsor before it's backed, then the case's writer. So only a
+ * message from one of those waits on anyone.
+ */
+const asksOf = (row: Row, worker: Worker): WorkRequestSummary["asks"] => {
+  const asker =
+    row.status === "sent" ? row.sponsor_id : row.case_status === "open" ? row.writer_id : null;
+  if (asker === null || row.last_note_by !== asker || asker === row.asked_by) return null;
+  return row.asked_by === worker.id ? "you" : "them";
+};
+/** Whoever asked follows the case, and reads it once it's signed. */
+const readsCase = (row: Row, worker: Worker): boolean =>
+  row.case_status !== null &&
+  (row.sponsor_id === worker.id ||
+    row.writer_id === worker.id ||
+    couldTake(row, worker) ||
+    can(worker.roles, "audit.read") ||
+    (row.case_status === "signed" && row.asked_by === worker.id));
 const whole = (
   row: Row,
   worker: Worker,
@@ -149,11 +203,21 @@ const whole = (
   ...{ answers: row.answers, page: row.page, rulesVersion: row.rules_version },
   costs: row.worth && costsOf(row.worth),
   ...{ notes, joined, joinedTo: row.joined_to },
-  backs: row.sponsor_id === worker.id,
+  ...caseOf(row, worker),
   advice: row.sponsor_id === worker.id ? row.advice : null,
   advising: row.sponsor_id === worker.id && row.advice_status === "waiting",
   decided: row.decided_at ? { at: iso(row.decided_at), reasons: row.reasons ?? "" } : null,
 });
+
+const caseOf = (row: Row, worker: Worker) => {
+  const page = readsCase(row, worker) ? (row.case_page ?? blankCase(row.words)) : null;
+  return {
+    casePage: page,
+    caseNeeds: page && row.case_status === "open" ? missingFrom(page) : [],
+    caseFailed: row.case_draft === "failed" && row.case_page === null,
+    caseSignedAt: row.case_signed_at && iso(row.case_signed_at),
+  };
+};
 
 /** The job that answers one thing said (request-helper.ts). */
 export const REQUEST_TURN = "request-turn";
@@ -167,19 +231,31 @@ const about = ({ title, words }: Pick<Row, "title" | "words">) =>
   [title, words].filter(Boolean).join(". ");
 
 export function requests(db: Db) {
-  /** The requests this person may see: their own, those sent to them, and every one for a lead reviewer. */
+  /**
+   * The requests this person may see: their own, those sent to them, those they write a business case
+   * for or could, and every one for a lead reviewer.
+   */
   const seen = async (from: Db, worker: Worker, id?: string): Promise<Row[]> => {
     const { rows } = await from.query<Row>(
       `SELECT r.*, a.name AS asked_by_name, s.name AS sponsor_name,
-              (SELECT n.by_id FROM request_notes n WHERE n.request_id = r.id
-                ORDER BY n.at DESC LIMIT 1) AS last_note_by
+              (SELECT n.by_id FROM request_notes n
+                WHERE n.request_id = r.id AND n.on_case = (r.status = 'decided')
+                ORDER BY n.at DESC LIMIT 1) AS last_note_by,
+              c.status AS case_status, c.draft_status AS case_draft, c.page AS case_page,
+              c.returned AS case_returned, c.signed_at AS case_signed_at, c.writer_id,
+              w.name AS writer_name
          FROM requests r JOIN people a ON a.id = r.asked_by LEFT JOIN people s ON s.id = r.sponsor_id
+         LEFT JOIN business_cases c ON c.request_id = r.id LEFT JOIN people w ON w.id = c.writer_id
         WHERE r.org_id = $1 AND ($3::text IS NULL OR r.id = $3)
           AND (r.asked_by = $2 OR (r.sponsor_id = $2 AND r.status <> 'withdrawn')
             OR EXISTS (SELECT 1 FROM request_joins j WHERE j.request_id = r.id AND j.person_id = $2)
+            OR c.writer_id = $2 OR ($5 AND c.status = 'open' AND c.writer_id IS NULL)
             OR ($4 AND r.status NOT IN ('open', 'withdrawn')))
         ORDER BY r.asked_at DESC, r.id DESC`,
-      [worker.orgId, worker.id, id ?? null, can(worker.roles, "audit.read")],
+      [
+        ...[worker.orgId, worker.id, id ?? null, can(worker.roles, "audit.read")],
+        can(worker.roles, "cases.queue"),
+      ],
     );
     return rows;
   };
@@ -284,6 +360,7 @@ export function requests(db: Db) {
   }
 
   return {
+    ...cases({ db, take, audit }),
     list: async (worker: Worker) => (await seen(db, worker)).map((row) => summary(row, worker)),
     async open(worker: Worker, id: string): Promise<WorkRequest | null> {
       const [row] = await seen(db, worker, id);
@@ -296,8 +373,8 @@ export function requests(db: Db) {
               [id],
             )
           : { rows: [] },
-        db.query<{ id: string; by_id: string; by: string; words: string; at: Date }>(
-          `SELECT n.id, n.by_id, p.name AS by, n.words, n.at
+        db.query<Omit<RequestNote, "own" | "at"> & { by_id: string; at: Date }>(
+          `SELECT n.id, n.by_id, p.name AS by, n.words, n.at, n.on_case AS "onCase"
              FROM request_notes n JOIN people p ON p.id = n.by_id
             WHERE n.request_id = $1 ORDER BY n.at, n.id`,
           [id],
@@ -497,17 +574,21 @@ export function requests(db: Db) {
       });
     },
 
-    /** The sponsor asks something, or whoever's request it is answers. An answer changes the suggestion. */
+    /**
+     * The sponsor asks something, or whoever's request it is answers. An answer changes the suggestion.
+     * Once it's backed, it's between them and whoever writes the business case.
+     */
     async note(worker: Worker, id: string, words: string, advises: boolean): Promise<void> {
       await db.transaction(async (tx) => {
-        const row = await take(tx, worker, id, "sent");
+        const [now] = await seen(tx, worker, id);
+        const onCase = now?.case_status === "open" && now.writer_id !== null;
+        const row = await take(tx, worker, id, onCase ? "decided" : "sent");
+        const asker = onCase ? row.writer_id : row.sponsor_id;
         const other =
-          row.sponsor_id === worker.id
-            ? row.asked_by
-            : row.asked_by === worker.id
-              ? row.sponsor_id
-              : null;
-        if (!other) throw new DesignRefused("not-yours", "Only the two of them can write here.");
+          asker === worker.id ? row.asked_by : row.asked_by === worker.id ? asker : null;
+        if (!other || other === worker.id) {
+          throw new DesignRefused("not-yours", "Only the two of them can write here.");
+        }
         const { rows } = await tx.query<{ n: number }>(
           "SELECT count(*)::int AS n FROM request_notes WHERE request_id = $1",
           [id],
@@ -516,19 +597,24 @@ export function requests(db: Db) {
           throw new DesignRefused("too-many", "That's as many messages as one request can have.");
         }
         await tx.query(
-          "INSERT INTO request_notes (request_id, org_id, by_id, words) VALUES ($1, $2, $3, $4)",
-          [id, worker.orgId, worker.id, secret(words)],
+          `INSERT INTO request_notes (request_id, org_id, by_id, words, on_case)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, worker.orgId, worker.id, secret(words), onCase],
         );
         await emails(tx).requestMessage(worker.orgId, id, other, worker.id);
-        if (advises && worker.id === row.asked_by) await advise(tx, worker, id);
+        if (advises && !onCase && worker.id === row.asked_by) await advise(tx, worker, id);
       });
     },
 
-    /** The sponsor's answer. Only the one it was sent to can give it. */
+    /**
+     * The sponsor's answer. Only the one it was sent to can give it. Backing it opens its business
+     * case, which the desk drafts with `drafts`.
+     */
     async decide(
       worker: Worker,
       id: string,
       by: { result: RequestResult; reasons: string },
+      drafts = false,
     ): Promise<void> {
       await db.transaction(async (tx) => {
         const row = await take(tx, worker, id, "sent");
@@ -570,6 +656,7 @@ export function requests(db: Db) {
         await audit(tx, worker, "request.decide", {
           ...{ request: id, result: by.result, sha256: sha256(issued) },
         });
+        if (by.result === "go-ahead") await openCase(tx, worker, id, drafts);
         await emails(tx).requestDecided(
           worker.orgId,
           id,

@@ -63,7 +63,7 @@ This is the finished design. In this story Reef's landing zone goes live by 31 M
 
 ## Security
 
-- **Who gets in:** staff only, by single sign-on with multi-factor, in one of six roles ([004](../decisions/004-identity.md)).
+- **Who gets in:** staff only, by single sign-on with multi-factor, in one of seven roles ([004](../decisions/004-identity.md)).
 - **Protection:** designs are encrypted before they reach the database ([012](../decisions/012-stored-designs.md)), and checked before the AI reads them ([011](../decisions/011-input-checks.md)).
 - **Logged:** each sign-in, change and signature.
 - **What could go wrong:** the [threat model](../threat-model.md). Hugo (cloud security architect) signed it on 25 March 2027, before the build. The chief information security officer named Hugo to do it.

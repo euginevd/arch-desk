@@ -175,6 +175,10 @@ export const EmailsSchema = z.object({
         "request-decided",
         "request-joined",
         "request-withdrawn",
+        "case-ready",
+        "case-sent",
+        "case-returned",
+        "case-signed",
       ]),
       /** The design's id, or the request's. An admin sees neither, so never its name. */
       design: z.string(),

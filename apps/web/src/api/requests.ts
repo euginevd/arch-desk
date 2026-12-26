@@ -6,6 +6,40 @@ const ResultSchema = z.enum(["go-ahead", "use-existing", "not-now"]);
 export type RequestResult = z.infer<typeof ResultSchema>;
 const KindSchema = z.enum(["new", "upgrade", "tool", "service", "replacement", "retire"]);
 export type RequestKind = z.infer<typeof KindSchema>;
+/** Where the business case is, once it's backed. */
+const CaseSummarySchema = z.object({
+  status: z.enum(["open", "sent", "signed"]),
+  writer: z.string().nullable(),
+  /** This person is writing it. */
+  writes: z.boolean(),
+  /** This person could pick it up. */
+  takes: z.boolean(),
+  drafting: z.boolean(),
+  /** Its sponsor sent it back. */
+  returned: z.boolean(),
+});
+const CaseOptionSchema = z.object({
+  kind: z.enum(["nothing", "reuse", "buy", "build", "other"]),
+  name: z.string(),
+  about: z.string(),
+  risks: z.string(),
+  /** Whole dollars. Null until someone has worked it out. */
+  once: z.number().nullable(),
+  yearly: z.number().nullable(),
+  saves: z.number().nullable(),
+});
+export type CaseOption = z.infer<typeof CaseOptionSchema>;
+const CasePageSchema = z.object({
+  problem: z.string(),
+  options: z.array(CaseOptionSchema),
+  /** The place of the recommended one. */
+  pick: z.number().nullable(),
+  why: z.string(),
+  measures: z.string(),
+  gaps: z.array(z.string()),
+});
+export type CasePage = z.infer<typeof CasePageSchema>;
+
 const SummarySchema = z.object({
   id: z.string(),
   kind: KindSchema,
@@ -21,8 +55,11 @@ const SummarySchema = z.object({
   sponsor: z.string().nullable(),
   /** Null until the questions are answered. */
   size: z.enum(["small", "medium", "large"]).nullable(),
-  /** It was sent to this person, and they haven't decided. */
+  /** It was sent to this person, decided or not. */
+  backs: z.boolean(),
+  /** This person has to do something: decide it, or write or sign its business case. */
   waits: z.boolean(),
+  case: CaseSummarySchema.nullable(),
   /** The sponsor asked something, and this is who has to answer. */
   asks: z.enum(["you", "them"]).nullable(),
 });
@@ -121,8 +158,13 @@ export const RequestSchema = SummarySchema.extend({
   }),
   rulesVersion: z.number(),
   costs: CostsSchema.nullable(),
-  /** It was sent to this person, decided or not. */
-  backs: z.boolean(),
+  /** Null for anyone who can't read the case yet. */
+  casePage: CasePageSchema.nullable(),
+  /** What it needs before it can be signed. */
+  caseNeeds: z.array(z.string()),
+  /** The desk could try the draft again. */
+  caseFailed: z.boolean(),
+  caseSignedAt: z.string().nullable(),
   /** What the desk suggests. Only its sponsor gets it. */
   advice: z
     .object({ suggests: ResultSchema, why: z.string(), ask: z.string().nullable() })
@@ -136,6 +178,8 @@ export const RequestSchema = SummarySchema.extend({
       own: z.boolean(),
       words: z.string(),
       at: z.string(),
+      /** It's about the business case. */
+      onCase: z.boolean(),
     }),
   ),
   /** Everyone who needs the same thing and joined it. */
@@ -186,6 +230,24 @@ export function createRequests(call: Call) {
       ),
     decide: async (id: string, json: { result: RequestResult; reasons: string }) =>
       RequestSchema.parse(await call(at("/requests", id, "decide"), { method: "POST", json })),
+    takeCase: async (id: string) =>
+      RequestSchema.parse(await call(at("/requests", id, "case", "take"), { method: "POST" })),
+    /** Back in the queue, for someone else. */
+    releaseCase: async (id: string) => {
+      await call(at("/requests", id, "case", "release"), { method: "POST" });
+    },
+    draftCase: async (id: string) =>
+      RequestSchema.parse(await call(at("/requests", id, "case", "draft"), { method: "POST" })),
+    saveCase: async (id: string, json: CasePage) =>
+      RequestSchema.parse(await call(at("/requests", id, "case"), { method: "PUT", json })),
+    sendCase: async (id: string) =>
+      RequestSchema.parse(await call(at("/requests", id, "case", "send"), { method: "POST" })),
+    returnCase: async (id: string, words: string) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "case", "return"), { method: "POST", json: { words } }),
+      ),
+    signCase: async (id: string) =>
+      RequestSchema.parse(await call(at("/requests", id, "case", "sign"), { method: "POST" })),
   };
 }
 export type RequestsApi = ReturnType<typeof createRequests>;

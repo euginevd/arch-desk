@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { budgetOf } from "./budget.ts";
+import { CaseSchema, wordsIn } from "./business-case.ts";
 import { DesignRefused } from "./designs.ts";
 import { ANSWERS } from "./early-check.ts";
 import { inputGate } from "./gate.ts";
@@ -119,7 +120,61 @@ export function requestRoutes(on: On, deps: WorkDeps): void {
     const id = param(c, "id");
     const by = check(DecideSchema, await json(c));
     await gate.words(c.get("worker"), "note", by.reasons);
-    await store.decide(c.get("worker"), id, by);
+    await store.decide(c.get("worker"), id, by, by.result === "go-ahead" && (await talks(c)));
+    return show(c, id);
+  });
+
+  // The business case, once it's backed (cases.ts).
+  on("POST", "/requests/:id/case/take", "cases.write", async (c) => {
+    const id = param(c, "id");
+    await store.takeCase(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/case/release", "cases.write", async (c) => {
+    const id = param(c, "id");
+    await store.releaseCase(c.get("worker"), id);
+    // It may not be theirs to see any more.
+    return c.json({ ok: true });
+  });
+
+  on("POST", "/requests/:id/case/draft", "cases.write", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    if (!(await talks(c))) {
+      throw new DesignRefused("no-engine", "The desk can't draft it now, so write it below.");
+    }
+    await spend(db, "drafts", worker.id);
+    await store.draftCase(worker, id);
+    return show(c, id);
+  });
+
+  on("PUT", "/requests/:id/case", "cases.write", async (c) => {
+    const id = param(c, "id");
+    const page = check(CaseSchema, await json(c));
+    await gate.words(c.get("worker"), "note", wordsIn(page));
+    await store.saveCase(c.get("worker"), id, page);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/case/send", "cases.write", async (c) => {
+    const id = param(c, "id");
+    await store.sendCase(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/case/return", "cases.sign", async (c) => {
+    const id = param(c, "id");
+    const { words } = check(SaySchema, await json(c));
+    await gate.words(c.get("worker"), "note", words);
+    await store.returnCase(c.get("worker"), id, words);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/case/sign", "cases.sign", async (c) => {
+    if (!fresh(c)) return stale(c);
+    const id = param(c, "id");
+    await store.signCase(c.get("worker"), id);
     return show(c, id);
   });
 }

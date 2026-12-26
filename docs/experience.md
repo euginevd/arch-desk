@@ -40,7 +40,7 @@ The three portals and their addresses are in [003](decisions/003-portals.md), an
 | Reviewer | Home, Reviews, Decisions, Go-live, Portfolio. A lead reviewer also has Requests and Governance |
 | Admin | Overview, Platform, AI operations |
 
-A requester and a sponsor have only Home. Requests needs the [Early architecture check](requests.md), Reviews and Decisions need Architecture Team, Go-live needs Assurance Team, and Portfolio needs Portfolio Team. Only a lead reviewer sees Requests and Governance there.
+A requester, a sponsor and a business analyst have only Home. Requests needs the [Early architecture check](requests.md), Reviews and Decisions need Architecture Team, Go-live needs Assurance Team, and Portfolio needs Portfolio Team. Only a lead reviewer sees Requests and Governance there.
 
 This is how they work:
 
@@ -62,7 +62,8 @@ Each portal's first page, and Governance's, opens with one dark panel that says 
 | Home, for a reviewer or a lead reviewer | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. With no design to decide, a go-live that waits on them leads instead. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there. On a quiet day, with nothing to decide, it shows how many designs are at each step and the newest signed decisions instead |
 | Home, for a solution architect | One box to ask a question or drop in a solution design, with a button to upload one, one to draft one and one to check a request. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
 | Home, for a requester | One box, What would you like to change?, with their own requests below. The desk then asks for what's missing, one question at a time ([Early architecture check](requests.md)) |
-| Home, for a sponsor | What should go ahead?, then the requests waiting for them to back and the ones they've answered |
+| Home, for a sponsor | What should go ahead?, a button to raise a request, then what's waiting on them, their own requests and the ones they sponsor |
+| Home, for a business analyst | What's worth paying for?, a button to raise a request, then what's waiting on them and the backed requests ready to write up |
 | Overview, for an admin | Whether the AI is safe, can be trusted and what it costs, and whether anything on the platform is broken. **Needs you** lists what to put right: a failed sync, a late backup, people who haven't been active for 90 days, a protection that's off, weak results against new attacks, an agent below its quality threshold and a model nobody has evaluated. Four figures: protections on, new attacks stopped, findings reviewers marked wrong, and spend this month. Then platform health, the agents, their three latest steps, by the design's id, and the two latest changes to people, settings, connections and rules. No designs |
 
 Governance has an Overview of its own ([2.5](#25-sections)).

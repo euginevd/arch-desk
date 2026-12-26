@@ -5,24 +5,30 @@ import type { Feature } from "./features.ts";
 export const ROLES = [
   "requester",
   "sponsor",
+  "business_analyst",
   "project_team",
   "named_architect",
   "lead_reviewer",
   "administrator",
 ] as const;
 export type Role = (typeof ROLES)[number];
-/** Everyone but a requester and a sponsor. They see requests and nothing else. */
+/** Everyone but the three who see requests and nothing else. */
 const STAFF = ["project_team", "named_architect", "lead_reviewer", "administrator"] as const;
 
 export const CAN = {
   "home.read": STAFF,
   // The early architecture check. Whose request it may be is in requests.ts.
-  "requests.check": ["requester", "project_team"],
+  "requests.check": ["requester", "sponsor", "business_analyst", "project_team"],
   // A lead reviewer reads them all, and decides none.
   "requests.back": ["sponsor"],
-  // The sponsor asks something, and whoever's request it is answers.
-  "requests.message": ["requester", "sponsor", "project_team"],
-  "requests.read": ["requester", "sponsor", "project_team", "lead_reviewer"],
+  // The sponsor or the case's writer asks something, and whoever's request it is answers.
+  "requests.message": ["requester", "sponsor", "business_analyst", "project_team"],
+  "requests.read": ["requester", "sponsor", "business_analyst", "project_team", "lead_reviewer"],
+  // The business case. A sponsor writes only for the requests they backed (cases.ts).
+  "cases.write": ["business_analyst", "sponsor"],
+  // Every backed request nobody is writing for yet.
+  "cases.queue": ["business_analyst"],
+  "cases.sign": ["sponsor"],
   // What was written to their own teams. A reviewer's work is on Home.
   "messages.read": ["project_team"],
   // What a project team and the reviewers write to each other on a design.
@@ -133,7 +139,11 @@ export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
   },
   sponsor: {
     name: "Sponsor",
-    does: "Backs the requests sent to them, or doesn't. Sees nothing else",
+    does: "Backs the requests sent to them, or doesn't, and signs their business cases. Can raise requests and write cases too",
+  },
+  business_analyst: {
+    name: "Business analyst",
+    does: "Writes the business case for a request once its sponsor backs it. Can raise requests too",
   },
   project_team: {
     name: "Solution architect",

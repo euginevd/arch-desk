@@ -18,7 +18,11 @@ export type EmailKind =
   | "request-message"
   | "request-decided"
   | "request-joined"
-  | "request-withdrawn";
+  | "request-withdrawn"
+  | "case-ready"
+  | "case-sent"
+  | "case-returned"
+  | "case-signed";
 
 export interface EmailDetail {
   /** Who did it, by id. */
@@ -128,6 +132,15 @@ export function emails(tx: Db) {
       request(orgId, id, "request-joined", [author], { by }),
     requestWithdrawn: (orgId: string, id: string, to: readonly string[], by: string) =>
       request(orgId, id, "request-withdrawn", to, { by }),
+    /** Its sponsor backed it, so someone can write the business case. */
+    caseReady: (orgId: string, id: string, analysts: readonly string[], by: string) =>
+      request(orgId, id, "case-ready", analysts, { by }),
+    caseSent: (orgId: string, id: string, sponsor: string, by: string) =>
+      request(orgId, id, "case-sent", [sponsor], { by }),
+    caseReturned: (orgId: string, id: string, writer: string, by: string) =>
+      request(orgId, id, "case-returned", [writer], { by }),
+    caseSigned: (orgId: string, id: string, to: readonly string[], by: string) =>
+      request(orgId, id, "case-signed", to, { by }),
     /** The AI reviewers have finished, so a person decides. */
     toDecide: async (orgId: string, designId: string, decision: string) => {
       const about: About = { orgId, designId, kind: "to-decide", once: `to-decide/${decision}` };

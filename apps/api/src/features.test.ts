@@ -24,6 +24,7 @@ const JORDAN = "p-jordan";
 const PEOPLE = {
   requester: "p-maeve",
   sponsor: "p-ruth",
+  business_analyst: "p-bridget",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",

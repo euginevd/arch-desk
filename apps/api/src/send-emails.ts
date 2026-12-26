@@ -110,6 +110,22 @@ export function letterFor(
       subject: `Withdrawn: ${name}`,
       says: `${by} took back the request "${name}", so there's nothing for you to do.`,
     },
+    "case-ready": {
+      subject: `Needs a business case: ${name}`,
+      says: `${by} backed the request "${name}". It's in your queue, for you or another business analyst to pick up.`,
+    },
+    "case-sent": {
+      subject: `Business case for you to sign: ${name}`,
+      says: `${by} finished the business case for "${name}". Sign it, or send it back with what to change.`,
+    },
+    "case-returned": {
+      subject: `Business case sent back: ${name}`,
+      says: `${by} sent the business case for "${name}" back to you. What to change is under Messages.`,
+    },
+    "case-signed": {
+      subject: `Business case signed: ${name}`,
+      says: `${by} signed the business case for "${name}".`,
+    },
   }[row.kind];
   // The page for whichever side of the design they're on.
   const tab = row.kind === "message" ? "/messages" : "";

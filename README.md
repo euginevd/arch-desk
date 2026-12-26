@@ -89,7 +89,7 @@ There's one web app with three portals. In the demo, a made-up person has each r
 
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
-| **Requester:** check a request, send a design in and see where it's up to | Home, Designs, Requests. A requester and a sponsor have just Home | Maeve, AML analyst, raises requests. Ruth, head of financial crime, sponsors them. Sam is the solution architect |
+| **Requester:** check a request, send a design in and see where it's up to | Home, Designs, Requests. A requester, a sponsor and a business analyst have just Home | Maeve, AML analyst, raises requests. Ruth, head of financial crime, sponsors them. Bridget, business analyst, writes the business cases. Sam is the solution architect |
 | **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Requests and Governance | Alex, enterprise security architect. Grace, enterprise architect, is the lead reviewer |
 | **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan, application admin |
 
@@ -252,7 +252,7 @@ The last column says which controls are tested in code today, and which are plan
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
-| Six roles, checked on every request | Requester, sponsor, solution architect, reviewer, lead reviewer and admin. One person can hold more than one | Tested |
+| Seven roles, checked on every request | Requester, sponsor, business analyst, solution architect, reviewer, lead reviewer and admin. One person can hold more than one | Tested |
 | Quoted evidence | Code checks that a quote is really in the part of the design the agent was given | Tested |
 | Published rules | A new version of the rules is checked and published before a review uses it | Tested |
 | Levels and results | Code sets them: breaking a must rule is high, and an open high finding means send back | Tested |
@@ -310,7 +310,7 @@ npm start
 
 Open the All portals page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
 
-- **Requester:** http://localhost:5173/requester, then **Continue as Maeve** to raise a request, **Ruth** to back it, or **Sam** to send a design in
+- **Requester:** http://localhost:5173/requester, then **Continue as Maeve** to raise a request, **Ruth** to back it, **Bridget** to write its business case, or **Sam** to send a design in
 - **Reviewer:** http://localhost:5173/reviewer, then **Continue as Alex**, or **Grace** for Governance too
 - **Admin:** http://localhost:5173/admin, then **Continue as Jordan**
 
@@ -391,7 +391,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | --- | --- |
 | Built and tested | The go-live review of an AI system, from scope to a signed decision: three analysts, passkeys, the audit log and the evidence pack |
 | Switched on | GitHub runs the type check, lint, tests and both scripted full runs on every pull request and push to `main`. On Windows, seven tests fail, five of them because it blocks links |
-| Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with six roles in three portals, Ask the desk and a demo |
+| Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with seven roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Email about designs, tested against a stand-in mail server. Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |

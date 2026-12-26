@@ -1,6 +1,7 @@
 import type { Tone } from "@arch-desk/ui";
 import type { Stage } from "../../design-words";
 import type {
+  CaseOption,
   Me,
   PastRequest,
   RequestCosts,
@@ -34,13 +35,26 @@ export const stateOf = ({
   sponsor,
   waits,
   asks,
+  case: written,
 }: WorkRequestSummary): { says: string; tone: Tone } => {
-  if (result) return RESULTS[result];
   if (asks) {
     return asks === "you"
       ? { says: "Question for you", tone: "warn" }
       : { says: "Waiting for an answer", tone: "info" };
   }
+  if (written) {
+    if (written.status === "signed") return { says: "Case signed", tone: "good" };
+    if (written.status === "sent") {
+      return waits
+        ? { says: "Yours to sign", tone: "warn" }
+        : { says: `With ${sponsor ?? "the sponsor"}`, tone: "info" };
+    }
+    if (written.writes) {
+      return { says: written.returned ? "Sent back to you" : "Yours to write", tone: "warn" };
+    }
+    if (written.writer) return { says: `With ${written.writer}`, tone: "info" };
+  }
+  if (result) return RESULTS[result];
   switch (status) {
     case "open":
       return { says: "Not sent yet", tone: "neutral" };
@@ -73,15 +87,16 @@ const PHASES = [
 ];
 
 /**
- * Where a request is across the phases, or null once it's closed. Only Initiate is built, so that's
- * the only one that can be under way or done.
+ * Where a request is across the phases, or null once it's closed. Business case is under way once
+ * someone is writing it, and it's never done here: a signed one still needs the review board and the
+ * money, and arch-desk doesn't carry those yet.
  */
-export function phasesOf({ status, result }: WorkRequestSummary): Stage[] | null {
+export function phasesOf({ status, result, case: written }: WorkRequestSummary): Stage[] | null {
   const backed = result === "go-ahead";
   if (!backed && status !== "open" && status !== "sent") return null;
   return PHASES.map((name, at) => ({
     name,
-    state: at > 0 ? "next" : backed ? "done" : "now",
+    state: at === 0 ? (backed ? "done" : "now") : at === 1 && written?.writer ? "now" : "next",
   }));
 }
 
@@ -93,13 +108,60 @@ export const nextOf = ({
   sponsor,
   waits,
   asks,
+  case: written,
 }: WorkRequestSummary): string => {
+  if (written) {
+    if (asks === "you") return `Answer ${written.writer ?? "the business analyst"}`;
+    if (asks === "them") return "Waiting for an answer";
+    if (written.status === "signed") return "Review board, then the money";
+    if (written.status === "sent") {
+      return waits ? "Sign the business case" : `Waiting on ${sponsor ?? "the sponsor"} to sign`;
+    }
+    if (written.writes) return "Finish the business case";
+    if (written.writer) return `${written.writer} is writing the case`;
+    return written.takes ? "Write the business case" : "Waiting for a business case";
+  }
   if (result === "go-ahead") return "Ready for a business case";
   if (result || status === "reused" || status === "withdrawn") return "Closed";
   if (status === "joined") return "Follow the one you joined";
   if (asks === "you") return `Answer ${sponsor ?? "the sponsor"}`;
   if (status === "open") return own ? "Finish it and pick a sponsor" : "Not sent yet";
   return waits ? "Back it, or don't" : `Waiting on ${sponsor ?? "the sponsor"}`;
+};
+
+/** Which list a request goes under, for whoever is looking. */
+export type Group = "waiting" | "queue" | "yours" | "backs" | "writes" | "others";
+export const groupOf = (request: WorkRequestSummary): Group => {
+  const { waits, asks, own, backs, case: written } = request;
+  if (waits || asks === "you") return "waiting";
+  if (own) return "yours";
+  if (backs) return "backs";
+  if (written?.takes) return "queue";
+  return written?.writes ? "writes" : "others";
+};
+
+/** What each kind of option is called. */
+export const OPTIONS: Record<CaseOption["kind"], string> = {
+  nothing: "To compare with",
+  reuse: "Use what we have",
+  buy: "Buy",
+  build: "Build",
+  other: "Something else",
+};
+export const dollars = (n: number | null) =>
+  n === null ? "Not worked out" : `${n < 0 ? "-" : ""}$${count(Math.abs(n))}`;
+/** What an option saves over three years, less what it costs. */
+export const overThree = ({
+  once,
+  yearly,
+  saves,
+}: CaseOption): { says: string; means: string | null } => {
+  if (once === null || yearly === null || saves === null) return { says: "Not yet", means: null };
+  const left = (saves - yearly) * 3 - once;
+  return {
+    says: dollars(Math.abs(left)),
+    means: left === 0 ? null : left > 0 ? "better off" : "worse off",
+  };
 };
 
 const count = (n: number) => n.toLocaleString("en-AU");

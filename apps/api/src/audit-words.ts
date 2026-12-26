@@ -305,6 +305,13 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "request.reuse": (d) => `Closed request ${text(d.request)}, to use what's already there`,
   "request.decide": (d) =>
     `Decided request ${text(d.request)}: ${REQUEST_RESULT[text(d.result)] ?? text(d.result)}`,
+  "request.join": (d) => `Joined request ${text(d.joined)}, and closed ${text(d.request)}`,
+  "request.withdraw": (d) => `Took back request ${text(d.request)}`,
+  "case.take": (d) => `Started writing the business case for ${text(d.request)}`,
+  "case.release": (d) => `Put the business case for ${text(d.request)} back in the queue`,
+  "case.send": (d) => `Sent the business case for ${text(d.request)} to its sponsor`,
+  "case.return": (d) => `Sent the business case for ${text(d.request)} back`,
+  "case.sign": (d) => `Signed the business case for ${text(d.request)}`,
   "plan.send-back": (d) => `Sent portfolio plan ${text(d.plan)} back`,
   "plan.sign": (d) =>
     `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,
@@ -389,6 +396,7 @@ export const AUDIT_KINDS = {
     "system.",
     "draft.",
     "request.",
+    "case.",
   ],
   rules: ["rules."],
   settings: [

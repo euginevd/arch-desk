@@ -40,7 +40,8 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 ### 3. Roles
 
 - **Requester** (Requester portal): raises a request before a project starts, and sends it to a sponsor. Sees only their own requests, and never a design ([Early architecture check](../requests.md)).
-- **Sponsor** (Requester portal): backs the requests sent to them, or doesn't. Sees only those, and never a design.
+- **Sponsor** (Requester portal): does all a requester does. Also backs the requests sent to them, or doesn't, and signs each one's business case or writes it. Never sees a design.
+- **Business analyst** (Requester portal): does all a requester does. Also writes the business case for a request its sponsor backed. It's for whoever writes one, whatever their job title. Never sees a design.
 - **Solution architect** (Requester portal): can raise requests too, and sees their own team's designs. Submits them, answers questions and shows that conditions are met.
 - **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
@@ -49,7 +50,8 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 These always hold:
 
 - Nobody signs their own design.
-- Nobody backs their own request.
+- Nobody backs their own request. A sponsor's goes to another sponsor.
+- Only a request's sponsor signs its business case. They can sign one they wrote, because the review board and whoever approves the money still have to agree.
 - Nobody changes their own roles.
 - No role means no access. The server checks on every request.
 
@@ -80,7 +82,7 @@ These always hold:
 
 ## Rationale
 
-Staff use a login they already have, so access follows the company's own joining and leaving process. Passkeys give small installs strong sign-in without Entra. Five roles are quick to explain, and they keep the people who run the platform away from the decisions.
+Staff use a login they already have, so access follows the company's own joining and leaving process. Passkeys give small installs strong sign-in without Entra. Seven roles in three portals are quick to explain, and they keep the people who run the platform away from the decisions.
 
 ## Alternatives
 
@@ -104,12 +106,13 @@ Setup is in [Single sign-on](../single-sign-on.md). The exact permissions are in
 
 ## Demo users
 
-These aren't part of the decision. A demo has one made-up person for each role, signed in with one click.
+These aren't part of the decision. A demo has one made-up person for each role, signed in with one click. Tess is a second sponsor, for the requests Ruth raises, and isn't on the sign-in page.
 
 | Demo user | Role |
 | --- | --- |
 | Maeve | Requester |
 | Ruth | Sponsor |
+| Bridget | Business analyst |
 | Sam | Solution architect |
 | Alex | Reviewer |
 | Grace | Lead Reviewer |

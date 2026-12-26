@@ -16,6 +16,12 @@ export const TEST_ACCOUNTS: readonly {
   { key: "demo-user", label: "Every role", personId: "p-casey" },
   { key: "requester", label: "AML analyst", personId: "p-maeve", needs: ["requests"] },
   { key: "sponsor", label: "Head of financial crime", personId: "p-ruth", needs: ["requests"] },
+  {
+    key: "business-analyst",
+    label: "Business analyst",
+    personId: "p-bridget",
+    needs: ["requests"],
+  },
   { key: "project-team", label: "Solution architect", personId: "p-tom", needs: REVIEWS },
   {
     ...{ key: "named-architect", label: "Enterprise security architect", personId: "p-alex" },

@@ -8,7 +8,10 @@ export const builtTeams = (teams: readonly AgentTeam[]): AgentTeam[] =>
     ({ id, state }) => state === "on" && !(id in TEAMS && TEAMS[id as keyof typeof TEAMS].preview),
   );
 
-const SUGGESTS = ["design-writer", "design-checker", "request-helper", "request-adviser"];
+const SUGGESTS = [
+  ...["design-writer", "design-checker"],
+  ...["request-helper", "request-adviser", "case-writer"],
+];
 
 /** What the main measure is called. It's how many of the known problems it found, and not how often it's right. */
 export const RECALL = "High-severity finding recall";

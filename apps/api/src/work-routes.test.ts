@@ -1,4 +1,4 @@
-// The six roles (#82) and taking in a design (#81), through the API as the web app uses it.
+// The seven roles (#82) and taking in a design (#81), through the API as the web app uses it.
 import * as good from "@arch-desk/schemas/samples";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORK } from "./audiences.ts";
@@ -128,6 +128,7 @@ async function draft(byId: string, status: "open" | "fixed" = "open") {
 const PEOPLE: Record<Role, string> = {
   requester: "p-maeve",
   sponsor: "p-ruth",
+  business_analyst: "p-bridget",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -135,23 +136,33 @@ const PEOPLE: Record<Role, string> = {
 };
 
 describe("the roles", () => {
-  // Everyone but the two who see requests and nothing else.
-  const STAFF = ROLES.filter((role) => role !== "requester" && role !== "sponsor");
+  // Everyone but the three who see requests and nothing else.
+  const STAFF = ROLES.filter(
+    (role) => !["requester", "sponsor", "business_analyst"].includes(role),
+  );
+  const ASKS: Role[] = ["requester", "sponsor", "business_analyst", "project_team"];
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": STAFF,
-    "GET /requests": ["requester", "sponsor", "project_team", "lead_reviewer"],
-    "GET /requests/sponsors": ["requester", "project_team"],
-    "GET /requests/:id": ["requester", "sponsor", "project_team", "lead_reviewer"],
-    "POST /requests": ["requester", "project_team"],
-    "PUT /requests/:id/answers": ["requester", "project_team"],
-    "POST /requests/:id/say": ["requester", "project_team"],
-    "POST /requests/:id/send": ["requester", "project_team"],
-    "POST /requests/:id/reuse": ["requester", "project_team"],
-    "POST /requests/:id/join": ["requester", "project_team"],
-    "POST /requests/:id/withdraw": ["requester", "project_team"],
-    "POST /requests/:id/notes": ["requester", "sponsor", "project_team"],
+    "GET /requests": [...ASKS, "lead_reviewer"],
+    "GET /requests/sponsors": ASKS,
+    "GET /requests/:id": [...ASKS, "lead_reviewer"],
+    "POST /requests": ASKS,
+    "PUT /requests/:id/answers": ASKS,
+    "POST /requests/:id/say": ASKS,
+    "POST /requests/:id/send": ASKS,
+    "POST /requests/:id/reuse": ASKS,
+    "POST /requests/:id/join": ASKS,
+    "POST /requests/:id/withdraw": ASKS,
+    "POST /requests/:id/notes": ASKS,
     "POST /requests/:id/decide": ["sponsor"],
+    "PUT /requests/:id/case": ["business_analyst", "sponsor"],
+    "POST /requests/:id/case/take": ["business_analyst", "sponsor"],
+    "POST /requests/:id/case/release": ["business_analyst", "sponsor"],
+    "POST /requests/:id/case/draft": ["business_analyst", "sponsor"],
+    "POST /requests/:id/case/send": ["business_analyst", "sponsor"],
+    "POST /requests/:id/case/return": ["sponsor"],
+    "POST /requests/:id/case/sign": ["sponsor"],
     "GET /messages": ["project_team"],
     "GET /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
     "POST /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
@@ -400,7 +411,7 @@ describe("the roles", () => {
     "PUT /settings/markings": ["administrator"],
   };
 
-  // About 500 requests, so it gets longer than the rest.
+  // About 700 requests, so it gets longer than the rest.
   it("refuses the wrong role on every route there is", async () => {
     const t = setUp();
     const { listed } = workRoutes(t.config, workDeps(t.config, db, null, null, memoryStore()));
@@ -422,7 +433,7 @@ describe("the roles", () => {
         else expect(status, `${route}, ${role}`).toBe(403);
       }
     }
-  }, 60_000);
+  }, 120_000);
 
   it("shows a lead reviewer where each design is, without what's in it", async () => {
     const t = setUp();

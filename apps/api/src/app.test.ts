@@ -53,6 +53,7 @@ describe("demo sign-in", () => {
       ["Every role", "Casey"],
       ["AML analyst", "Maeve"],
       ["Head of financial crime", "Ruth"],
+      ["Business analyst", "Bridget"],
       ["Solution architect", "Sam"],
       ["Enterprise security architect", "Alex"],
       ["Enterprise architect", "Grace"],
@@ -73,7 +74,7 @@ describe("demo sign-in", () => {
       );
     const later = ["design", "transition", "operate"];
     for (const phase of later) await put(phase, false);
-    expect(await names()).toEqual(["Casey", "Maeve", "Ruth", "Grace", "Jordan"]);
+    expect(await names()).toEqual(["Casey", "Maeve", "Ruth", "Bridget", "Grace", "Jordan"]);
     for (const phase of later) await put(phase, true);
     await put("initiate", false);
     expect(await names()).toEqual(["Casey", "Sam", "Alex", "Grace", "Jordan"]);

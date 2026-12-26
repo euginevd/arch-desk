@@ -11,6 +11,7 @@ export const WORK: Record<string, string> = {
   "draft-help": "Writing help on a draft",
   "request-turn": "Talking through a request",
   "request-advice": "Suggesting an answer to a sponsor",
+  "business-case": "Drafting business cases",
 };
 /** How a budget's meter looks, from how much of it is gone. */
 export const TONE = { none: "accent", ok: "accent", near: "warn", reached: "bad" } as const;

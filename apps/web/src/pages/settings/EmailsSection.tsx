@@ -18,6 +18,10 @@ const KIND: Record<Email["kind"], string> = {
   "request-decided": "Request answered",
   "request-joined": "Someone joined a request",
   "request-withdrawn": "Request withdrawn",
+  "case-ready": "Business case to write",
+  "case-sent": "Business case to sign",
+  "case-returned": "Business case sent back",
+  "case-signed": "Business case signed",
 };
 const STATUS = {
   waiting: { tone: "info", says: "Waiting" },

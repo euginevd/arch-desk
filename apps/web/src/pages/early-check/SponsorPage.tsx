@@ -4,7 +4,7 @@ import type { RequestResult, WorkRequest } from "../../api";
 import { day } from "../../when";
 import { Decide } from "./Decide";
 import { Notes } from "./Notes";
-import { Also, Decided, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
+import { Decided, WholeCheck } from "./parts";
 import { answered, costWords, OUTCOMES, RESULTS } from "./words";
 
 /** How many of each the first screen shows. The rest is under the whole check. */
@@ -114,26 +114,7 @@ export function SponsorPage({
         </Step>
         <details className="request-whole">
           <summary>See the whole early architecture check</summary>
-          <Part title="Duplicates" line="Past requests like this one, and how they went.">
-            {page.duplicates.map((each) => (
-              <PastRow key={each.id} past={each} />
-            ))}
-            {!page.duplicates.length && (
-              <li className="muted">Nobody has asked for anything like this.</li>
-            )}
-          </Part>
-          <Part title="Reuse" line="What we already have that might do the job.">
-            {page.reuse.map((each) => (
-              <ReuseRow key={each.id} item={each} reads={false} />
-            ))}
-          </Part>
-          <Part title="Rules" line="The ones likely to apply. Open one to see what could block it.">
-            {page.rules.map((each) => (
-              <RuleRow key={each.id} rule={each} reads={false} />
-            ))}
-          </Part>
-          <Also page={page} />
-          <Path path={page.path} />
+          <WholeCheck page={page} />
         </details>
       </Panel>
       <div className="request-side" ref={side}>
@@ -144,11 +125,6 @@ export function SponsorPage({
                 result={request.result}
                 reasons={decided.reasons}
                 by={`${name}, ${day(decided.at)}. ${request.by} can see it.`}
-                next={
-                  request.result === "go-ahead"
-                    ? "Next is the business case, which is yours."
-                    : undefined
-                }
               />
             )}
           </Panel>

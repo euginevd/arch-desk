@@ -17,6 +17,10 @@ arch-desk can email people when a design or a request needs them. It's a feature
 | A sponsor answers a request | Whoever asked, and anyone who joined it |
 | Someone joins a request | Whoever asked first |
 | A request is taken back | Its sponsor, and anyone who joined it |
+| A sponsor backs a request | Also every business analyst, to write its case |
+| A business case is sent to its sponsor | That sponsor |
+| A sponsor sends a business case back | Whoever wrote it |
+| A business case is signed | Whoever wrote it, whoever raised the request, and anyone who joined it |
 
 A team's designs go first to the reviewer set for it, under **Platform**, then **People and roles**. If no reviewer has the design, the lead reviewers get it, or every reviewer when there's no lead. If whoever submitted it has left the team, the rest of the team gets it. Nobody is emailed about something they did.
 

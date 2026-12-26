@@ -22,7 +22,7 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 
 Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of Requests, Reviews, Readiness and Portfolio always stays on.
 
-**To try one phase alone,** leave it on and turn the other phases off. With only Initiate on, a requester raises a request and their sponsor backs it, with no designs or reviews. A solution architect's Home becomes the same box, and Designs leaves their menu. In a demo, the sign-in page leaves out anyone who'd have nothing to do. Turn the phases back on and everything is as it was.
+**To try one phase alone,** leave it on and turn the other phases off. With only Initiate on, a requester raises a request, their sponsor backs it and a business analyst writes its case, with no designs or reviews. A solution architect's Home becomes the same box, and Designs leaves their menu. In a demo, the sign-in page leaves out anyone who'd have nothing to do. Turn the phases back on and everything is as it was.
 
 ## From the settings file
 

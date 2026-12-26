@@ -174,7 +174,11 @@ describe("between whoever asks and their sponsor", () => {
 
     const by = { result: "go-ahead", reasons: "It takes most of the team." };
     expect((await post("p-ruth", `/${id}/decide`, by)).status).toBe(200);
-    expect((await told()).sort()).toEqual(["Maeve: Answered", "Sam: Answered"]);
+    // Casey has every role, so a backed request is in that queue too.
+    expect((await told()).sort()).toEqual([
+      ...["Bridget: Needs a business case", "Casey: Needs a business case"],
+      ...["Maeve: Answered", "Sam: Answered"],
+    ]);
     expect((await post("p-maeve", `/${id}/withdraw`)).status).toBe(409);
 
     const second = await ask("p-maeve");

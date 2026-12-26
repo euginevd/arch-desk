@@ -22,5 +22,8 @@
   },
   "request-adviser": {
     "1.0.0": "434f7b2dce99edd2ad984c036e14b34c02a84a2797d98e3b0f57152c8cb51367"
+  },
+  "case-writer": {
+    "1.0.0": "ca8395c0f139e1f6b50033305999035d41596ef8cb52b331d40fc1b1ac290971"
   }
 }

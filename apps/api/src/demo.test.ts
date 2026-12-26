@@ -68,7 +68,7 @@ describe("a real install", () => {
     expect(() => loadConfig({ ...local, DEMO: "true" })).toThrow(/SEED_DEMO/);
   });
 
-  it("starts empty as a demo: one person for each role, a second reviewer, and nothing else", async () => {
+  it("starts empty as a demo: one person for each role, a second sponsor and reviewer, and nothing else", async () => {
     const fresh = pglite();
     await migrate(fresh);
     await startDemo(DEMO, fresh, memoryStore());
@@ -80,12 +80,14 @@ describe("a real install", () => {
     );
     expect(rows).toEqual([
       { name: "Alex", roles: ["named_architect"] },
+      { name: "Bridget", roles: ["business_analyst"] },
       { name: "Grace", roles: ["lead_reviewer"] },
       { name: "Jordan", roles: ["administrator"] },
       { name: "Maeve", roles: ["requester"] },
       { name: "Priya", roles: ["named_architect"] },
       { name: "Ruth", roles: ["sponsor"] },
       { name: "Sam", roles: ["project_team"] },
+      { name: "Tess", roles: ["sponsor"] },
     ]);
     const on = await fresh.query("SELECT feature FROM org_features");
     expect(on.rows).toEqual([{ feature: "architecture-team" }]);
@@ -627,7 +629,7 @@ describe("resetting the demo", () => {
     ]) {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
-    expect(await count("people")).toBe(7);
+    expect(await count("people")).toBe(9);
     const kept = await db.query("SELECT app_id, slug, owner, sealed_key, made_by FROM github_apps");
     expect(kept.rows).toEqual([
       {

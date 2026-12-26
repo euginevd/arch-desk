@@ -9,9 +9,9 @@ export const PORTALS = {
     path: "/requester",
     /** Where it opens. */
     page: "requester",
-    line: "Ask for a change, see what's already there and follow it through to a decision.",
+    line: "Ask for a change, back it and write its business case, and see where each one is.",
     /** Who signs in with one click in a demo, one for each role (apps/api/src/accounts.ts). */
-    demo: ["requester", "sponsor", "project-team"],
+    demo: ["requester", "sponsor", "business-analyst", "project-team"],
   },
   /** The reviewers' (named_architect) and the lead reviewers'. Its id and first page are from before it was renamed. */
   architect: {
@@ -34,7 +34,7 @@ export type PortalId = keyof typeof PORTALS;
 export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
 
 const ROLES: Record<PortalId, readonly string[]> = {
-  requester: ["project_team", "requester", "sponsor"],
+  requester: ["project_team", "requester", "sponsor", "business_analyst"],
   architect: ["named_architect", "lead_reviewer"],
   admin: ["administrator"],
 };
