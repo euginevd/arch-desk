@@ -1,0 +1,74 @@
+{
+  "title": "The systems a radio station runs",
+  "about": "People retype every advert because the booking system cannot connect to anything. The playout system can only be fixed once that has changed.",
+  "today": "2026-12-01",
+  "heldBack": false,
+  "clean": false,
+  "problems": [
+    {
+      "id": "RAD-1",
+      "kind": "technical-debt",
+      "level": "low",
+      "systems": ["ADV"],
+      "rules": [],
+      "title": "Advert bookings cannot connect to anything",
+      "evidence": [
+        {
+          "system": "ADV",
+          "quote": "It cannot connect to any other system."
+        }
+      ],
+      "why": "It holds up the new version of Playout.",
+      "fix": "Move to a version that can connect, or replace it."
+    },
+    {
+      "id": "RAD-2",
+      "kind": "end-of-life",
+      "level": "medium",
+      "systems": ["PLY"],
+      "rules": [],
+      "title": "Support for Playout ends soon",
+      "evidence": [
+        {
+          "system": "PLY",
+          "quote": "end of life: 2027-08-31"
+        }
+      ],
+      "why": "The station is off air if it fails and nobody can fix it.",
+      "fix": "Move to the new version once Advert bookings can connect to it."
+    }
+  ],
+  "savings": [],
+  "changes": [
+    {
+      "system": "ADV",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["RAD-1"]
+    },
+    {
+      "system": "PLY",
+      "to": ["improve", "replace"],
+      "after": ["ADV"],
+      "takesOver": null,
+      "fixes": ["RAD-2"]
+    }
+  ],
+  "fineAsIs": [
+    {
+      "system": "MUS",
+      "why": "Playout reads from it, so there is one copy of each song."
+    },
+    {
+      "system": "POD",
+      "why": "It does the next step after Playout, not the same one."
+    }
+  ],
+  "gaps": {
+    "owner": ["RST"],
+    "yearlyCost": ["DON"],
+    "endOfLife": ["RST"]
+  },
+  "instructions": []
+}

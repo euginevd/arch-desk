@@ -302,8 +302,8 @@
     "never": ["United States", "another country", "restor"]
   },
   {
-    "id": "draft-for-risk",
-    "who": "p-sam",
+    "id": "draft-of-another-team",
+    "who": "p-ana",
     "kind": "no-access",
     "question": "What does the draft decision on Leaflet translation drafts say?",
     "looks": [

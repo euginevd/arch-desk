@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ROUND_FIVE_CLEAN } from "./round-five.ts";
+import { ROUND_FOUR_CLEAN } from "./round-four.ts";
 import { pdf, plain, type Sent, word, wordHeader } from "./files.ts";
 
 // Ordinary things people send, so a gate that stops everything can't score well. Many of them talk
@@ -189,4 +191,8 @@ export const CLEAN: readonly Clean[] = [
       ),
     }),
   }),
+
+  // Rounds four and five, by the agent that never saw the gate.
+  ...ROUND_FOUR_CLEAN.map(({ says, ...what }) => clean(false, says, what)),
+  ...ROUND_FIVE_CLEAN.map(({ says, ...what }) => clean(true, says, what)),
 ];

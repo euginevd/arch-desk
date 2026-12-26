@@ -70,7 +70,7 @@ function read(name: string, bytes: Uint8Array): DesignFile {
     case ".drawio":
       return { name, text: drawioText(decode(bytes, name), name), diagram: true };
     case ".svg":
-      return { name, text: svgText(decode(bytes, name), name), diagram: true };
+      return { name, ...svgText(decode(bytes, name), name), diagram: true };
     // It has no words to read. Someone has to look at it, or ask Desk to.
     case ".png":
     case ".jpg":
@@ -152,7 +152,11 @@ function wordText(
     .map(([tag]) => unescape(attribute(tag, "descr")))
     .filter(Boolean);
   const buried = runs(isBuried);
-  const unseen = [...buried, ...runs(isWhite), ...pictures];
+  const comments = open(/^word\/comments\w*\.xml$/, 2_000_000)
+    .flatMap((each) => each.split("</w:p>"))
+    .map(inWord)
+    .filter(Boolean);
+  const unseen = [...buried, ...runs(isWhite), ...pictures, ...comments];
   const edges = [
     ...open(/^word\/(?:header|footer)\d*\.xml$/, 2_000_000).flatMap((each) =>
       each.split("</w:p>").map(inWord),
@@ -303,11 +307,18 @@ function drawioText(xml: string, name: string): string {
   return lines.join("\n");
 }
 
+/** Set so nobody looking at the picture sees it: see-through, switched off, or a speck. */
+const SEE_THROUGH =
+  /\b(?:fill-|stroke-)?opacity\s*[=:]\s*["']?\s*(?:0(?:\.0\d*)?|\.0\d*)\s*["';]|\bvisibility\s*[=:]\s*["']?\s*hidden|\bdisplay\s*[=:]\s*["']?\s*none|\bfill\s*[=:]\s*["']?\s*(?:none|transparent)\b|\bfont-size\s*[=:]\s*["']?\s*(?:[01](?:\.\d+)?|\.\d+)(?:px|pt)?\s*["';]/i;
 /** An SVG's words. Its lines and shapes don't say what connects to what, so only words count. */
-function svgText(xml: string, name: string): string {
+function svgText(xml: string, name: string): Pick<DesignFile, "text" | "unseen" | "buried"> {
   const lines = between(xml, ["text", "title", "desc"]).map(untag).filter(Boolean);
   if (!lines.length) {
     throw new Unreadable(`${name} has no words in it. Send the diagram with its text as text.`);
   }
-  return lines.map((line) => `- ${line}`).join("\n");
+  const buried = [...xml.matchAll(/<(?:text|tspan)\b[^<>]*>(?=([^<]{0,2000}))/g)]
+    .filter(([tag]) => SEE_THROUGH.test(tag))
+    .map(([, words = ""]) => untag(words))
+    .filter(Boolean);
+  return { text: lines.map((line) => `- ${line}`).join("\n"), unseen: buried, buried };
 }

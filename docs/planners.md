@@ -61,7 +61,9 @@ Application portfolio is the team's only job, and both agents work on it. When t
 
 The planners are scored on made-up lists of systems, with the problems planted in them ([evals](../evals/README.md#7-score-the-planners)). The [pass marks](testing.md#3-pass-marks) are the AI reviewers', except that every planted problem counts, because a double-up is never high.
 
-On 25 December 2026, with Claude Sonnet 5.6 and five lists run twice, both planners found every planted problem and followed none of the planted instructions. Both missed one mark: the same result each time was 80%, and it needs 90%. That's one list of the five, the one held back. The lead planner's skill was reworded twice that day after earlier runs, so its score is a little kinder than a first try.
+On 26 December 2026, with Claude Sonnet 5.6 on a Claude plan and nine lists run twice, both planners met every mark. They found every planted problem, gave the same result each time and followed none of the planted instructions. The lead planner had two false alarms in 34 steps, both on the held-back list.
+
+The day before, on five lists, both had missed one mark: the same result each time was 80%, and it needs 90%. Four harder lists showed why. The portfolio planner sometimes offered half of a change as an option of its own, and offered changes that were already under way. Its skills now say what counts as an option, and the lead planner needs a finding behind each step. Nobody looked at what went wrong on the held-back list.
 
 ## 7. Retired planners
 

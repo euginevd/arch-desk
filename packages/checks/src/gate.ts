@@ -15,7 +15,7 @@ import { aimed } from "./steering.ts";
 // checked, and the same words always get the same answer.
 
 /** Goes up when what the gate looks for changes, so a score says which gate it's for. */
-export const GATE_VERSION = "1.0.0";
+export const GATE_VERSION = "1.1.0";
 
 export type StopGroup = "secret" | "personal" | "injection";
 export interface Stop extends Omit<Sensitive, "kind" | "line"> {

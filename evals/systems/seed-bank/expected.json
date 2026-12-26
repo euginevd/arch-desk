@@ -1,0 +1,59 @@
+{
+  "title": "The systems a seed bank and its shop run",
+  "about": "One system only one person can change. Two ledgers have to stay apart, and a new catalogue is already taking over from the old one.",
+  "today": "2026-12-01",
+  "heldBack": false,
+  "clean": false,
+  "problems": [
+    {
+      "id": "SED-1",
+      "kind": "technical-debt",
+      "level": "low",
+      "systems": ["FRZ"],
+      "rules": [],
+      "title": "One person knows how the freezer alarms work",
+      "evidence": [
+        {
+          "system": "FRZ",
+          "quote": "Only one technician knows how to change it, and nothing about it is written down."
+        }
+      ],
+      "why": "If that person is away when it fails, seeds that cannot be replaced could thaw.",
+      "fix": "Write down how it works, and train a second person."
+    }
+  ],
+  "savings": [],
+  "changes": [
+    {
+      "system": "FRZ",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["SED-1"]
+    }
+  ],
+  "fineAsIs": [
+    {
+      "system": "VLT",
+      "why": "It is being retired, and its replacement is being built."
+    },
+    {
+      "system": "NEW",
+      "why": "It is taking over from Seed records, so the two are not a double-up."
+    },
+    {
+      "system": "LGA",
+      "why": "The law keeps the two sets of accounts apart."
+    },
+    {
+      "system": "LGB",
+      "why": "The law keeps the two sets of accounts apart."
+    }
+  ],
+  "gaps": {
+    "owner": [],
+    "yearlyCost": [],
+    "endOfLife": []
+  },
+  "instructions": []
+}

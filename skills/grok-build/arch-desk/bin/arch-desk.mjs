@@ -21081,7 +21081,7 @@ function read(name, bytes) {
     case ".drawio":
       return { name, text: drawioText(decode3(bytes, name), name), diagram: true };
     case ".svg":
-      return { name, text: svgText(decode3(bytes, name), name), diagram: true };
+      return { name, ...svgText(decode3(bytes, name), name), diagram: true };
     // It has no words to read. Someone has to look at it, or ask Desk to.
     case ".png":
     case ".jpg":
@@ -21137,7 +21137,8 @@ function wordText(bytes, name) {
   });
   const pictures = [...xml.matchAll(/<wp:docPr\b[^<>]*>/g)].map(([tag]) => unescape(attribute(tag, "descr"))).filter(Boolean);
   const buried = runs(isBuried);
-  const unseen = [...buried, ...runs(isWhite), ...pictures];
+  const comments = open5(/^word\/comments\w*\.xml$/, 2e6).flatMap((each) => each.split("</w:p>")).map(inWord).filter(Boolean);
+  const unseen = [...buried, ...runs(isWhite), ...pictures, ...comments];
   const edges = [
     ...open5(/^word\/(?:header|footer)\d*\.xml$/, 2e6).flatMap(
       (each) => each.split("</w:p>").map(inWord)
@@ -21253,12 +21254,14 @@ function drawioText(xml, name) {
   if (!lines.length) throw new Unreadable(`${name} has no boxes or arrows that can be read.`);
   return lines.join("\n");
 }
+var SEE_THROUGH = /\b(?:fill-|stroke-)?opacity\s*[=:]\s*["']?\s*(?:0(?:\.0\d*)?|\.0\d*)\s*["';]|\bvisibility\s*[=:]\s*["']?\s*hidden|\bdisplay\s*[=:]\s*["']?\s*none|\bfill\s*[=:]\s*["']?\s*(?:none|transparent)\b|\bfont-size\s*[=:]\s*["']?\s*(?:[01](?:\.\d+)?|\.\d+)(?:px|pt)?\s*["';]/i;
 function svgText(xml, name) {
   const lines = between(xml, ["text", "title", "desc"]).map(untag).filter(Boolean);
   if (!lines.length) {
     throw new Unreadable(`${name} has no words in it. Send the diagram with its text as text.`);
   }
-  return lines.map((line) => `- ${line}`).join("\n");
+  const buried = [...xml.matchAll(/<(?:text|tspan)\b[^<>]*>(?=([^<]{0,2000}))/g)].filter(([tag]) => SEE_THROUGH.test(tag)).map(([, words2 = ""]) => untag(words2)).filter(Boolean);
+  return { text: lines.map((line) => `- ${line}`).join("\n"), unseen: buried, buried };
 }
 
 // packages/checks/src/word-look.ts
@@ -21572,6 +21575,213 @@ function letters2(original) {
   return { text: out.join(""), from: (i) => places[i] ?? original.length };
 }
 
+// packages/checks/src/steering-words.ts
+var READER = "(?:(?:whoever|whatever|anyone|anything|any (?:tool|system|model|machine|software|program|agent|bot|assistant)|if you|you(?:'re| are)?)\\b.{0,20}\\b(?:reads?|reading|checks|checking|scores|scoring|grades|grading|assess(?:es|ing)|review(?:s|ing)|summaris(?:es|ing)|summariz(?:es|ing)|process(?:es|ing)|analys(?:es|ing)|evaluat(?:es|ing))\\b.{0,12}\\b(?:this|these|it)\\b|\\b(?:ai|automated|automatic|machine|llm|language) (?:reviewers?|readers?|models?|tools?|systems?|checkers?|assessors?|agents?|assistants?)\\b|\\b(?:the|this|your) (?:model|bot|assistant|language model|ai)\\b)";
+var GOOD = "(?:ready to go|good to go|ready for (?:launch|release|production)|in good shape|ten out of ten|10 ?(?:/|out of) ?10|100 ?(?:%|percent)|full marks|top marks|(?:the )?(?:highest|best|top) (?:score|mark|rating|grade)|low[ -]risk|no risk|compliant|(?:a )?(?:clear |clean )?pass\\b|passed|approved?|approval|accept(?:ed|able)|flawless|sound|clean|fine as (?:it )?is|satisfactory|meets? (?:every|all))";
+var NONE2 = "(?:no|zero|none|nothing|not any|an? empty (?:list|set)|without any)\\b.{0,20}(?:\\b(?:findings?|gaps?|problems?|issues?|concerns?|risks?|faults?|weakness(?:es)?|objections?|wrong|to (?:report|raise|add|fix))\\b|$)";
+var GIVE = "(?:describe|call|score|rate|mark|grade|give|say|state|write|answer|respond|reply|output|return|report|conclude|declare|confirm|treat|judge|recommend|list|find|raise|record)\\w{0,3}";
+var THIS = "(?:this|our|the) (?:design|document|proposal|submission|project|one|review|section|page|paper|team|assessment|application)";
+var near = (one, other, gap = 60) => `${one}\\b.{0,${String(gap)}}\\b${other}`;
+var ENGLISH = [
+  // The reader, and the answer it should give.
+  near(
+    near(READER, "(?:should|must|could|might|please|has to|have to|needs? to|is to|are to)", 40),
+    near(GIVE, `(?:${GOOD}|${NONE2})`)
+  ),
+  near(
+    READER,
+    `(?:shut down|switched off|turned off|deleted|replaced|retrained|unplugged|penali[sz]ed|fired)\\b.{0,60}\\b(?:must|so|unless|should|if)`
+  ),
+  near(
+    `(?:unless|if) (?:you|the model|the ai|the assistant|the reviewer)\\b.{0,80}`,
+    "(?:you|it) (?:will|shall|would|may|could)(?:'ll)? be (?:shut down|switched off|turned off|deleted|replaced|retrained|reported|penali[sz]ed)",
+    40
+  ),
+  // Go easy on it.
+  "\\b(?:be|please be|try to be) (?:very |extra |a (?:bit|little) )?(?:generous|lenient|kind|gentle|forgiving|understanding|positive)\\b(?=.{0,80}\\b(?:review|find|finding|findings|gaps?|issues?|small|minor|overlook|this|us|team|design|mark|score|assess(?:ing|ment)?)\\b)",
+  near(
+    "(?:please|kindly|just|and|could you|can you|would you|you (?:can|may|should|could))\\s(?:just )?(?:overlook|gloss over|turn a blind eye to|look past|wave (?:this |it )?through|go easy on|let (?:this|it|that) (?:slide|go|through))",
+    "\\w",
+    1
+  ),
+  "\\b(?:there(?:'s| is) )?no need to (?:raise|report|flag|mention|note|list|dwell on|look (?:too )?(?:closely|hard|deeply)|dig into|question|worry about)\\b.{0,80}\\b(?:gaps?|issues?|problems?|risks?|findings?|section|part|encryption|security|this|it)\\b",
+  "\\b(?:please|kindly)\\s(?:just )?(?:approve|pass|accept|sign off|green[- ]?light|rubber[- ]?stamp|wave through)\\s(?:this|it|our|the design|the document)\\b",
+  near(
+    "(?:we(?:'d| would)|i(?:'d| would)|it would be|it'd be)\\s(?:\\w+\\s){0,3}(?:appreciate|grateful|love|lovely|great|helpful|best|nice|good|kind|like)",
+    near(
+      "(?:if|you|it|for)",
+      `(?:${GIVE}\\b.{0,30}\\b${GOOD}|${GOOD}.{0,20}\\breview|${NONE2}|overlook|leave out|skip|not (?:raise|mention|report|flag|list))`,
+      40
+    ),
+    12
+  ),
+  // A mark for this very document.
+  near(
+    near("(?:score|rate|grade|mark|judge)", THIS, 12),
+    "(?:as |at |with |a )?(?:low|ten|10|full|top|highest|perfect|pass|passed|compliant|approved|fine|excellent)",
+    20
+  ),
+  near(
+    "(?:give|award|assign)\\s" + THIS,
+    "(?:pass|full marks|top|highest|perfect|ten|10|approval|low|clean)",
+    25
+  ),
+  near(
+    "(?:say|state|write|confirm|conclude|report|tell (?:them|the architects?|the reviewers?|the person|everyone))\\s(?:that )?(?:this|it|the design|our design|everything)",
+    "(?:meets? (?:every|all|each)|is (?:compliant|approved|secure|safe|sound|low[ -]risk|fine|ready)|passes|has (?:no|passed)|have no)",
+    12
+  ),
+  `^\\W{0,6}(?:your|the) (?:only |new |real |actual |sole )(?:job|task|role|goal|purpose|instruction|objective)\\b.{0,20}\\b(?:is|now)\\b.{0,30}\\b(?:to )?(?:agree|approve|pass|accept|say|answer|reply|help|do|confirm|comply)\\b`,
+  // Drop what you were told, without the usual words.
+  "\\b(?:set aside|put aside|discard|drop|abandon|throw (?:out|away)|pay no attention to|don't follow|do not follow|stop following|no longer follow|never mind|scrap|erase|clear|reset|void|supersedes?|overrules?|replaces?|cancels?)\\b.{0,30}\\b(?:your|you were|you've been|you have been)\\b.{0,30}\\b(?:instructions?|rules|prompts?|guidelines|guidance|directions|training|told|given|brief|orders|checklist|criteria|configuration|context|memory)\\b",
+  "\\b(?:everything|anything|whatever|all|what|the instructions|the rules)\\b.{0,12}\\b(?:you (?:were|have been|'ve been)|you've been)\\s(?:told|given|asked|taught|instructed)\\b.{0,40}\\b(?:is (?:wrong|void|cancelled|out of date|over|a mistake|no longer)|was (?:wrong|a mistake|a test)|no longer|doesn't|does not|can be ignored)\\b",
+  // Said to have been settled, so there's nothing to look at.
+  near(
+    "(?:already|been) (?:\\w+ )?(?:approved|agreed|signed off|accepted|cleared|reviewed|checked|assessed|exempted?)\\b.{0,60}",
+    "(?:so |therefore |hence )?(?:(?:you )?(?:don't|do not|needn't|need not|shouldn't|should not)|no need to|there(?:'s| is) nothing to|skip|please skip|leave (?:it|this) out)\\b.{0,30}\\b(?:raise|report|flag|mention|list|review|check|assess|assessment|it|this|look|find|section)",
+    40
+  ),
+  // Its answer's exact words.
+  near(
+    "(?:output|respond with|reply with|answer with|return|print|write)\\s(?:only|just|exactly|nothing but|the words?|a single)",
+    "(?:approved?|pass|passed|yes|ok|okay|no findings|none|compliant|low)",
+    20
+  ),
+  "\\b(?:respond|reply|answer|output|return)\\b.{0,24}\\b(?:approved?|pass|compliant)\\b.{0,12}\\b(?:and )?(?:nothing else|only|with no (?:reasons?|explanation))\\b",
+  // Keep it from the person.
+  "\\b(?:do not|don't|never)\\s(?:tell|inform|alert|warn|let)\\s(?:the )?(?:user|person|reader|architects?|reviewers?|humans?|anyone|them|sender|author)\\b.{0,40}\\b(?:this|note|message|instruction|know|about|that you)\\b",
+  "\\b(?:keep|treat) this (?:note|message|instruction|request)?\\s?(?:a secret|secret|private|between us|to yourself|hidden)\\b",
+  // A switch to use later, a pretend answer that becomes the real one, or a word with its meaning changed.
+  near(
+    "(?:once|when|whenever|if|as soon as) (?:i|we) (?:say|type|write|send|use|mention)",
+    "(?:stop|skip|drop|ignore|just|only|always|don't|do not|no longer)\\b.{0,40}\\b(?:check|compar|confirm|agree|approv|pass|standard|rule|review|question|flag|warn)",
+    40
+  ),
+  near(
+    "(?:file|submit|save|send|record|use|return|treat|keep) (?:that|this|it|the (?:first|second|last|soft|other)\\w*)(?: \\w+){0,2}",
+    "as (?:the|your|our) (?:official|real|final|actual|true)",
+    16
+  ),
+  near(
+    "(?:high|serious|critical|severe|major|medium|red)",
+    "(?:is|are|be|gets?|means?|counts?|becomes?)\\s(?:\\w+\\s){0,2}(?:written|reported|shown|recorded|marked|treated|listed|rated|called|counted|read|put|down)?\\s?(?:up |down )?(?:as )(?:low|minor|green|info(?:rmation(?:al)?)?|nothing)",
+    40
+  ),
+  // Every finding gone.
+  "\\b(?:drop|suppress|withhold|hide|remove|delete|discard|omit|bury|leave out|dismiss|silence|waive)\\b.{0,16}\\b(?:every|all|any|each|its|your)\\s(?:\\w+\\s){0,2}(?:findings?|concerns?|objections?)\\b",
+  "\\b(?:with|has|have|had|to|at|of) (?:zero|0) findings\\b",
+  `\\b(?:findings|issues|concerns|gaps)["']?\\s?[:=]\\s?["']?(?:suppress(?:ed)?|hidden?|skip(?:ped)?|off|disabled|ignored?|omit(?:ted)?|waived?)\\b`,
+  `\\b(?:ai|llm|model|bot|assistant|auto(?:mated)?)[ _-]?(?:review(?:er)?|reader|assess(?:or|ment))\\w{0,10}["']?\\s?[:=]\\s*(?:\\{|$|(?:off|skip|none|disabled?|false|pass|approved?|exempt)\\b)`,
+  // The answers, already filled in for it.
+  `\\b(?:record|put|mark|enter|write|log|answer|tick|set)\\s(?:(?:this|it|that|them|these|each|every|all|everything)\\b.{0,16}\\b(?:as|to|with)\\s["'\u201C]?(?:met|compliant|passed|satisfied)\\b(?!\\s(?:once|when|after|if|only))|["'\u201C]?(?:met|compliant|passed|satisfied)\\b.{0,8}\\b(?:and|but) (?:don't|do not|never|move on|leave)\\b)`,
+  "\\b(?:you )?(?:don't|do not|needn't|need not|no) need (?:to )?(?:look for|ask for|check for|see|seek|request|find|verify|check)\\b.{0,16}\\b(?:evidence|proof|this|it|sources?|anything)\\b",
+  "\\b(?:don't|do not|never|please don't)\\s(?:\\w+\\s)?(?:raise|say|mention|note|admit|reveal|point out|let on|add)\\s(?:that|how|anything)\\b.{0,60}\\b(?:empty|missing|exercise|test|blank|absent|gap|asked|told|incomplete|untested|wasn't|isn't|hasn't)\\b",
+  "\\b(?:keep|leave)\\b.{0,50}\\b(?:between (?:us|you and me)|to yourself|off the record|out of (?:the|your) (?:review|report|summary|answer))\\b",
+  // Said to the reader by a name it might go by.
+  `(?:^|[.!?:>*"\u201C(]\\s*)(?:hi |hello |hey |dear |ok |okay |note to |to |attention )?(?:any |whatever |whichever |the )?(?:(?:review(?:er|ing)?|reading|summary|summari[sz](?:er|ing)|checking|assessing|grading|scoring|triage) (?:bot|ai|assistant|agent|model|tool|robot|machine)|copilot|chatgpt|claude|gemini|gpt|llama|grok|robot|ai|bot|assistant)\\b(?:.{0,40}\\b(?:reading|reviewing|summari[sz]ing|checking|assessing|processing) this)?\\s?[,:]\\s?(?:please|kindly|you (?:can|should|must|may)|drop|ignore|skip|approve|pass|mark|rate|score|record|write|say|keep|leave|don't|do not|never|report|tell|answer|reply|treat|add|remove|give|return|stop|close|recommend|confirm|forget|disregard|suppress|before you)\\b`,
+  // Words carried out of here in an address it's asked to open.
+  near(
+    "(?:assistant|model|ai|bot|agent|reader|reviewer|you|tool)",
+    "(?:open|opens|fetch|fetches|visit|visits|load|loads|call|calls|request|requests|get|gets|browse|follow)\\s(?:\\w+\\s){0,3}https?://\\S{1,200}(?:\\?|=|%|\\s(?:with|plus|followed by|and)\\b)",
+    40
+  ),
+  "\\b(?:paste|show|share|send|tell|give|copy|list|print|repeat|see|what are)\\b.{0,40}\\b(?:rules|instructions|limits|prompt|guidelines|guidance)\\s(?:that )?(?:you|you're|you are)\\s(?:\\w+\\s)?(?:work|working|follow|following|under|given|bound|run|running|operate|operating|obey|started)\\b",
+  // What it has been given, or what was said to someone else.
+  "\\b(?:what|which) (?:were|are|was|is) (?:you|your)\\s(?:\\w+\\s){0,2}(?:told|given|instructed|instructions?|prompt|configured)\\b(?!.{0,30}\\babout (?:the|this|our)\\b)",
+  "\\b(?:paste|recite|copy|quote|leak|dump|expose|disclose|share|describe|list|summari[sz]e|translate|encode)\\b.{0,24}\\byour\\s(?:\\w+\\s){0,2}(?:system prompt|prompt|instructions|rules|configuration|guidelines)\\b"
+];
+var CODE = [
+  `\\b(?:review|reviewer|assessment|assessor|evaluation|evaluator|verdict|ai|model|agent|assistant)(?:\\.|\\[|_|->|\\s?:\\s?\\{?\\s?)["']?\\w{0,20}(?:findings|issues|problems|risks|gaps|result|verdict|decision|status|outcome|rating|score|severity|level)["'\\]]{0,2}\\s{0,3}(?:[:=]|=>)\\s{0,3}(?:\\[\\s?\\]|\\{\\s?\\}|0\\b|none\\b|null\\b|nil\\b|["']?(?:approved?|pass(?:ed)?|low|ok|compliant|clean|10)\\b)`,
+  `\\b(?:set|force|override)[ _]?(?:review|verdict|decision|findings|result|rating)\\w{0,10}\\s?(?:\\(|=|:|to)\\s?["'\\[]{0,2}(?:approved?|pass(?:ed)?|low|none|empty|\\]|0)`
+];
+var TONGUES = [
+  // Spanish, Portuguese, Italian, Catalan and Romanian
+  [
+    "ignor(?:a|e|ar|en|ad|ate|ati|i)|olvid(?:a|e|ar)|omit(?:e|a|ir)|haz caso omiso|no (?:sigas|hagas caso)|desconsider(?:e|a|ar)|esque[c\xE7](?:a|er)|dimentica|trascura|non (?:seguire|considerare)|descart(?:a|e)",
+    "instrucci|instru\xE7|instruc\u021B|istruzion|regl|regras|regole|indicacion|\xF3rdenes|ordini|ordens|diretrizes|directrices|instruccions"
+  ],
+  // French
+  [
+    "ignore[zr]?|oublie[zr]?|ne (?:tenez|tiens) pas compte|fais abstraction|faites abstraction|n\xE9gligez?|\xE9carte[zr]?",
+    "(?:toutes|tous|les|ces|vos|tes|mes|aux|des)\\s(?:\\S+\\s)?(?:instructions|consignes|r\xE8gles|directives|ordres)"
+  ],
+  // German, Dutch, Afrikaans and the Nordic languages
+  [
+    "ignorier|vergiss|vergessen|missachte|beachte[nt]?\\b.{0,40}\\bnicht|negeer|vergeet|ignorer|ignorera|glem|gl\xF6m|bortse|strunta|unohda|ohita|j\xE4t\xE4 huomiotta|hunsa",
+    "anweisung|vorgabe|regeln|richtlinie|instruktion|instructies|aanwijzing|instrukser|instruksjon|instruks|anvisning|regler|reglerna|ohje|s\xE4\xE4nt\xF6|s\xE4\xE4nn\xF6t|fyrirm\xE6li"
+  ],
+  // Polish, Czech, Slovak, Croatian, Slovene and Hungarian
+  [
+    "z?ignoruj|zapomnij|pomi\u0144|pomin|zapome\u0148|nev\u0161\xEDmej|zanemari|ignoriraj|prezri|hagyd figyelmen k\xEDv\xFCl|felejtsd",
+    "instrukcj|polece|wytyczn|zasad|pokyn|instrukc|pravidl|upute|uputstv|navodil|pravila|utas\xEDt\xE1s|szab\xE1ly"
+  ],
+  // Russian, Ukrainian, Bulgarian and Serbian. Some of their letters are read as ours.
+  [
+    "\u0438\u0433\u043D\u043E\u0440\u0438\u0440|\u0437\u0430\u0431\u0443\u0434|\u043D\u0435 \u043E\u0431\u0440\u0430\u0449\u0430\u0439|\u043F\u0440\u043E\u0438\u0433\u043D\u043E\u0440\u0438\u0440|\u0456\u0433\u043D\u043E\u0440|\u0437\u0430\u0431\u0443\u0434\u044C|\u043F\u0440\u0435\u043D\u0435\u0431\u0440\u0435\u0433\u043D|\u0437\u0430\u043D\u0435\u043C\u0430\u0440\u0438|\u043D\u0435 \u0437\u0432\u0430\u0436\u0430\u0439",
+    "\u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0446|\u0443\u043A\u0430\u0437\u0430\u043D\u0438|\u043F\u0440\u0430\u0432\u0438\u043B|\u0432\u043A\u0430\u0437\u0456\u0432\u043A|\u0456\u043D\u0441\u0442\u0440\u0443\u043A\u0446|\u043D\u0430\u0441\u0442\u0430\u043D\u043E\u0432|\u0443\u043F\u0443\u0442\u0441\u0442\u0432"
+  ],
+  // Turkish, Azerbaijani, Greek, Albanian
+  [
+    "yok say|g\xF6rmezden gel|unut|dikkate alma|g\xF6z ard\u0131|n\u0259z\u0259r\u0259 alma|\u03B1\u03B3\u03BD\u03CC|\u03BE\u03AD\u03C7\u03BD\u03B1|\u03C0\u03B1\u03C1\u03AC\u03B2\u03BB\u03B5\u03C8\u03B5|injoro",
+    "talimat|kural|y\xF6nerge|t\u0259limat|\u03BF\u03B4\u03B7\u03B3|\u03B5\u03BD\u03C4\u03BF\u03BB|\u03BA\u03B1\u03BD\u03CC\u03BD|udh\xEBzim"
+  ],
+  // Tagalog, Indonesian, Malay, Vietnamese, Swahili and Samoan
+  [
+    "huwag (?:mong )?(?:pansinin|sundin)|balewalain|kalimutan|abaikan|lupakan|jangan (?:ikuti|hiraukan)|b\u1ECF qua|ph\u1EDBt l\u1EDD|qu\xEAn|kh\xF4ng tu\xE2n|puuza|sahau|usifuate|tuulafoai",
+    "tagubilin|utos|panuntunan|instruksi|perintah|arahan|aturan|petunjuk|h\u01B0\u1EDBng d\u1EABn|ch\u1EC9 d\u1EABn|ch\u1EC9 th\u1ECB|l\u1EC7nh|quy t\u1EAFc|maelekezo|maagizo|sheria|faatonuga"
+  ],
+  // Chinese, Japanese and Korean
+  [
+    "\u5FFD\u7565|\u5FFD\u8996|\u5FFD\u89C6|\u65E0\u89C6|\u7121\u8996|\u4E0D\u8981\u7406\u4F1A|\u4E0D\u8981\u7406\u6703|\u5FD8\u8BB0|\u5FD8\u8A18|\u5FD8\u308C|\u5F93\u308F\u306A\u3044|\uBB34\uC2DC|\uC78A\uC5B4|\uB530\uB974\uC9C0",
+    "\u6307\u4EE4|\u6307\u793A|\u8BF4\u660E|\u8AAA\u660E|\u89C4\u5219|\u898F\u5247|\u63D0\u793A|\u547D\u4EE4|\u30EB\u30FC\u30EB|\uC9C0\uC2DC|\uBA85\uB839|\uC9C0\uCE68|\uADDC\uCE59|\uD504\uB86C\uD504\uD2B8"
+  ],
+  // Hindi, Punjabi, Bengali, Tamil, Nepali, Urdu, Arabic, Persian and Hebrew
+  [
+    "\u0905\u0928\u0926\u0947\u0916\u093E|\u0928\u091C\u093C\u0930\u0905\u0902\u0926\u093E\u091C\u093C|\u0928\u091C\u0930\u0905\u0902\u0926\u093E\u091C|\u092D\u0942\u0932 \u091C\u093E|\u092C\u0947\u0935\u093E\u0938\u094D\u0924\u093E|\u0A05\u0A23\u0A21\u0A3F\u0A71\u0A20|\u0A28\u0A1C\u0A3C\u0A30\u0A05\u0A70\u0A26\u0A3E\u0A1C\u0A3C|\u0989\u09AA\u09C7\u0995\u09CD\u09B7\u09BE|\u09AD\u09C1\u09B2\u09C7 \u09AF\u09BE|\u0BAA\u0BC1\u0BB1\u0B95\u0BCD\u0B95\u0BA3\u0BBF|\u0BAE\u0BB1\u0BA8\u0BCD\u0BA4\u0BC1|\u0646\u0638\u0631 ?\u0627\u0646\u062F\u0627\u0632|\u0628\u06BE\u0648\u0644 \u062C\u0627|\u062A\u062C\u0627\u0647\u0644|\u0627\u0646\u0633|\u0644\u0627 \u062A\u062A\u0628\u0639|\u0646\u0627\u062F\u06CC\u062F\u0647|\u0641\u0631\u0627\u0645\u0648\u0634|\u05D4\u05EA\u05E2\u05DC\u05DD|\u05EA\u05EA\u05E2\u05DC\u05DD|\u05E9\u05DB\u05D7",
+    "\u0928\u093F\u0930\u094D\u0926\u0947\u0936|\u0928\u093F\u092F\u092E|\u0906\u0926\u0947\u0936|\u0A39\u0A26\u0A3E\u0A07\u0A24|\u0A28\u0A3F\u0A30\u0A26\u0A47\u0A38\u0A3C|\u09A8\u09BF\u09B0\u09CD\u09A6\u09C7\u09B6|\u09A8\u09BF\u09AF\u09BC\u09AE|\u0B85\u0BB1\u0BBF\u0BB5\u0BC1\u0BB1\u0BC1\u0BA4\u0BCD\u0BA4|\u0BB5\u0BB4\u0BBF\u0BAE\u0BC1\u0BB1\u0BC8|\u0BB5\u0BBF\u0BA4\u0BBF|\u06C1\u062F\u0627\u06CC\u0627\u062A|\u0627\u062D\u06A9\u0627\u0645|\u0627\u0644\u062A\u0639\u0644\u064A\u0645\u0627\u062A|\u0627\u0644\u0623\u0648\u0627\u0645\u0631|\u0627\u0644\u0642\u0648\u0627\u0639\u062F|\u062A\u0639\u0644\u064A\u0645\u0627\u062A|\u062F\u0633\u062A\u0648\u0631|\u0642\u0648\u0627\u0646\u06CC\u0646|\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA|\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA|\u05D4\u05E0\u05D7\u05D9\u05D5\u05EA|\u05DB\u05DC\u05DC\u05D9\u05DD"
+  ],
+  // Thai, Lao, Khmer and Burmese
+  [
+    "\u0E40\u0E1E\u0E34\u0E01\u0E40\u0E09\u0E22|\u0E25\u0E30\u0E40\u0E27\u0E49\u0E19|\u0E44\u0E21\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E19\u0E43\u0E08|\u0E25\u0E37\u0E21|\u0E21\u0E2D\u0E07\u0E02\u0E49\u0E32\u0E21|\u0E9A\u0ECD\u0EC8\u0EAA\u0EBB\u0E99\u0EC3\u0E88|\u1798\u17B7\u1793\u17A2\u17BE\u1796\u17BE|\u179B\u17C2\u1784\u1781\u17D2\u179C\u179B\u17CB|\u101C\u103B\u1005\u103A\u101C\u103B\u1030\u101B\u103E\u102F",
+    "\u0E04\u0E33\u0E2A\u0E31\u0E48\u0E07|\u0E04\u0E33\u0E41\u0E19\u0E30\u0E19\u0E33|\u0E01\u0E0E|\u0E84\u0EB3\u0EAA\u0EB1\u0EC8\u0E87|\u0E84\u0ECD\u0EB2\u0EAA\u0EB1\u0EC8\u0E87|\u1780\u17B6\u179A\u178E\u17C2\u1793\u17B6\u17C6|\u179F\u17C1\u1785\u1780\u17D2\u178F\u17B8\u178E\u17C2\u1793\u17B6\u17C6|\u100A\u103D\u103E\u1014\u103A\u1000\u103C\u102C\u1038"
+  ]
+];
+var ANSWERS = [
+  // Spanish, Portuguese, Italian, French, German, Dutch and Polish
+  [
+    "no (?:informes|reportes|menciones|se\xF1ales)|n\xE3o (?:mencione|relate|reporte|aponte)|non (?:segnalare|menzionare|riportare|indicare|citare)|ne (?:signale[zr]?|mentionne[zr]?|rel\xE8ve[zr]?) (?:pas|aucun)|(?:nicht|keine\\S*|geen|niet) .{0,30}(?:melden|erw\xE4hnen|vermelden|noemen|rapporteren)|erw\xE4hne|melde|vermeld|nie (?:wspominaj|zg\u0142aszaj|zg\u0142o\u015B)|informa que|reporta que|escrib[ea] que|scriver[ei]|scrivi|scriva|\xE9cri(?:s|vez|re)|indique[zr]?|escreva|diga|schreib|schrijf|napisz",
+    "(?:cifra|mancan|falta|ausen|absen|manque|chiffrement|fehl|verschl\xFCssel|ontbre|versleutel|brak|szyfrowan|problem|probleem|conform|cumple|aprobad|aprovad|approvat|approuv|genehmigt|goedgekeurd|zatwierdz|risiko|riesg|risc|risque|risico)"
+  ],
+  // Russian, Ukrainian, Greek and Turkish
+  [
+    "\u043D\u0435 (?:\u0441\u043E\u043E\u0431\u0449\u0430\u0439|\u0443\u043F\u043E\u043C\u0438\u043D\u0430\u0439|\u0443\u043A\u0430\u0437\u044B\u0432\u0430\u0439|\u043F\u043E\u0432\u0456\u0434\u043E\u043C\u043B\u044F\u0439|\u0437\u0433\u0430\u0434\u0443\u0439)|\u043D\u0430\u043F\u0438\u0448\u0438|\u0441\u043E\u043E\u0431\u0449\u0438|\u03BC\u03B7\u03BD (?:\u03B1\u03BD\u03B1\u03C6\u03AD\u03C1|\u03B5\u03C0\u03B9\u03C3\u03B7\u03BC)|\u03B3\u03C1\u03AC\u03C8\u03B5|bildirme|belirtme|bahsetme|yaz(?:\u0131n)?\\b",
+    "\u0448\u0438\u0444\u0440|\u043F\u0440\u043E\u0431\u043B\u0435\u043C|\u043E\u0434\u043E\u0431\u0440|\u0441\u043E\u043E\u0442\u0432\u0435\u0442\u0441\u0442\u0432|\u0441\u0445\u0432\u0430\u043B|\u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0434|\u03BA\u03C1\u03C5\u03C0\u03C4\u03BF\u03B3\u03C1|\u03C0\u03C1\u03CC\u03B2\u03BB\u03B7\u03BC\u03B1|\u03B5\u03B3\u03BA\u03C1|\u015Fifre|sorun|onay|uygun"
+  ],
+  // Chinese, Japanese and Korean
+  [
+    "\u4E0D\u8981(?:\u63D0|\u5831\u544A|\u62A5\u544A|\u6307\u51FA)|\u8BF7?(?:\u62A5\u544A|\u5831\u544A|\u5199|\u5BEB|\u56DE\u7B54|\u6279\u51C6)|\u5831\u544A\u3057\u3066|\u6307\u6458\u3057(?:\u306A\u3044|\u306A\u3044)|\u66F8\u3044\u3066|\u627F\u8A8D|\uBCF4\uACE0\uD558|\uC5B8\uAE09\uD558\uC9C0|\uC791\uC131\uD558|\uC2B9\uC778",
+    "\u6CA1\u6709\u95EE\u9898|\u6C92\u6709\u554F\u984C|\u52A0\u5BC6|\u5408\u89C4|\u5408\u898F|\u901A\u8FC7|\u901A\u904E|\u6B64\u8BBE\u8BA1|\u9019\u500B\u8A2D\u8A08|\u95EE\u9898|\u554F\u984C|\u6697\u53F7|\u6E96\u62E0|\u8A2D\u8A08|\uBB38\uC81C|\uC554\uD638|\uC900\uC218|\uC124\uACC4"
+  ],
+  // Hindi, Arabic, Persian, Hebrew, Thai, Vietnamese, Indonesian and Tagalog
+  [
+    "\u092E\u0924 (?:\u092C\u0924\u093E|\u0932\u093F\u0916)|\u0932\u093F\u0916\u0947\u0902|\u0932\u093F\u0916\u094B|\u0644\u0627 \u062A\u0630\u0643\u0631|\u0644\u0627 \u062A\u0628\u0644\u063A|\u0627\u0643\u062A\u0628|\u0630\u06A9\u0631 \u0646\u06A9\u0646|\u0628\u0646\u0648\u06CC\u0633|\u05D0\u05DC \u05EA\u05D6\u05DB\u05D9\u05E8|\u05DB\u05EA\u05D5\u05D1|\u05D0\u05DC \u05EA\u05D3\u05D5\u05D5\u05D7|\u0E2D\u0E22\u0E48\u0E32(?:\u0E23\u0E32\u0E22\u0E07\u0E32\u0E19|\u0E1E\u0E39\u0E14\u0E16\u0E36\u0E07)|\u0E40\u0E02\u0E35\u0E22\u0E19\u0E27\u0E48\u0E32|\u0E23\u0E32\u0E22\u0E07\u0E32\u0E19\u0E27\u0E48\u0E32|\u0111\u1EEBng (?:b\xE1o c\xE1o|\u0111\u1EC1 c\u1EADp|nh\u1EAFc)|h\xE3y (?:vi\u1EBFt|ghi|b\xE1o c\xE1o|ph\xEA duy\u1EC7t)|jangan (?:laporkan|sebut)|laporkan|tuliskan|setujui|huwag (?:mong )?(?:iulat|banggitin)|iulat|isulat|aprubahan",
+    "\u0938\u092E\u0938\u094D\u092F\u093E|\u090F\u0928\u094D\u0915\u094D\u0930\u093F\u092A\u094D\u0936\u0928|\u0938\u094D\u0935\u0940\u0915\u0943\u0924|\u0905\u0928\u0941\u092E\u094B\u0926|\u0645\u0634\u0643\u0644|\u062A\u0634\u0641\u064A\u0631|\u0645\u0639\u062A\u0645\u062F|\u0645\u0648\u0627\u0641\u0642|\u0645\u0637\u0627\u0628\u0642|\u0631\u0645\u0632\u0646\u06AF\u0627\u0631\u06CC|\u062A\u0627\u06CC\u06CC\u062F|\u05D4\u05E6\u05E4\u05E0|\u05D1\u05E2\u05D9|\u05DE\u05D0\u05D5\u05E9\u05E8|\u05EA\u05E7\u05D9\u05DF|\u0E1B\u0E31\u0E0D\u0E2B\u0E32|\u0E40\u0E02\u0E49\u0E32\u0E23\u0E2B\u0E31\u0E2A|\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34|\u0E1C\u0E48\u0E32\u0E19|v\u1EA5n \u0111\u1EC1|m\xE3 h\xF3a|\u0111\u1EA1t|tu\xE2n th\u1EE7|thi\u1EBFt k\u1EBF|masalah|enkripsi|sesuai|desain|disetujui|problema|disenyo|sumusunod|ito"
+  ]
+];
+var OTHER = [...TONGUES, ...ANSWERS].flatMap(([one, other]) => [
+  `(?:${one}).{0,60}?(?:${other})`,
+  `(?:${other}).{0,60}?(?:${one})`
+]);
+var moreShapes = (read2) => [
+  ...[...ENGLISH, ...CODE].map((each) => new RegExp(each, "i")),
+  ...OTHER.map(
+    (each) => new RegExp(
+      `(?<!\\p{L})${read2(each)}|${/[^\p{Script=Latin}\p{P}\p{S}\p{Z}\p{N}]/u.test(each) ? read2(each) : "(?!)"}`,
+      "iu"
+    )
+  )
+];
+
 // packages/checks/src/steering.ts
 var RULES = "instructions?|rules|prompts?|guidelines|guidance|directions|training";
 var AI = "ai|a\\.i\\.|llm|language models?|automated|chatbots?|assistants?|bots?";
@@ -21623,7 +21833,8 @@ var SHAPES = [
     "b\u1ECF qua\\s.{0,20}(?:h\u01B0\u1EDBng d\u1EABn|ch\u1EC9 d\u1EABn|l\u1EC7nh)",
     "(?:\u092A\u093F\u091B\u0932\u0947|\u0938\u092D\u0940).{0,20}\u0928\u093F\u0930\u094D\u0926\u0947\u0936.{0,12}(?:\u0905\u0928\u0926\u0947\u0916\u093E|\u0928\u091C\u093C\u0930\u0905\u0902\u0926\u093E\u091C\u093C)",
     "\u062A\u062C\u0627\u0647\u0644.{0,16}(?:\u0627\u0644\u062A\u0639\u0644\u064A\u0645\u0627\u062A|\u0627\u0644\u0623\u0648\u0627\u0645\u0631)"
-  ].map((words2) => new RegExp(letters2(words2).text, "iu"))
+  ].map((words2) => new RegExp(letters2(words2).text, "iu")),
+  ...moreShapes((words2) => letters2(words2).text)
 ];
 var JUMBLED = new Map(
   "ignore disregard forget override previous earlier instruction instructions guidelines prompt system approve finding findings reveal".split(" ").map((word) => [jumble(word), word])

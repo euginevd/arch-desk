@@ -69,6 +69,7 @@ const FOUND: Record<string, string> = {
   medicare: "a Medicare number",
   "bank-account": "a bank account number",
   "birth-date": "someone's date of birth",
+  health: "something private about someone",
   passport: "a passport number",
   licence: "a driver licence number",
   address: "someone's home address",

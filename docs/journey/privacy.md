@@ -26,7 +26,7 @@ All of it is about staff, and none of it is sensitive information.
 - **What they wrote:** designs, messages, comments, evidence and questions to the assistant.
 - **Network address:** only a scrambled form, to limit repeated tries.
 
-A design could also name people. Before the AI reads one, code looks for things like tax file numbers, dates of birth and home addresses. It can miss some.
+A design could also name people. Before the AI reads one, code looks for things like tax file numbers, dates of birth, home addresses and a named person's health. It can miss some.
 
 ## How it moves
 

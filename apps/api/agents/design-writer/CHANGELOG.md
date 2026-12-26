@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0 (2026-12-25)
+
+When it redraws a picture, it says so if the file's name, the heading or the picture tells it what to do. It ignored an order in a Word heading, and never told the person it was there.
+
 ## 2.1.0 (2026-12-25)
 
 Takes over four jobs that were agents of their own: sorting a document into the template, rewriting a section of it, answering a finding and redrawing a diagram. Each job gets only its own parts of the work, as before. Its own words are the same. None of it has been scored.
