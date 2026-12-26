@@ -1,6 +1,14 @@
 import type { Db } from "./db.ts";
 import { DesignRefused, sha256 } from "./designs.ts";
-import { type Answers, ASKS, type CheckPage, earlyCheck, type Kind } from "./early-check.ts";
+import {
+  type Answers,
+  ASKS,
+  type CheckPage,
+  earlyCheck,
+  type Kind,
+  type Known,
+  type Size,
+} from "./early-check.ts";
 import { inventory } from "./inventory.ts";
 import { can, CAN, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
@@ -24,6 +32,8 @@ export interface WorkRequestSummary {
   at: string;
   own: boolean;
   sponsor: string | null;
+  /** Null until the questions are answered. */
+  size: Size | null;
   /** It was sent to this person, and they haven't decided. */
   waits: boolean;
 }
@@ -57,6 +67,7 @@ const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
   ...{ id: row.id, kind: row.kind, words: row.words, status: row.status, result: row.result },
   ...{ by: row.asked_by_name, at: iso(row.asked_at), own: row.asked_by === worker.id },
   sponsor: row.sponsor_name,
+  size: row.page.path?.size ?? null,
   waits: row.status === "sent" && row.sponsor_id === worker.id,
 });
 const whole = (row: Row, worker: Worker): WorkRequest => ({
@@ -102,7 +113,24 @@ export function requests(db: Db) {
     return row;
   }
 
-  /** Checks a request against one version of the rules, and the systems that came with it. */
+  /** The latest requests in this organisation that have left their author. */
+  async function pastOf(from: Db, orgId: string): Promise<Known["past"]> {
+    const { rows } = await from.query<Row>(
+      `SELECT r.*, a.name AS asked_by_name FROM requests r JOIN people a ON a.id = r.asked_by
+        WHERE r.org_id = $1 AND r.status <> 'open' ORDER BY r.asked_at DESC, r.id DESC LIMIT 500`,
+      [orgId],
+    );
+    return rows.map((row) => ({
+      ...{ id: row.id, kind: row.kind, words: row.words },
+      ...{ by: row.asked_by_name, at: iso(row.asked_at) },
+      outcome: row.result ?? (row.status === "reused" ? "reused" : "waiting"),
+    }));
+  }
+
+  /**
+   * Checks a request against one version of the rules, the systems that came with it, and what was
+   * asked for before.
+   */
   async function look(
     from: Db,
     orgId: string,
@@ -110,13 +138,15 @@ export function requests(db: Db) {
     asked: { words: string; kind: Kind },
     answers: Answers,
   ) {
-    const [found, list, pages] = await Promise.all([
+    const [found, list, pages, past] = await Promise.all([
       rules(from).version(orgId, version),
       inventory(from).load(orgId, version),
       rules(from).pages(orgId, version),
+      pastOf(from, orgId),
     ]);
     return earlyCheck(asked, answers, {
       ...{ systems: list.systems, pages: pages ?? [], rules: found?.rules ?? [] },
+      past,
     });
   }
 
@@ -179,10 +209,12 @@ export function requests(db: Db) {
       await db.transaction(async (tx) => {
         const row = await takeOwn(tx, worker, id);
         if (!row.page.path) throw new DesignRefused("not-ready", "Answer the questions first.");
-        await tx.query("UPDATE requests SET status = 'sent', sponsor_id = $2 WHERE id = $1", [
-          id,
-          sponsor,
-        ]);
+        // Looked up again, so the sponsor sees how the earlier ones stand now.
+        const page = await look(tx, worker.orgId, row.rules_version, row, row.answers);
+        await tx.query(
+          "UPDATE requests SET status = 'sent', sponsor_id = $2, page = $3 WHERE id = $1",
+          [id, sponsor, secretJson(page)],
+        );
         await audit(tx, worker, "request.send", { request: id, sponsor });
       });
     },

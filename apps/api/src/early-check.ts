@@ -52,20 +52,35 @@ export interface AppliesRule {
   because: string[];
 }
 export type ReviewSize = "light" | "full";
+export type Size = "small" | "medium" | "large";
+/** Someone's earlier request, with who asked and how it went. Never what they wrote. */
+export interface Past {
+  id: string;
+  kind: Kind;
+  by: string;
+  at: string;
+  outcome: "waiting" | "reused" | "go-ahead" | "use-existing" | "not-now";
+  /** The words this request shares with it. */
+  because: string[];
+}
 export interface Path {
+  /** Roughly how big it is, so the sponsor knows what they're backing. */
+  size: Size;
+  sizeWhy: string;
   review: ReviewSize;
   /** Why it needs that much. */
   why: string[];
   steps: { who: string; does: string }[];
 }
 export interface CheckPage {
+  duplicates: Past[];
   reuse: Reuse[];
   rules: AppliesRule[];
   /** Null until the questions are answered. */
   path: Path | null;
 }
 
-const MOST = { reuse: 4, rules: 6 };
+const MOST = { duplicates: 3, reuse: 4, rules: 6 };
 /** Words that say nothing about what a request is for. */
 const COMMON = new Set(
   (
@@ -151,9 +166,41 @@ const brief = (text: string) => {
 const AI = /\b(ai|assistants?|chat ?bots?|agents?|copilot|language models?|machine learning)\b/i;
 
 export interface Known {
+  /** Every request that has left its author, newest first. */
+  past: readonly (Omit<Past, "because"> & { words: string })[];
   systems: readonly System[];
   pages: readonly LibraryPage[];
   rules: readonly Rule[];
+}
+
+/**
+ * Earlier requests for much the same thing. Two shared words can be chance, so they have to be a good
+ * part of the shorter one too.
+ */
+function duplicatesOf(request: Map<string, string>, past: Known["past"]): Past[] {
+  return past
+    .map(({ words, ...each }) => {
+      const theirs = wordsOf(words);
+      const shared = [...request.keys()].filter((word) => theirs.has(word));
+      const part = shared.length / Math.max(1, Math.min(request.size, theirs.size));
+      const because = shared.slice(0, 4).map((word) => request.get(word) ?? word);
+      return { each: { ...each, because }, part: shared.length > 1 ? part : 0 };
+    })
+    .filter(({ part }) => part >= 0.4)
+    .sort((a, b) => b.part - a.part)
+    .slice(0, MOST.duplicates)
+    .map(({ each }) => each);
+}
+
+/** From the cost, and who'd feel it. A cost nobody knows is never small. */
+function sizeFor({ cost, reliedOnBy }: Answers): Pick<Path, "size" | "sizeWhy"> {
+  if (cost === "over-500k") return { size: "large", sizeWhy: "It could cost more than $500,000." };
+  if (reliedOnBy === "customers") return { size: "large", sizeWhy: "Customers would rely on it." };
+  if (cost === "unknown") return { size: "medium", sizeWhy: "Nobody knows the cost yet." };
+  if (cost === "50k-500k") return { size: "medium", sizeWhy: "It could cost up to $500,000." };
+  return reliedOnBy === "organisation"
+    ? { size: "medium", sizeWhy: "Staff in many teams would rely on it." }
+    : { size: "small", sizeWhy: "It would cost less than $50,000." };
 }
 
 export function earlyCheck(
@@ -222,7 +269,12 @@ export function earlyCheck(
     blocks: item.strength === "must" ? plain(item.fails) : null,
     because,
   }));
-  return { reuse, rules, path: pathFor(kind, answers, rules, usesAi) };
+  return {
+    duplicates: duplicatesOf(request, known.past),
+    reuse,
+    rules,
+    path: pathFor(kind, answers, rules, usesAi),
+  };
 }
 
 function pathFor(
@@ -251,6 +303,7 @@ function pathFor(
     if (blocks) owners.set(owner, [...(owners.get(owner) ?? []), id]);
   }
   return {
+    ...sizeFor(answers),
     review,
     why: why.length ? why : ["Nothing in the answers calls for more."],
     steps: [

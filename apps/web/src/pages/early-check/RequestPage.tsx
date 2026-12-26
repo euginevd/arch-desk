@@ -12,14 +12,21 @@ import {
 } from "@arch-desk/ui";
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
-import type { WorkRequest, CheckPath, RequestResult, CheckReuse, CheckRule } from "../../api";
+import type {
+  WorkRequest,
+  CheckPath,
+  RequestResult,
+  CheckReuse,
+  CheckRule,
+  PastRequest,
+} from "../../api";
 import type { PageProps } from "../../menu";
 import { href } from "../../route";
 import { useChange, useLoaded } from "../../use-loaded";
 import { day } from "../../when";
 import "../design/design.css";
 import "../design/sign.css";
-import { answered, KINDS, questionsFor, RESULTS, stateOf } from "./words";
+import { answered, KINDS, OUTCOMES, questionsFor, RESULTS, SIZES, stateOf } from "./words";
 
 /** One request: the questions and what to do next on the left, and its page on the right. */
 export function RequestPage({ api, me, id }: PageProps & { id: string }) {
@@ -65,6 +72,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
           <span className="desk-meta">
             <span>{request.id}</span>
             <span>{KINDS[request.kind].says}</span>
+            {request.size && <span>{SIZES[request.size]}</span>}
             <span>
               {request.own ? "Your request" : `From ${request.by}`}, {day(request.at)}
             </span>
@@ -145,6 +153,14 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
               the rules. It's a draft until the sponsor decides.
             </p>
           )}
+          <Part title="Duplicates" line="Past requests like this one, and how they went.">
+            {request.page.duplicates.map((each) => (
+              <PastRow key={each.id} past={each} />
+            ))}
+            {!request.page.duplicates.length && (
+              <li className="muted">Nobody has asked for anything like this.</li>
+            )}
+          </Part>
           <Part title="Reuse" line="What we already have that might do the job.">
             {request.page.reuse.map((each) => (
               <ReuseRow key={each.id} item={each} reads={me.can.includes("decisions.read")} />
@@ -316,6 +332,25 @@ function Part({ title, line, children }: { title: string; line: string; children
 
 const KIND = { system: "System", design: "Signed design", blueprint: "Blueprint" } as const;
 
+/** Who asked, when and how it went. What they wrote stays theirs. */
+function PastRow({ past }: { past: PastRequest }) {
+  const { says, tone } = OUTCOMES[past.outcome];
+  return (
+    <li>
+      <div>
+        <b>
+          {past.by}, {day(past.at)}
+        </b>{" "}
+        <Badge tone={tone}>{says}</Badge>
+        <small>
+          {past.id} · {KINDS[past.kind].says}
+        </small>
+        <small className="request-source">Matched on: {past.because.join(", ")}.</small>
+      </div>
+    </li>
+  );
+}
+
 function ReuseRow({ item, reads }: { item: CheckReuse; reads: boolean }) {
   const { kind, name, about, owner, lifecycle, source, because } = item;
   return (
@@ -364,6 +399,9 @@ function Path({ path }: { path: CheckPath | null }) {
       <h3>Path</h3>
       {path ? (
         <>
+          <p>
+            <b>{SIZES[path.size]}.</b> {path.sizeWhy}
+          </p>
           <p>
             <b>A {path.review} design review.</b> {path.why.join(" ")}
           </p>

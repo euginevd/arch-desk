@@ -17,6 +17,8 @@ const SummarySchema = z.object({
   at: z.string(),
   own: z.boolean(),
   sponsor: z.string().nullable(),
+  /** Null until the questions are answered. */
+  size: z.enum(["small", "medium", "large"]).nullable(),
   /** It was sent to this person, and they haven't decided. */
   waits: z.boolean(),
 });
@@ -54,7 +56,19 @@ const RuleSchema = z.object({
   because: z.array(z.string()),
 });
 export type CheckRule = z.infer<typeof RuleSchema>;
+const PastSchema = z.object({
+  id: z.string(),
+  kind: KindSchema,
+  by: z.string(),
+  at: z.string(),
+  outcome: z.enum(["waiting", "reused", "go-ahead", "use-existing", "not-now"]),
+  /** The words this request shares with it. */
+  because: z.array(z.string()),
+});
+export type PastRequest = z.infer<typeof PastSchema>;
 const PathSchema = z.object({
+  size: z.enum(["small", "medium", "large"]),
+  sizeWhy: z.string(),
   review: z.enum(["light", "full"]),
   why: z.array(z.string()),
   steps: z.array(z.object({ who: z.string(), does: z.string() })),
@@ -64,6 +78,7 @@ export type CheckPath = z.infer<typeof PathSchema>;
 export const RequestSchema = SummarySchema.extend({
   answers: AnswersSchema,
   page: z.object({
+    duplicates: z.array(PastSchema),
     reuse: z.array(ReuseSchema),
     rules: z.array(RuleSchema),
     /** Null until the questions are answered. */

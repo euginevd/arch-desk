@@ -93,7 +93,7 @@ function requestRow(request: WorkRequestSummary): Work {
     href: href("early-checks", request.id),
     id: request.id,
     title: request.words,
-    sub: `${KINDS[request.kind].says}, from ${request.own ? "you" : request.by}, ${day(request.at)}`,
+    sub: `${KINDS[request.kind].says}${request.size ? `, ${request.size}` : ""}, from ${request.own ? "you" : request.by}, ${day(request.at)}`,
     why: nextOf(request),
     by: ago(request.at),
     badge: { tone, says },

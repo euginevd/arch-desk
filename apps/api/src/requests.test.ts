@@ -1,9 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { ASKS, earlyCheck, KINDS, type Kind } from "./early-check.ts";
 
-const NOTHING = { systems: [], pages: [], rules: [] };
+const NOTHING = { past: [], systems: [], pages: [], rules: [] };
 const pathOf = (kind: Kind, answers: Parameters<typeof earlyCheck>[1], words = "A pipe") =>
   earlyCheck({ words, kind }, answers, NOTHING).path;
+
+describe("what was asked before, and the size", () => {
+  const words = "A tool that finds weak settings across our cloud accounts";
+  const past = (id: string, text: string) => ({
+    ...{ id, kind: "tool" as const, by: "Lee", at: "2027-03-01T00:00:00.000Z" },
+    ...{ outcome: "not-now" as const, words: text },
+  });
+  it("shows an earlier request like it, without what it said", () => {
+    const known = {
+      ...NOTHING,
+      past: [
+        past("R-0001", "Something to check weak settings in cloud accounts"),
+        past("R-0002", "Let customers freeze a lost card, and reopen accounts"),
+      ],
+    };
+    const { duplicates } = earlyCheck({ words, kind: "tool" }, {}, known);
+    expect(duplicates).toEqual([
+      {
+        ...{ id: "R-0001", kind: "tool", by: "Lee", at: "2027-03-01T00:00:00.000Z" },
+        ...{ outcome: "not-now", because: ["weak", "settings", "cloud", "accounts"] },
+      },
+    ]);
+  });
+
+  it("sizes it by the cost and who'd rely on it", () => {
+    const size = (cost: "under-50k" | "over-500k" | "unknown", reliedOnBy: "team" | "customers") =>
+      pathOf("new", { cost, reliedOnBy, data: "none" })?.size;
+    expect(size("under-50k", "team")).toBe("small");
+    expect(size("unknown", "team")).toBe("medium");
+    expect(size("under-50k", "customers")).toBe("large");
+    expect(size("over-500k", "team")).toBe("large");
+  });
+});
 
 describe("the early architecture check, for each kind of request", () => {
   it("asks three questions, and works out the path once they're answered", () => {

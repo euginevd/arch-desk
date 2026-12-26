@@ -2,9 +2,10 @@
 
 Someone in the business needs something, and wants to know early whether it's worth taking further. It could be something new, an upgrade, a tool to buy, a business service or a replacement. They pick which, type it in plain words and get one page back:
 
+- **Duplicates:** past requests like this one, who asked and how they went.
 - **Reuse:** what the organisation already has that might do the job.
 - **Rules:** which standards are likely to apply, and what could block it.
-- **Path:** how much design review it needs, and who approves it.
+- **Path:** how big it is, how much design review it needs, and who approves it.
 
 It carries the Initiate phase of the [journey](journey/README.md#1-initiate). A request goes in, and the gate is the sponsor backing it or not. No architect is involved until Design. On the Features page it's called Requests, and its id is `requests` ([Features](features.md)).
 
@@ -42,6 +43,8 @@ In the demo, Maeve is an AML analyst with a request for AI agents that gather th
 
 There's no AI model in it, so a check costs nothing. Code in `apps/api/src/early-check.ts` compares the request's words with the systems list, the signed designs, the blueprints and the published rules. Each item says where it came from and which words it matched on.
 
+- **Duplicates** shows up to three requests that were sent or closed, if they share at least two words and two in five of the shorter one's. It gives the name, date and outcome, and never what the person wrote, because people see only their own requests. It's looked up again when the request is sent.
+- **Size** is large if it costs more than $500,000 or customers would rely on it. It's small if it costs less than $50,000 and no more than one team would rely on it. Anything else is medium, and so is a cost nobody knows yet.
 - **Reuse and Rules** show the closest matches, four and six at most, each in a sentence or two. A request that says assistant, agent or AI also looks for rules about AI. The answers about people's details and customers bring in rules the same way. The kind of request doesn't change either.
 - **Path** asks for a full review if it uses AI, touches people's information, serves customers, costs more than $500,000, or nobody knows yet what data it touches. So does an upgrade that holds more information, moves somewhere else or isn't clear yet, and a tool from a new vendor or one nobody has picked. Anything else is a light one.
 - **It matches words, not meaning.** A system that does the job but describes it in other words won't show, and something unrelated can.

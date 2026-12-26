@@ -1,5 +1,12 @@
 import type { Tone } from "@arch-desk/ui";
-import type { Me, RequestKind, RequestResult, WorkRequest, WorkRequestSummary } from "../../api";
+import type {
+  Me,
+  PastRequest,
+  RequestKind,
+  RequestResult,
+  WorkRequest,
+  WorkRequestSummary,
+} from "../../api";
 
 /** They can check a request, back one or read them all, while the feature is on. */
 export const seesRequests = (me: Me) =>
@@ -35,6 +42,14 @@ export const stateOf = ({
       return { says: waits ? "Waiting for you" : `With ${sponsor ?? "the sponsor"}`, tone: "warn" };
   }
 };
+
+/** How an earlier request went. */
+export const OUTCOMES: Record<PastRequest["outcome"], { says: string; tone: Tone }> = {
+  ...RESULTS,
+  reused: { says: "Used what we have", tone: "info" },
+  waiting: { says: "With a sponsor", tone: "warn" },
+};
+export const SIZES = { small: "Small", medium: "Medium", large: "Large" } as const;
 
 /** What happens next, in a few words. */
 export const nextOf = ({ status, result, own, sponsor, waits }: WorkRequestSummary): string => {
