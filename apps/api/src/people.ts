@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Db } from "./db.ts";
 import { passkeyData } from "./passkeys.ts";
-import type { Role } from "./roles.ts";
+import { type Role, ROLES } from "./roles.ts";
 
 // Who can use the workspace, their roles and their project teams. Every change is logged in the
 // same transaction that makes it.
@@ -111,8 +111,10 @@ export function people(db: Db) {
          LEFT JOIN LATERAL (SELECT max(l.at) AS at FROM audit_log l
                              WHERE l.actor_id = p.id AND l.org_id = $1) seen ON true
         WHERE $2::text IS NULL OR p.id = $2
-        GROUP BY p.id, w.person_id, seen.at ORDER BY p.name, p.id`,
-      [orgId, id ?? null, AWAY_DAYS],
+        GROUP BY p.id, w.person_id, seen.at 
+        ORDER BY max(array_position($4::text[], r.role)), count(*), p.name, p.id`,
+      // In the order work goes through them, first portal to last. Someone with several goes by their last.
+      [orgId, id ?? null, AWAY_DAYS, ROLES],
     );
     return rows;
   }

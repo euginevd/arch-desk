@@ -20,7 +20,7 @@ If you set `ARCH_DESK_VERSION` in `.env`, change it to the new number, or empty 
 arch-desk used to have five more roles: Reviewing architect, Architect, Operator, Rules owner, and Risk and audit. If anyone still has one, **the upgrade stops, changes nothing and lists them** in the server's log (`docker compose logs app`). Nobody is moved by itself, because each move would let someone do more than they can now.
 
 1. Start the version you had again, as in [Go back](#2-go-back).
-2. In People and roles, take each older role away and pick what they should have:
+2. In Users and roles, take each older role away and pick what they should have:
 
    | They should be | Give them |
    | --- | --- |
@@ -29,7 +29,7 @@ arch-desk used to have five more roles: Reviewing architect, Architect, Operator
    | Admin | Admin |
    | Solution architect | Requester, its name before the upgrade |
 
-3. For someone listed as "from their work login", change their role in Entra. Then they sign in once, or you remove them in People and roles. They're back at their next sign-in.
+3. For someone listed as "from their work login", change their role in Entra. Then they sign in once, or you remove them in Users and roles. They're back at their next sign-in.
 4. Upgrade again.
 
 These happen by themselves, because they change nothing someone can do: Reviewer with Architect becomes Lead reviewer, a lead reviewer loses Risk and audit, a reviewer loses Reviewing architect, and an admin loses Operator. What people did stays under their names. A demo's made-up people all move by themselves.

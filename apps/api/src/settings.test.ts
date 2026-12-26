@@ -165,13 +165,20 @@ describe("the workspace", () => {
   });
 });
 
-describe("people and roles", () => {
+describe("users and roles", () => {
   const LEE = {
     name: "Lee Park",
     email: "Lee@Example.org",
     roles: ["project_team"],
     teams: ["claims"],
   };
+
+  it("lists them in the order work goes through them, first portal to last", async () => {
+    const all = (await everyone()).people.map(({ name }) => name);
+    const order = ["Maeve", "Ruth", "Bridget", "Sam", "Alex", "Grace", "Jordan"];
+    expect(all.filter((name) => order.includes(name))).toEqual(order);
+    expect(all.at(-1)).toBe("Casey");
+  });
 
   it("adds a person with a one-time link, which lets them in once", async () => {
     const added = await call("POST", "/settings/people", LEE);

@@ -57,7 +57,7 @@ docker compose exec web node src/enrol.ts --email you@example.com --name "Your N
 docker compose run --rm setup keys
 ```
 
-5. In the Admin portal, follow the three setup steps. Then add your people in Platform, People and roles. You're only the admin, so give someone the lead reviewer role, to sign designs and publish the rules after that.
+5. In the Admin portal, follow the three setup steps. Then add your people in Platform, Users and roles. You're only the admin, so give someone the lead reviewer role, to sign designs and publish the rules after that.
 
 To run reviews, put `ANTHROPIC_API_KEY` in `.env` and run step 2 again. Reviews cost money. Until there's a key, the app works and says why it can't start one.
 

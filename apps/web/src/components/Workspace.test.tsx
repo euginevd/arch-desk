@@ -120,7 +120,7 @@ describe("who sees what", () => {
       return links.map((link) => link.textContent);
     };
     expect(pages("Platform")).toEqual([
-      ...["Features", "People and roles", "Connections", "Workspace"],
+      ...["Features", "Users and roles", "Connections", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Security", "Cost"],

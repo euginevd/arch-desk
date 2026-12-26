@@ -105,7 +105,7 @@ export function PersonDialog(props: PersonDialogProps) {
 
   return (
     <Dialog
-      title={person ? `Change ${person.name}` : "Add a person"}
+      title={person ? `Change ${person.name}` : "Add a user"}
       onClose={onClose}
       actions={
         <>

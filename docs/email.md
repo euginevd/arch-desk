@@ -23,7 +23,7 @@ arch-desk can email people when a design or a request needs them. It's a feature
 | The money for a request is approved | Every solution architect |
 | A business case is signed | Whoever wrote it, whoever raised the request, and anyone who joined it |
 
-A team's designs go first to the reviewer set for it, under **Platform**, then **People and roles**. If no reviewer has the design, the lead reviewers get it, or every reviewer when there's no lead. If whoever submitted it has left the team, the rest of the team gets it. Nobody is emailed about something they did.
+A team's designs go first to the reviewer set for it, under **Platform**, then **Users and roles**. If no reviewer has the design, the lead reviewers get it, or every reviewer when there's no lead. If whoever submitted it has left the team, the rest of the team gets it. Nobody is emailed about something they did.
 
 Each person can turn theirs off, under their name: **Email me about designs**, or **Email me about requests** for someone who only sees those.
 

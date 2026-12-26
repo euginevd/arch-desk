@@ -89,7 +89,7 @@ describe("Workspace", () => {
   });
 });
 
-describe("People and roles", () => {
+describe("Users and roles", () => {
   const list = () => Promise.resolve(structuredClone(people));
 
   it("lists each person with their roles and teams, and what each role can do", async () => {
@@ -140,8 +140,8 @@ describe("People and roles", () => {
       }),
     );
     const { user } = open("people", { people: list, addPerson, addProjectTeam });
-    await user.click(await screen.findByRole("button", { name: "Add a person" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a person" });
+    await user.click(await screen.findByRole("button", { name: "Add a user" }));
+    const dialog = screen.getByRole("dialog", { name: "Add a user" });
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveFocus();
     await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Noor Haddad");
     await user.type(within(dialog).getByRole("textbox", { name: "Work email" }), "noor@x.example");

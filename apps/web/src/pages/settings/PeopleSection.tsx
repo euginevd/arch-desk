@@ -28,7 +28,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
     <>
       <div className="people-page">
         <Panel
-          title="People"
+          title="Users"
           actions={
             <Button
               variant="secondary"
@@ -37,7 +37,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                 setEditing("new");
               }}
             >
-              Add a person
+              Add a user
             </Button>
           }
         >

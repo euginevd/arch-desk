@@ -144,7 +144,7 @@ describe("signing in again with a work login", () => {
     fresh = false;
     at("settings/people");
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Add a person" }));
+    await user.click(await screen.findByRole("button", { name: "Add a user" }));
     await user.type(screen.getByRole("textbox", { name: "New project team" }), "Cards");
     await user.click(screen.getByRole("button", { name: "Add team" }));
     const dialog = await screen.findByRole("dialog", { name: "Sign in again" });

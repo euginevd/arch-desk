@@ -155,7 +155,7 @@ export function settingsRoutes(on: On, db: Db, ssoOn: boolean) {
     return c.body(new Uint8Array(logo.bytes));
   });
 
-  // ---- People and roles. Each change needs a recent sign-in, because it can hand out any role.
+  // ---- Users and roles. Each change needs a recent sign-in, because it can hand out any role.
   const change = (
     method: "POST" | "PUT" | "DELETE",
     path: string,
