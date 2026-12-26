@@ -313,7 +313,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   gateRoutes(on, deps.db);
   redTeamRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
-  requestRoutes(on, deps.db);
+  requestRoutes(on, deps);
   portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules, sending.startWaiting);
   standardsRoutes(on, deps.db, deps.rules);

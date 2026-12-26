@@ -7,6 +7,7 @@ import { DRAFT_TURN } from "@arch-desk/api/drafts";
 import { DRAFT_HELP, draftHelper } from "@arch-desk/api/draft-help";
 import { DESIGN_WRITER, draftWriter } from "@arch-desk/api/draft-writer";
 import { DRAFT_PICTURE } from "@arch-desk/api/draft-pictures";
+import { REQUEST_HELPER, REQUEST_TURN, requestTalker } from "@arch-desk/api/request-helper";
 import { pictureReader } from "@arch-desk/api/picture-reader";
 import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { folderStore } from "@arch-desk/api/files";
@@ -105,6 +106,7 @@ function modelHandlers(
     [DRAFT_TURN]: draftWriter({ modelFor: modelsFor({}, []) }),
     [DRAFT_HELP]: draftHelper({ modelFor: modelsFor({}, []) }),
     [DRAFT_PICTURE]: pictureReader({ modelFor: modelsFor({}, []) }),
+    [REQUEST_TURN]: requestTalker({ modelFor: modelsFor({}, []) }),
     // The planners stay on the model in their own files too, until there are scores for them.
     [PORTFOLIO_PLAN]: portfolioPlan({
       modelFor: modelsFor({}, []),
@@ -146,14 +148,15 @@ function planOf({ DEMO, CLAUDE_CODE_OAUTH_TOKEN: token }: WorkerConfig) {
 }
 
 /**
- * With WRITING_HELP, the design writer alone gets the real model, and only to write sections. Its other jobs, and
- * everyone else, stay on rules in code.
+ * With WRITING_HELP, two agents get the real model: the design writer, only to write sections, and the
+ * request helper. The writer's other jobs, and everyone else, stay on rules in code.
  * In a demo with the owner's plan connected it's on that, and never falls back to the API key.
  */
 export function writerFor(config: WorkerConfig): (agent: Agent) => LanguageModel {
   const { WRITING_HELP: helps, ANTHROPIC_API_KEY: apiKey, CLAUDE_CODE_OAUTH_TOKEN: token } = config;
   if (!helps) return practiceModel;
-  const writes = ({ name, job }: Agent) => name === DESIGN_WRITER && !job;
+  const writes = ({ name, job }: Agent) =>
+    name === REQUEST_HELPER || (name === DESIGN_WRITER && !job);
   if (config.DEMO && token) {
     return (agent) =>
       writes(agent) ? planModel({ token, model: agent.model }) : practiceModel(agent);
@@ -181,6 +184,7 @@ function practiceHandlers(config: WorkerConfig): JobHandlers {
     [DRAFT_TURN]: draftWriter({ modelFor: writer }),
     [DRAFT_HELP]: draftHelper({ modelFor: writer }),
     [DRAFT_PICTURE]: pictureReader({ modelFor: practiceModel }),
+    [REQUEST_TURN]: requestTalker({ modelFor: writer }),
     [PORTFOLIO_PLAN]: portfolioPlan({ modelFor: practicePlanners() }),
     [MODEL_TEST]: modelTest({
       reach: () => {

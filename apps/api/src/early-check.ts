@@ -1,7 +1,7 @@
 import type { LibraryPage, Rule, System } from "@arch-desk/schemas";
 
 // The early architecture check (docs/requests.md): what a request could reuse, which rules are likely to
-// apply, and who has to approve it. Plain code, with no AI model. It compares the request's words with
+// apply, and who has to approve it. Plain code, with no AI model, whoever fills in the answers. It compares the request's words with
 // the organisation's own systems, blueprints and rules, so everything on the page is something they
 // wrote, and says where it came from. The sponsor reads it, and backs the request or doesn't.
 
@@ -17,6 +17,16 @@ export const ANSWERS = {
   vendor: ["known", "new", "unknown"],
 } as const;
 export type Answers = { [K in keyof typeof ANSWERS]?: (typeof ANSWERS)[K][number] | undefined };
+
+/** The kind, from the words alone. It's a guess, until the desk has read them or nobody else will. */
+export const guessKind = (words: string): Kind =>
+  /\b(replac\w*|retir\w*)\b/i.test(words)
+    ? "replacement"
+    : /\b(upgrad\w*|(newer|newest|latest|next) version)\b/i.test(words)
+      ? "upgrade"
+      : /\b(buy|buying|purchas\w*|licen[cs]\w*|vendor|tool)\b/i.test(words)
+        ? "tool"
+        : "new";
 
 /** The three questions each kind is asked. An upgrade says what's changing, and a tool who sells it. */
 const USUAL = ["cost", "data", "reliedOnBy"] as const;
@@ -89,7 +99,8 @@ const COMMON = new Set(
     "many may more most need needs new no not of on one only or other our out over people so some such than that the " +
     "their them then there these they thing things this those through to too tool up us use used uses using want was " +
     "way we were what when where which while who why will with work would you your request system systems build upgrade " +
-    "replace replacement buy"
+    "replace replacement buy come comes go goes going take takes took day days week month year time times hour minute " +
+    "lot lots most much every each still problem wait"
   ).split(" "),
 );
 const stem = (word: string) =>

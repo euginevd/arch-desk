@@ -16,11 +16,15 @@ CREATE TABLE requests (
   rules_version integer NOT NULL,
   -- The request in their words, and the page. Both sealed.
   words text NOT NULL,
+  -- What it's called, once the desk has read it. Sealed.
+  title text,
   page jsonb NOT NULL,
   -- Picked from short lists, so there's nothing in them to seal.
   answers jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(answers) = 'object'),
   asked_by text NOT NULL REFERENCES people (id),
   asked_at timestamptz NOT NULL DEFAULT now(),
+  -- Who they named while they talked. It isn't sent to anyone yet.
+  named_sponsor text REFERENCES people (id),
   -- Who it was sent to. They back it or don't, and nobody else can.
   sponsor_id text REFERENCES people (id),
   result text CHECK (result IN ('go-ahead', 'use-existing', 'not-now')),
@@ -36,6 +40,25 @@ CREATE TABLE requests (
     AND reasons IS NOT NULL AND decided_at IS NOT NULL))
 );
 CREATE INDEX requests_org ON requests (org_id, asked_at DESC);
+
+-- The talk that filled it in: what they said, and what the desk said back. Both sealed. Only its author sees it.
+CREATE TABLE request_turns (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  request_id text NOT NULL REFERENCES requests (id) ON DELETE CASCADE,
+  org_id text NOT NULL REFERENCES organisations (id) ON DELETE CASCADE,
+  said text NOT NULL,
+  reply text,
+  status text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'done', 'failed')),
+  problem text,
+  answered_by text,
+  model text,
+  tokens integer NOT NULL DEFAULT 0,
+  asked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  ended_at timestamptz
+);
+CREATE INDEX request_turns_request ON request_turns (request_id, asked_at);
+-- One at a time.
+CREATE UNIQUE INDEX request_turns_waiting ON request_turns (request_id) WHERE status = 'waiting';
 
 -- A decided page never changes.
 CREATE FUNCTION request_is_locked() RETURNS trigger LANGUAGE plpgsql AS $$

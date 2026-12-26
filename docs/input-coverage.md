@@ -15,6 +15,7 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | Input | Who | Which AI reads it | First gate | Attacked | Scored |
 | --- | --- | --- | --- | --- | --- |
 | A question in Ask the desk | Everyone | Desk assistant | Yes | Yes | Yes, 27 questions |
+| What you say about a request | Requester | Request helper | Yes | No | **No** |
 | What you say in Draft my design, and answers about a gap | Requester | Design writer | Yes | No | Yes, 9 cases |
 | A section you edit yourself | Requester | Design writer, then the reviewers | Yes, before a model reads it | As a design | As a design |
 | A short note for writing help | Requester | Design writer | Yes | No | The same call as the row above, with no cases of its own |
@@ -62,6 +63,7 @@ The most useful first:
 | | Gap | Why it matters |
 | --- | --- | --- |
 | 1 | Nothing scores what the go-live analysts do with a reviewer's changes | A corrected map or fix is typed by hand, and goes to two of them |
+| 2 | Nothing scores or attacks the request helper | It has no tools, and code checks its answers against the person's words, but nobody has measured how often it gets one wrong |
 
 Two gaps are left open on purpose. Nothing reads the words in a picture before the AI does, so the person is told to look first, and the agent that reads it has no tools. Photos and handwriting haven't been tried.
 

@@ -10,6 +10,8 @@ const SummarySchema = z.object({
   id: z.string(),
   kind: KindSchema,
   words: z.string(),
+  /** What it's called, once the desk has read it. */
+  title: z.string().nullable(),
   /** open: still being written. reused: they'll use what's there. sent: the sponsor has it. */
   status: z.enum(["open", "reused", "sent", "decided"]),
   result: ResultSchema.nullable(),
@@ -75,7 +77,21 @@ const PathSchema = z.object({
 });
 export type CheckPath = z.infer<typeof PathSchema>;
 
+const TurnSchema = z.object({
+  id: z.string(),
+  said: z.string(),
+  reply: z.string().nullable(),
+  status: z.enum(["waiting", "done", "failed"]),
+  problem: z.string().nullable(),
+});
+
 export const RequestSchema = SummarySchema.extend({
+  /** What they and the desk said. Only its author gets it. */
+  talk: z.array(TurnSchema),
+  /** The desk can talk it through now. Without it, they pick their answers. */
+  talks: z.boolean(),
+  /** Who they named to back it, before it's sent. */
+  namedSponsor: z.string().nullable(),
   answers: AnswersSchema,
   page: z.object({
     duplicates: z.array(PastSchema),
@@ -93,8 +109,15 @@ export function createRequests(call: Call) {
     list: async () => z.array(SummarySchema).parse(await call("/requests")),
     open: async (id: string) => RequestSchema.parse(await call(at("/requests", id))),
     /** Answers with its id. */
-    start: async (json: { kind: RequestKind; words: string }) =>
-      z.object({ id: z.string() }).parse(await call("/requests", { method: "POST", json })).id,
+    start: async (words: string) =>
+      z
+        .object({ id: z.string() })
+        .parse(await call("/requests", { method: "POST", json: { words } })).id,
+    /** Something more for the desk. */
+    say: async (id: string, words: string) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "say"), { method: "POST", json: { words } }),
+      ),
     answer: async (id: string, json: RequestAnswers) =>
       RequestSchema.parse(await call(at("/requests", id, "answers"), { method: "PUT", json })),
     /** Who can back it. */

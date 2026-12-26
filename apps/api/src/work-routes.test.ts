@@ -145,6 +145,7 @@ describe("the roles", () => {
     "GET /requests/:id": ["requester", "sponsor", "project_team", "lead_reviewer"],
     "POST /requests": ["requester", "project_team"],
     "PUT /requests/:id/answers": ["requester", "project_team"],
+    "POST /requests/:id/say": ["requester", "project_team"],
     "POST /requests/:id/send": ["requester", "project_team"],
     "POST /requests/:id/reuse": ["requester", "project_team"],
     "POST /requests/:id/decide": ["sponsor"],

@@ -4,6 +4,7 @@ import { checkPicks } from "@arch-desk/engine";
 import { PLANNERS } from "@arch-desk/portfolio";
 import { DESK_ASSISTANT } from "./desk-agent.ts";
 import { DESIGN_CHECKER, DESIGN_WRITER } from "./draft-writer.ts";
+import { REQUEST_HELPER } from "./request-helper.ts";
 
 /**
  * Checks the versions the install picked in AGENT_VERSIONS, as the server and the engine start, and
@@ -17,6 +18,7 @@ export function startAgents(): void {
     DESK_ASSISTANT,
     DESIGN_WRITER,
     DESIGN_CHECKER,
+    REQUEST_HELPER,
   ];
   const picked = checkPicks(known);
   if (picked.length) console.log(`Agents held at a version: ${picked.join(", ")}`);

@@ -14,50 +14,6 @@
   color: var(--ink-2);
 }
 
-.requests-kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 0;
-  border: 0;
-}
-
-.requests-kinds legend {
-  margin-bottom: 8px;
-  padding: 0;
-  font-weight: 600;
-}
-
-.requests-kinds label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--line-3);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.requests-kinds input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.requests-kinds label:has(:checked) {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.requests-kinds label:has(:focus-visible) {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}
-
 .requests-start textarea {
   width: 100%;
   padding: 14px 16px;
@@ -97,6 +53,16 @@
 
 .request small {
   color: var(--ink-2);
+}
+
+/* The talk scrolls in its own space, so the page beside it stays in view. */
+.request-talk .draft-said {
+  max-height: clamp(320px, calc(100svh - 640px), 720px);
+  padding: 6px 2px 14px;
+}
+
+.request-talk + .request-answers:not(:empty) {
+  margin-top: 16px;
 }
 
 .request-answers {
@@ -241,6 +207,11 @@
 }
 
 @media (width <= 900px) {
+  /* One column scrolls as a whole, so the talk doesn't scroll inside it. */
+  .request-talk .draft-said {
+    max-height: none;
+  }
+
   .request-both {
     grid-template-columns: minmax(0, 1fr);
   }

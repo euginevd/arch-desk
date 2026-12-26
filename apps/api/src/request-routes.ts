@@ -1,14 +1,18 @@
 import { z } from "zod";
-import type { Db } from "./db.ts";
-import { ANSWERS, KINDS } from "./early-check.ts";
+import { budgetOf } from "./budget.ts";
+import { DesignRefused } from "./designs.ts";
+import { ANSWERS } from "./early-check.ts";
 import { inputGate } from "./gate.ts";
+import { engineStatus } from "./jobs.ts";
+import { spend } from "./limits.ts";
 import { REQUEST_RESULTS, requests } from "./requests.ts";
 import { check, fresh, json, type On, param, stale, type WorkContext, Words } from "./work.ts";
+import type { WorkDeps } from "./work-routes.ts";
 
 // The early architecture check, from typing a request to its sponsor backing it (docs/requests.md). With the
 // feature off, or its phase, nothing here answers.
 
-const StartSchema = z.strictObject({ kind: z.enum(KINDS), words: Words(2000) });
+const SaySchema = z.strictObject({ words: Words(2000) });
 const AnswerSchema = z.strictObject({
   cost: z.enum(ANSWERS.cost).optional(),
   data: z.enum(ANSWERS.data).optional(),
@@ -19,12 +23,26 @@ const AnswerSchema = z.strictObject({
 const SendSchema = z.strictObject({ sponsor: z.string().min(1).max(200) });
 const DecideSchema = z.strictObject({ result: z.enum(REQUEST_RESULTS), reasons: Words(2000) });
 
-export function requestRoutes(on: On, db: Db): void {
+export function requestRoutes(on: On, deps: WorkDeps): void {
+  const { db } = deps;
   const store = requests(db);
   const gate = inputGate(db);
+  /** Whether the desk can talk it through now. Without it, they pick their answers. */
+  const talks = async (c: WorkContext): Promise<boolean> => {
+    const worker = c.get("worker");
+    if (!deps.writingHelp(worker)) return false;
+    const [{ running, hasModel }, stop, budget] = await Promise.all([
+      engineStatus(db),
+      deps.terms.stop(worker.orgId),
+      budgetOf(db, worker.orgId),
+    ]);
+    return running && hasModel && !stop && budget.state !== "reached";
+  };
   const show = async (c: WorkContext, id: string) => {
     const request = await store.open(c.get("worker"), id);
-    return request ? c.json(request) : c.json({ error: "No such request." }, 404);
+    return request
+      ? c.json({ ...request, talks: request.own && request.status === "open" && (await talks(c)) })
+      : c.json({ error: "No such request." }, 404);
   };
 
   on("GET", "/requests", "requests.read", async (c) => c.json(await store.list(c.get("worker"))));
@@ -34,9 +52,25 @@ export function requestRoutes(on: On, db: Db): void {
   on("GET", "/requests/:id", "requests.read", (c) => show(c, param(c, "id")));
 
   on("POST", "/requests", "requests.check", async (c) => {
-    const asked = check(StartSchema, await json(c));
-    await gate.words(c.get("worker"), "note", asked.words);
-    return c.json({ id: await store.start(c.get("worker"), asked) }, 201);
+    const worker = c.get("worker");
+    const { words } = check(SaySchema, await json(c));
+    await gate.words(worker, "note", words);
+    const talking = await talks(c);
+    if (talking) await spend(db, "drafts", worker.id);
+    return c.json({ id: await store.start(worker, words, talking) }, 201);
+  });
+
+  on("POST", "/requests/:id/say", "requests.check", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    const { words } = check(SaySchema, await json(c));
+    await gate.words(worker, "note", words);
+    if (!(await talks(c))) {
+      throw new DesignRefused("no-engine", "The desk can't answer now, so pick the answers below.");
+    }
+    await spend(db, "drafts", worker.id);
+    await store.say(worker, id, words);
+    return show(c, id);
   });
 
   on("PUT", "/requests/:id/answers", "requests.check", async (c) => {

@@ -16,5 +16,8 @@
   "design-checker": {
     "1.0.0": "51edd3db5d63633d6c05e84f0d6cfcc09cb91fe984abe57eedf2962421bc7b26",
     "2.0.0": "c15f9dcc5024ce048a5635cc4b39ac16548d5c81f2e89c13db1ed31a7cadf3ba"
+  },
+  "request-helper": {
+    "1.0.0": "8d7cf1a738536aa7273fae135c8d3e6dcd1ccdeb5df498a20e3917581205d912"
   }
 }

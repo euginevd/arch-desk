@@ -59,30 +59,13 @@ export const nextOf = ({ status, result, own, sponsor, waits }: WorkRequestSumma
   return waits ? "Back it, or don't" : `Waiting on ${sponsor ?? "the sponsor"}`;
 };
 
-/** What it could be, and an example of each to try. */
-export const KINDS: Record<RequestKind, { says: string; example: string }> = {
-  new: {
-    says: "Something new",
-    example:
-      "AI agents that gather the evidence for each anti-money laundering (AML) alert, so an analyst can decide it faster",
-  },
-  upgrade: {
-    says: "An upgrade",
-    example: "Move the case system to its newest version before support for ours ends",
-  },
-  tool: {
-    says: "A tool to buy",
-    example:
-      "A cloud-native application protection platform (CNAPP) that finds weak settings across our cloud accounts",
-  },
-  service: {
-    says: "A business service",
-    example: "Let customers freeze a lost card themselves, at any hour",
-  },
-  replacement: {
-    says: "A replacement",
-    example: "Replace the reporting warehouse before its support ends",
-  },
+/** What it can be. */
+export const KINDS: Record<RequestKind, { says: string }> = {
+  new: { says: "Something new" },
+  upgrade: { says: "An upgrade" },
+  tool: { says: "A tool to buy" },
+  service: { says: "A business service" },
+  replacement: { says: "A replacement" },
 };
 
 /** Every question. Each answer is a pick, so there's nothing to fill in. */

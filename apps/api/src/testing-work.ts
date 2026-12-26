@@ -1,3 +1,4 @@
+import { REQUEST_TURN, requestTalker } from "./request-helper.ts";
 import { type Answers, type Play, playing, standInTeam } from "@arch-desk/architecture/testing";
 import type { Rule } from "@arch-desk/schemas";
 import { createApp } from "./app.ts";
@@ -118,6 +119,7 @@ export function engine(
       [DRAFT_TURN]: draftWriter({ modelFor: () => playing(desk) }),
       [DRAFT_HELP]: draftHelper({ modelFor: () => playing(desk) }),
       [DRAFT_PICTURE]: pictureReader({ modelFor: () => playing(desk) }),
+      [REQUEST_TURN]: requestTalker({ modelFor: () => playing(desk) }),
     },
     hasModel: true,
     pollMs: 10,

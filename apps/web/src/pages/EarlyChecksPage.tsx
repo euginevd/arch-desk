@@ -8,7 +8,7 @@ import {
   Skeleton,
 } from "@arch-desk/ui";
 import { useCallback, useState } from "react";
-import type { RequestKind, WorkRequestSummary } from "../api";
+import type { WorkRequestSummary } from "../api";
 import { ListHead, type Work, WorkRows } from "../components/WorkRows";
 import type { PageProps } from "../menu";
 import { go, href } from "../route";
@@ -92,7 +92,7 @@ function requestRow(request: WorkRequestSummary): Work {
     key: request.id,
     href: href("early-checks", request.id),
     id: request.id,
-    title: request.words,
+    title: request.title ?? request.words,
     sub: `${KINDS[request.kind].says}${request.size ? `, ${request.size}` : ""}, from ${request.own ? "you" : request.by}, ${day(request.at)}`,
     why: nextOf(request),
     by: ago(request.at),
@@ -100,68 +100,59 @@ function requestRow(request: WorkRequestSummary): Work {
   };
 }
 
+/** One to try, for someone who only wants to see how it goes. */
+const EXAMPLE =
+  "About 500 anti-money laundering (AML) alerts come in a day, and most of our time goes on gathering the evidence for each one";
+
 function Start({ api, name }: { api: PageProps["api"]["requests"]; name: string }) {
-  const [kind, setKind] = useState<RequestKind>("new");
   const [words, setWords] = useState("");
   const { busy, error, run } = useChange();
-  const start = useCallback(
-    () =>
-      void run(async () => {
-        go("early-checks", await api.start({ kind, words: words.trim() }));
-      }),
-    [api, kind, run, words],
-  );
+  const start = useCallback(() => {
+    if (!words.trim() || busy) return;
+    void run(async () => {
+      go("early-checks", await api.start(words.trim()));
+    });
+  }, [api, busy, run, words]);
   return (
     <form
       className="ink-panel requests-start"
       onSubmit={(event) => {
         event.preventDefault();
-        if (words.trim()) start();
+        start();
       }}
     >
       <h1>
-        What do you need, <em>{name.split(" ")[0]}?</em>
+        What&apos;s the problem, <em>{name.split(" ")[0]}?</em>
       </h1>
       <p>
-        Pick what it is, then say it in your own words. You&apos;ll see what we already have, which
-        rules apply and who has to approve it.
+        Say it in your own words. You don&apos;t need an answer in mind, and you&apos;ll be asked
+        for anything missing, one question at a time.
       </p>
-      <fieldset className="requests-kinds">
-        <legend>What kind of request is it?</legend>
-        {(Object.keys(KINDS) as RequestKind[]).map((each) => (
-          <label key={each}>
-            <input
-              type="radio"
-              name="kind"
-              checked={kind === each}
-              onChange={() => {
-                setKind(each);
-              }}
-            />
-            {KINDS[each].says}
-          </label>
-        ))}
-      </fieldset>
       <textarea
-        aria-label="Your request"
+        aria-label="What's the problem?"
         rows={3}
         maxLength={2000}
-        placeholder={`${KINDS[kind].example}…`}
+        placeholder={`${EXAMPLE}…`}
         value={words}
         onChange={(event) => {
           setWords(event.target.value);
         }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          start();
+        }}
       />
       <div>
         <Button type="submit" disabled={busy || !words.trim()}>
-          {busy ? "Checking…" : "Check this request"}
+          {busy ? "Starting…" : "Start"}
         </Button>
         {!words && (
           <button
             type="button"
             className="requests-sample"
             onClick={() => {
-              setWords(KINDS[kind].example);
+              setWords(EXAMPLE);
             }}
           >
             Try an example

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASKS, earlyCheck, KINDS, type Kind } from "./early-check.ts";
+import { talkSchema } from "./request-helper.ts";
 
 const NOTHING = { past: [], systems: [], pages: [], rules: [] };
 const pathOf = (kind: Kind, answers: Parameters<typeof earlyCheck>[1], words = "A pipe") =>
@@ -65,5 +66,37 @@ describe("the early architecture check, for each kind of request", () => {
     expect(who("new")).toContain("Whoever checks new vendors");
     expect(who("known")).not.toContain("Whoever checks new vendors");
     expect(pathOf("tool", { ...tool, vendor: "new" })?.review).toBe("full");
+  });
+});
+
+describe("what the desk can make of a request", () => {
+  const said = ["We gather evidence by hand for 500 alerts a day", "maybe 200k, my team only"];
+  const sponsors = [{ id: "p-ruth" }];
+  const talk = {
+    ...{ kind: "new", title: "Gathering evidence for alerts takes too long", sponsor: null },
+    answers: [{ about: "cost", is: "50k-500k", from: "maybe 200k" }],
+    ...{ asks: "data", say: "Got it. What's in the evidence?" },
+  };
+  const takes = (change: object) =>
+    talkSchema({ said, answers: { reliedOnBy: "team" }, sponsors }).safeParse({
+      ...talk,
+      ...change,
+    }).success;
+
+  it("keeps an answer only when the person said it", () => {
+    expect(takes({})).toBe(true);
+    const cost = { about: "cost", is: "50k-500k" };
+    expect(takes({ answers: [{ ...cost, from: "about 300k" }] })).toBe(false);
+    expect(takes({ answers: [{ ...cost, is: "cheap", from: "maybe 200k" }] })).toBe(false);
+    expect(takes({ title: "Save $900 on alerts" })).toBe(false);
+    expect(takes({ sponsor: "p-someone" })).toBe(false);
+  });
+
+  it("asks for one thing at a time, until nothing is missing", () => {
+    expect(takes({ asks: null })).toBe(false);
+    expect(takes({ asks: "cost" })).toBe(false);
+    expect(takes({ say: "What's in it? Who reads it?" })).toBe(false);
+    const data = { about: "data", is: "unknown", from: "by hand" };
+    expect(takes({ answers: [...talk.answers, data], asks: null, say: "It's ready." })).toBe(true);
   });
 });

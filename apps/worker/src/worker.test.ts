@@ -14,6 +14,7 @@ import {
 import { createLoop, type JobHandler, type Loop, type LoopOptions } from "@arch-desk/api/loop";
 import { DESK_QUESTION } from "@arch-desk/api/desk";
 import { DRAFT_PICTURE } from "@arch-desk/api/draft-pictures";
+import { REQUEST_TURN } from "@arch-desk/api/request-helper";
 import { DRAFT_HELP } from "@arch-desk/api/draft-help";
 import { DRAFT_TURN } from "@arch-desk/api/drafts";
 import { PORTFOLIO_PLAN } from "@arch-desk/api/portfolio";
@@ -455,6 +456,7 @@ describe("the engine's settings", () => {
       DRAFT_TURN,
       DRAFT_HELP,
       DRAFT_PICTURE,
+      REQUEST_TURN,
       PORTFOLIO_PLAN,
       MODEL_TEST,
       GO_LIVE_REVIEW,

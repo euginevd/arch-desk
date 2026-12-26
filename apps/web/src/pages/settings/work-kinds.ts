@@ -9,6 +9,7 @@ export const WORK: Record<string, string> = {
   "desk-question": "Ask the desk",
   "draft-turn": "Drafting solution designs",
   "draft-help": "Writing help on a draft",
+  "request-turn": "Talking through a request",
 };
 /** How a budget's meter looks, from how much of it is gone. */
 export const TONE = { none: "accent", ok: "accent", near: "warn", reached: "bad" } as const;

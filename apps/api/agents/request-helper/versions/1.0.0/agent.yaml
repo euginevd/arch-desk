@@ -1,0 +1,17 @@
+name: request-helper
+version: 1.0.0
+model: claude-sonnet-5-6
+thinking: low
+tools: []
+reads:
+  - said
+  - earlier
+  - known
+  - kinds
+  - questions
+  - sponsors
+limits:
+  steps: 4
+  outputTokens: 4000
+  totalTokens: 100000
+  minutes: 2

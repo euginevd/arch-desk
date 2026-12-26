@@ -5,17 +5,19 @@ import {
   ASKS,
   type CheckPage,
   earlyCheck,
+  guessKind,
   type Kind,
   type Known,
   type Size,
 } from "./early-check.ts";
 import { inventory } from "./inventory.ts";
+import { enqueue } from "./jobs.ts";
 import { can, CAN, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
 
-// Requests (docs/requests.md): someone picks what kind it is, types it, answers three questions and
-// gets a page. They use what's already there, or send it to their sponsor, who backs it or doesn't. That's the gate out of
+// Requests (docs/requests.md): someone says what the problem is, and the desk asks for what's missing
+// (request-helper.ts). With no AI model they pick three answers instead. Either way they get a page. They use what's already there, or send it to their sponsor, who backs it or doesn't. That's the gate out of
 // Initiate, and a decided page never changes.
 
 export const REQUEST_RESULTS = ["go-ahead", "use-existing", "not-now"] as const;
@@ -26,6 +28,8 @@ export interface WorkRequestSummary {
   id: string;
   kind: Kind;
   words: string;
+  /** What it's called, once the desk has read it. */
+  title: string | null;
   status: RequestStatus;
   result: RequestResult | null;
   by: string;
@@ -37,7 +41,18 @@ export interface WorkRequestSummary {
   /** It was sent to this person, and they haven't decided. */
   waits: boolean;
 }
+export interface RequestTurn {
+  id: string;
+  said: string;
+  reply: string | null;
+  status: "waiting" | "done" | "failed";
+  problem: string | null;
+}
 export interface WorkRequest extends WorkRequestSummary {
+  /** What they and the desk said. Only its author gets it. */
+  talk: RequestTurn[];
+  /** Who they named to back it, before it's sent. */
+  namedSponsor: string | null;
   answers: Answers;
   page: CheckPage;
   rulesVersion: number;
@@ -49,6 +64,8 @@ interface Row {
   kind: Kind;
   status: RequestStatus;
   words: string;
+  title: string | null;
+  named_sponsor: string | null;
   answers: Answers;
   page: CheckPage;
   rules_version: number;
@@ -65,16 +82,26 @@ interface Row {
 const iso = (at: Date) => new Date(at).toISOString();
 const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
   ...{ id: row.id, kind: row.kind, words: row.words, status: row.status, result: row.result },
+  title: row.title,
   ...{ by: row.asked_by_name, at: iso(row.asked_at), own: row.asked_by === worker.id },
   sponsor: row.sponsor_name,
   size: row.page.path?.size ?? null,
   waits: row.status === "sent" && row.sponsor_id === worker.id,
 });
-const whole = (row: Row, worker: Worker): WorkRequest => ({
+const whole = (row: Row, worker: Worker, talk: RequestTurn[]): WorkRequest => ({
   ...summary(row, worker),
+  ...{ talk, namedSponsor: row.named_sponsor },
   ...{ answers: row.answers, page: row.page, rulesVersion: row.rules_version },
   decided: row.decided_at ? { at: iso(row.decided_at), reasons: row.reasons ?? "" } : null,
 });
+
+/** The job that answers one thing said (request-helper.ts). */
+export const REQUEST_TURN = "request-turn";
+/** The most one request can go back and forth. */
+const MAX_TURNS = 30;
+/** Everything that says what a request is for. */
+const about = ({ title, words }: Pick<Row, "title" | "words">) =>
+  [title, words].filter(Boolean).join(". ");
 
 export function requests(db: Db) {
   /** The requests this person may see: their own, those sent to them, and every one for a lead reviewer. */
@@ -94,6 +121,36 @@ export function requests(db: Db) {
       "INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES ($1, $2, $3, $4::jsonb)",
       [worker.id, worker.orgId, action, JSON.stringify(detail)],
     );
+  /** Saves something they said, and queues the desk's answer. */
+  async function ask(tx: Db, worker: Worker, id: string, said: string): Promise<void> {
+    const { rows } = await tx.query<{ id: string }>(
+      "INSERT INTO request_turns (request_id, org_id, said) VALUES ($1, $2, $3) RETURNING id",
+      [id, worker.orgId, secret(said)],
+    );
+    await enqueue(tx, { orgId: worker.orgId, kind: REQUEST_TURN, ref: rows[0]?.id ?? "" });
+  }
+  /** Saves what's known now, and works the page out again from it. */
+  async function keep(
+    tx: Db,
+    worker: Worker,
+    row: Row,
+    now: Pick<Row, "kind" | "title" | "named_sponsor" | "answers">,
+  ): Promise<void> {
+    // Another kind can ask for other things, so what it doesn't ask for goes.
+    const answers = Object.fromEntries(
+      Object.entries(now.answers).filter(([key]) => ASKS[now.kind].includes(key as keyof Answers)),
+    );
+    const asked = { words: about({ title: now.title, words: row.words }), kind: now.kind };
+    const page = await look(tx, worker.orgId, row.rules_version, asked, answers);
+    await tx.query(
+      `UPDATE requests SET kind = $2, title = $3, named_sponsor = $4, answers = $5::jsonb, page = $6
+        WHERE id = $1`,
+      [
+        ...[row.id, now.kind, secret(now.title), now.named_sponsor],
+        ...[JSON.stringify(answers), secretJson(page)],
+      ],
+    );
+  }
   /** One request, held until this change is saved. */
   async function take(tx: Db, worker: Worker, id: string, status: RequestStatus): Promise<Row> {
     await tx.query("SELECT 1 FROM requests WHERE id = $1 AND org_id = $2 FOR UPDATE", [
@@ -121,7 +178,7 @@ export function requests(db: Db) {
       [orgId],
     );
     return rows.map((row) => ({
-      ...{ id: row.id, kind: row.kind, words: row.words },
+      ...{ id: row.id, kind: row.kind, words: about(row) },
       ...{ by: row.asked_by_name, at: iso(row.asked_at) },
       outcome: row.result ?? (row.status === "reused" ? "reused" : "waiting"),
     }));
@@ -154,10 +211,19 @@ export function requests(db: Db) {
     list: async (worker: Worker) => (await seen(db, worker)).map((row) => summary(row, worker)),
     async open(worker: Worker, id: string): Promise<WorkRequest | null> {
       const [row] = await seen(db, worker, id);
-      return row ? whole(row, worker) : null;
+      if (!row) return null;
+      if (row.asked_by !== worker.id) return whole(row, worker, []);
+      const { rows } = await db.query<RequestTurn>(
+        `SELECT id, said, reply, status, problem FROM request_turns
+          WHERE request_id = $1 ORDER BY asked_at, id`,
+        [id],
+      );
+      return whole(row, worker, rows);
     },
 
-    async start(worker: Worker, asked: { words: string; kind: Kind }): Promise<string> {
+    /** Starts one from their words. With `talks`, the desk answers them. */
+    async start(worker: Worker, words: string, talks: boolean): Promise<string> {
+      const asked = { words, kind: guessKind(words) };
       const version = (await rules(db).inUse(worker.orgId))?.version.version;
       if (!version) {
         throw new DesignRefused("not-ready", "There are no published rules to check it against.");
@@ -170,7 +236,8 @@ export function requests(db: Db) {
           [worker.orgId, version, asked.kind, secret(asked.words), secretJson(page), worker.id],
         );
         const id = rows[0]?.id ?? "";
-        await audit(tx, worker, "request.check", { request: id, kind: asked.kind });
+        await audit(tx, worker, "request.check", { request: id });
+        if (talks) await ask(tx, worker, id, words);
         return id;
       });
     },
@@ -181,14 +248,48 @@ export function requests(db: Db) {
         if (Object.keys(answers).some((key) => !ASKS[row.kind].includes(key as keyof Answers))) {
           throw new DesignRefused("wrong", "That isn't asked for this kind of request.");
         }
-        const all = { ...row.answers, ...answers };
-        const page = await look(tx, worker.orgId, row.rules_version, row, all);
-        await tx.query("UPDATE requests SET answers = $2::jsonb, page = $3 WHERE id = $1", [
-          id,
-          JSON.stringify(all),
-          secretJson(page),
-        ]);
+        await keep(tx, worker, row, { ...row, answers: { ...row.answers, ...answers } });
       });
+    },
+
+    /** Something more they said to the desk. */
+    async say(worker: Worker, id: string, said: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        await takeOwn(tx, worker, id);
+        const { rows } = await tx.query<{ all: number; waiting: number }>(
+          `SELECT count(*)::int AS all, count(*) FILTER (WHERE status = 'waiting')::int AS waiting
+             FROM request_turns WHERE request_id = $1`,
+          [id],
+        );
+        if (rows[0]?.waiting) throw new DesignRefused("not-ready", "The desk is still answering.");
+        if ((rows[0]?.all ?? 0) >= MAX_TURNS) {
+          throw new DesignRefused("too-many", "That's as long as one request can go on.");
+        }
+        await ask(tx, worker, id, said);
+      });
+    },
+
+    /**
+     * Keeps what the desk made of it, in the engine's own transaction. False when the request has
+     * moved on, and then nothing changes.
+     */
+    async heard(
+      worker: Worker,
+      id: string,
+      got: { kind: Kind; title: string; sponsor: string | null; answers: Answers },
+    ): Promise<boolean> {
+      await db.query("SELECT 1 FROM requests WHERE id = $1 AND org_id = $2 FOR UPDATE", [
+        id,
+        worker.orgId,
+      ]);
+      const [row] = await seen(db, worker, id);
+      if (row?.status !== "open" || row.asked_by !== worker.id) return false;
+      await keep(db, worker, row, {
+        ...{ kind: got.kind, title: got.title },
+        named_sponsor: got.sponsor ?? row.named_sponsor,
+        answers: { ...row.answers, ...got.answers },
+      });
+      return true;
     },
 
     /** Everyone who can back this person's request. */
@@ -210,7 +311,8 @@ export function requests(db: Db) {
         const row = await takeOwn(tx, worker, id);
         if (!row.page.path) throw new DesignRefused("not-ready", "Answer the questions first.");
         // Looked up again, so the sponsor sees how the earlier ones stand now.
-        const page = await look(tx, worker.orgId, row.rules_version, row, row.answers);
+        const asked = { words: about(row), kind: row.kind };
+        const page = await look(tx, worker.orgId, row.rules_version, asked, row.answers);
         await tx.query(
           "UPDATE requests SET status = 'sent', sponsor_id = $2, page = $3 WHERE id = $1",
           [id, sponsor, secretJson(page)],
@@ -244,6 +346,7 @@ export function requests(db: Db) {
           ...{
             id,
             kind: row.kind,
+            title: row.title,
             words: row.words,
             answers: row.answers,
             rulesVersion: row.rules_version,

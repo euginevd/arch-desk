@@ -23,16 +23,23 @@ import type {
 import type { PageProps } from "../../menu";
 import { href } from "../../route";
 import { useChange, useLoaded } from "../../use-loaded";
+import { usePoll } from "../../use-poll";
 import { day } from "../../when";
 import "../design/design.css";
 import "../design/sign.css";
+import { Talk } from "./Talk";
 import { answered, KINDS, OUTCOMES, questionsFor, RESULTS, SIZES, stateOf } from "./words";
 
-/** One request: the questions and what to do next on the left, and its page on the right. */
+/** Between two looks while the desk is answering. */
+const ANSWER_MS = 1000;
+
+/** One request: the talk and what to do next on the left, and its page on the right. */
 export function RequestPage({ api, me, id }: PageProps & { id: string }) {
   const load = useCallback(() => api.requests.open(id), [api, id]);
-  const { data: request, error, set } = useLoaded(load);
+  const { data: request, error, set, reload } = useLoaded(load);
   const change = useChange();
+  const answering = request?.talk.at(-1)?.status === "waiting";
+  usePoll(reload, answering && !change.busy, ANSWER_MS);
   const back = (
     <a className="crumb" href={href("early-checks")}>
       <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -56,22 +63,25 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
     );
   }
   const run = (work: () => Promise<WorkRequest>) =>
-    void change.run(async () => {
+    change.run(async () => {
       set(await work());
     });
   const asking = request.own && request.status === "open";
   const questions = questionsFor(request);
   const next = asking ? questions.find(({ key }) => !request.answers[key]) : undefined;
+  // They pick their answers only when the desk can't talk it through.
+  const picks = !request.talks || request.talk.at(-1)?.status === "failed";
+  const known = !asking || !request.talk.length || request.title !== null;
   const { says, tone } = stateOf(request);
   return (
     <div className="request">
       {back}
       <PageHeader
-        title={request.words}
+        title={request.title ?? request.words}
         line={
           <span className="desk-meta">
             <span>{request.id}</span>
-            <span>{KINDS[request.kind].says}</span>
+            {known && <span>{KINDS[request.kind].says}</span>}
             {request.size && <span>{SIZES[request.size]}</span>}
             <span>
               {request.own ? "Your request" : `From ${request.by}`}, {day(request.at)}
@@ -83,7 +93,21 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
       />
       <div className="request-both">
         <Panel title="The request">
+          {asking && request.talk.length > 0 && (
+            <Talk
+              turns={request.talk}
+              open={request.talks}
+              busy={change.busy}
+              onSay={(words) => run(() => api.requests.say(id, words))}
+            />
+          )}
           <dl className="request-answers">
+            {!asking && request.title && (
+              <div>
+                <dt>{request.own ? "In your words" : "In their words"}</dt>
+                <dd>{request.words}</dd>
+              </div>
+            )}
             {answered(request).map((each) => (
               <div key={each.ask}>
                 <dt>{each.ask}</dt>
@@ -91,7 +115,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
               </div>
             ))}
           </dl>
-          {next && (
+          {next && picks && !answering && (
             <fieldset className="request-ask" disabled={change.busy}>
               <legend>{next.ask}</legend>
               <small>
@@ -102,7 +126,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
                   key={value}
                   type="button"
                   onClick={() => {
-                    run(() => api.requests.answer(id, { [next.key]: value }));
+                    void run(() => api.requests.answer(id, { [next.key]: value }));
                   }}
                 >
                   {label}
@@ -113,13 +137,14 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
           {asking && !next && (
             <Next
               api={api.requests}
-              busy={change.busy}
+              named={request.namedSponsor}
+              busy={change.busy || answering}
               reuse={request.page.reuse.length > 0}
               onSend={(sponsor) => {
-                run(() => api.requests.send(id, sponsor));
+                void run(() => api.requests.send(id, sponsor));
               }}
               onReuse={() => {
-                run(() => api.requests.reuse(id));
+                void run(() => api.requests.reuse(id));
               }}
             />
           )}
@@ -128,7 +153,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
               name={me.name}
               busy={change.busy}
               onDecide={(result, reasons) => {
-                run(() => api.requests.decide(id, { result, reasons }));
+                void run(() => api.requests.decide(id, { result, reasons }));
               }}
             />
           )}
@@ -198,12 +223,15 @@ function After({ request }: { request: WorkRequest }) {
 /** The page is whole, so its author picks where it goes. */
 function Next({
   api,
+  named,
   busy,
   reuse,
   onSend,
   onReuse,
 }: {
   api: PageProps["api"]["requests"];
+  /** Who they told the desk. */
+  named: string | null;
   busy: boolean;
   /** Something on the page might already do the job. */
   reuse: boolean;
@@ -213,7 +241,7 @@ function Next({
   const { data: sponsors, error } = useLoaded(api.sponsors);
   const [picked, setPicked] = useState("");
   const only = sponsors?.length === 1 ? sponsors[0]?.id : undefined;
-  const sponsor = picked || only || "";
+  const sponsor = picked || named || only || "";
   return (
     <div className="request-next">
       <h2>What would you like to do?</h2>
