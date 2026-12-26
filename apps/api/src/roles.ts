@@ -85,6 +85,9 @@ export const CAN = {
   "threat-models.ask": ["named_architect", "lead_reviewer"],
   // The route also asks for the security specialty (threat-model-routes.ts).
   "threat-models.edit": ["named_architect", "lead_reviewer"],
+  "systems.read": ["named_architect", "lead_reviewer"],
+  "checkups.read": ["lead_reviewer"],
+  "checkups.say": ["lead_reviewer"],
   "security-risks.read": ["named_architect", "lead_reviewer"],
   // What changed since the last version, and how the same gap was decided before.
   "briefs.read": ["named_architect", "lead_reviewer"],

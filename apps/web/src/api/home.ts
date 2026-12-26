@@ -1,5 +1,6 @@
 /* Home, for each role the person has. A role they don't have is null. */
 import { z } from "zod";
+import { CheckupSchema } from "./systems";
 import { at, type Call } from "./client";
 import { ConditionSchema, Result } from "./decisions";
 import { DesignSummarySchema } from "./designs";
@@ -126,6 +127,8 @@ export const HomeSchema = z.object({
       exceptions: z.array(EndingExceptionSchema),
       /** The ones that aren't done yet, late first. */
       conditions: z.array(ConditionSchema),
+      /** Decisions to look at again within a month. */
+      checkups: z.array(CheckupSchema).default([]),
       /** The rule the most designs have broken lately. */
       pattern: PatternSchema.nullable(),
       /** Systems on their way to going live that wait for a reviewer. */

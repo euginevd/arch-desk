@@ -22,6 +22,7 @@ import {
 } from "./testing.ts";
 
 const system = (code: string, over: Partial<System> = {}): System => ({
+  ...{ planned: null, live: null, phaseOut: null, plan: null },
   code,
   name: `The ${code} system`,
   company: "Harbour Co",

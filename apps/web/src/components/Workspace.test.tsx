@@ -62,14 +62,14 @@ const SEES: Record<Role, Sees> = {
   },
   named_architect: {
     portal: "Reviewer portal",
-    menu: ["Home", "Requests", "Reviews", "Decisions", "Security risks", "Go-live"],
+    menu: ["Home", "Requests", "Reviews", "Decisions", "Security risks", "Go-live", "Systems"],
     first: "home",
-    opens: ["home", "early-checks", "designs", "go-live", "decisions", "security-risks"],
+    opens: ["home", "early-checks", "designs", "go-live", "decisions", "security-risks", "systems"],
   },
   // All a reviewer has, and Governance.
   lead_reviewer: {
     portal: "Reviewer portal",
-    menu: ["Home", "Requests", "Reviews", "Decisions", "Go-live", "Governance"],
+    menu: ["Home", "Requests", "Reviews", "Decisions", "Go-live", "Systems", "Governance"],
     first: "home",
     opens: [
       "home",
@@ -77,6 +77,7 @@ const SEES: Record<Role, Sees> = {
       "designs",
       "go-live",
       "decisions",
+      "systems",
       "governance",
       "standards",
       "audit",
@@ -166,6 +167,7 @@ describe("who sees what", () => {
     expect(sectionsFor(casey())).toHaveLength(4);
     const features = [
       "threat-models",
+      "systems",
       "requests",
       "architecture-team",
       "assurance-team",
@@ -299,6 +301,7 @@ describe("each page", () => {
       decisions: fakeDecisions(),
       templates: { list: loading },
       review: { securityRisks: loading },
+      systems: { list: loading, checkups: loading },
     });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(document.title).toBe(`${label} · ${SEES[role].portal}`);

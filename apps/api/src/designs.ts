@@ -56,6 +56,8 @@ export interface Submission {
   byId: string;
   /** Words in it that seem meant for the AI reading it. */
   steering?: Steering[];
+  /** The approved pattern it follows, for one that's low risk. One AI reviewer then checks it. */
+  follows?: string | null;
   /** The draft it came from, which goes as this is saved. */
   draftId?: string;
 }
@@ -122,6 +124,8 @@ export interface DesignVersion {
   sha256: string;
   submittedBy: { id: string; name: string };
   submittedAt: string;
+  /** The approved pattern it says it follows. */
+  follows: string | null;
 }
 
 export interface DesignReview {
@@ -278,6 +282,7 @@ interface VersionRow {
   submitted_by: string;
   by_name: string;
   submitted_at: Date;
+  follows: string | null;
 }
 
 const toVersion = (row: VersionRow): DesignVersion => ({
@@ -298,6 +303,7 @@ const toVersion = (row: VersionRow): DesignVersion => ({
   sha256: row.sha256,
   submittedBy: { id: row.submitted_by, name: row.by_name },
   submittedAt: iso(row.submitted_at),
+  follows: row.follows,
 });
 
 interface ReviewRow {
@@ -408,8 +414,8 @@ export function designs(db: Db) {
   ) {
     await tx.query(
       `INSERT INTO design_versions
-         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by, steering)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb)`,
+         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by, steering, follows)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb, $12)`,
       [
         designId,
         version,
@@ -422,6 +428,7 @@ export function designs(db: Db) {
         sha256(s.text),
         s.byId,
         secretJson(s.steering ?? []),
+        s.follows ?? null,
       ],
     );
     if (s.draftId) {

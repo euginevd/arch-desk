@@ -45,6 +45,7 @@ const system = (over: Partial<System>): System => ({
   recoveryTier: null,
   yearlyCost: 98_765,
   endOfLife: null,
+  ...{ planned: null, live: null, phaseOut: null, plan: null },
   about: "Keeps every document,\nfor every team.",
   design: null,
   path: "systems/documents.md",

@@ -30,13 +30,22 @@ const LINES = {
   "recovery-tier": "recoveryTier",
   "yearly-cost": "yearlyCost",
   "end-of-life": "endOfLife",
+  planned: "planned",
+  live: "live",
+  "phase-out": "phaseOut",
+  plan: "plan",
   design: "design",
 } as const satisfies Record<string, keyof System>;
 
+const DAY = "Give a day, like 2027-06-30. Leave it blank if nobody knows.";
 const HINT: Partial<Record<string, string>> = {
   lifecycle: `Give one of: ${LIFECYCLES.join(", ")}.`,
   "yearly-cost": "Give dollars a year, like 120000. Leave it blank if nobody knows.",
-  "end-of-life": "Give a day, like 2027-06-30. Leave it blank if nobody knows.",
+  "end-of-life": DAY,
+  planned: DAY,
+  live: DAY,
+  "phase-out": DAY,
+  plan: "Give one of: keep, improve, replace, retire.",
   code: "Use up to 60 letters, numbers and dashes, starting with a letter.",
   design: "Name the design by its id, like D-0004.",
 };
@@ -62,6 +71,7 @@ export function parseSystem(path: string, source: string): ParsedSystem {
     // With no code yet, the file's own name tells it apart.
     code: value("code") ?? path.replace(/^.*\//, "").replace(/\.md$/, ""),
     lifecycle: value("lifecycle")?.toLowerCase() ?? null,
+    plan: value("plan")?.toLowerCase() ?? null,
     yearlyCost: cost === null ? null : dollars(cost),
     about: read.rest.join("\n").trim() || null,
     path,

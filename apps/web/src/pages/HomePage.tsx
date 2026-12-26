@@ -549,7 +549,7 @@ const start = (words: string, most = 90) =>
   words.length <= most ? words : `${words.slice(0, most).replace(/\s+\S*$/, "")}…`;
 
 /** What still has to happen after a signature: approval conditions, and exceptions that end. */
-const datesOf = ({ conditions, exceptions }: Work) =>
+const datesOf = ({ conditions, exceptions, checkups }: Work) =>
   [
     ...conditions.map((each) => ({
       key: `${each.decisionId} ${String(each.n)}`,
@@ -568,6 +568,15 @@ const datesOf = ({ conditions, exceptions }: Work) =>
       kind: `Exception ${each.id} ${each.state === "ended" ? "has expired" : "expires"}`,
       title: each.title,
       design: each.designName,
+    })),
+    ...checkups.map((each) => ({
+      key: `checkup ${each.decisionId}`,
+      to: href("decisions"),
+      on: each.dueOn,
+      late: each.state === "due",
+      kind: "Decision to check again",
+      title: each.design.name,
+      design: each.decisionId,
     })),
   ].sort((a, b) => a.on.localeCompare(b.on));
 

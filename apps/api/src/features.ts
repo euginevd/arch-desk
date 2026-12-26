@@ -145,6 +145,14 @@ const LIST = [
     routes: ["GET /testing/*", "POST /testing/*", "PUT /testing/*", "DELETE /testing/*"],
   },
   {
+    id: "systems",
+    name: "Systems",
+    does: "Lists what's live, when each system ends, what it's for and what's coming.",
+    group: "operate",
+    starts: true,
+    routes: ["GET /systems", "GET /systems/ai-inventory"],
+  },
+  {
     id: "portfolio-team",
     name: "Portfolio",
     does: "Plans the enterprise and its future state.",

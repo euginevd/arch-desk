@@ -690,6 +690,12 @@ function OneVersion(props: OneVersionProps) {
                 </dd>
               </div>
             )}
+            {page.follows && (
+              <div>
+                <dt>Follows</dt>
+                <dd>{page.follows.name}, an approved pattern</dd>
+              </div>
+            )}
             {may.latest && !["signed", "rejected"].includes(review?.status ?? "") && (
               <div>
                 <dt>Who&apos;s next</dt>

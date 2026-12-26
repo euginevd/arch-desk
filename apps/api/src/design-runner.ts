@@ -144,7 +144,7 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
       }, limits.minutes * 60_000);
       let tasksNow: Task[] = review.tasks;
       const outcome = await reviewDesign(
-        { design, rules: ruleSet.rules, earlier, systems: known },
+        { design, rules: ruleSet.rules, earlier, systems: known, follows: at.follows },
         {
           modelFor: (agent) => metered(context.meter(modelFor(agent), agent.name), count),
           store: context.store,

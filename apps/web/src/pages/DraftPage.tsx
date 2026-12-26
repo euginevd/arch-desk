@@ -1,7 +1,7 @@
-import { Button, Dialog, ErrorNotice, Loading, Notice, Select } from "@arch-desk/ui";
+import { Button, Dialog, ErrorNotice, Field, Loading, Notice, Select } from "@arch-desk/ui";
 import { CopyCheck, Download, Eye, Trash2, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
-import { type Draft, draftUrl, problem, type Received } from "../api";
+import { type Draft, draftUrl, problem, type Received, type Standards } from "../api";
 import { nameFrom } from "../components/UploadDesign";
 import { Sent } from "../components/Sent";
 import type { PageProps } from "../menu";
@@ -499,6 +499,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             setSending(null);
             change.setError(null);
           }}
+          patterns={api.rules.standards}
           onAi={(aiSystem) =>
             void run(async () => {
               const now = await save({ aiSystem });
@@ -508,9 +509,9 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
               return now;
             })
           }
-          onSend={() => {
+          onSend={(follows) => {
             void change.run(async () => {
-              setSent(await drafts.send(id, sending));
+              setSent(await drafts.send(id, sending, follows));
             });
           }}
         />
@@ -546,6 +547,7 @@ function Confirm({
   draft: { name, rewrite, sections, aiSystem, design },
   busy,
   error,
+  patterns: load,
   onClose,
   onAi,
   onSend,
@@ -555,10 +557,17 @@ function Confirm({
   error: string | null;
   onClose: () => void;
   onAi: (aiSystem: boolean) => void;
-  onSend: () => void;
+  /** The standards in use, for the patterns among them. */
+  patterns: () => Promise<Pick<Standards, "rules">>;
+  onSend: (follows: string | null) => void;
 }) {
   const id = useId();
   const [correct, setCorrect] = useState(false);
+  const [follows, setFollows] = useState("");
+  const standards = useLoaded(load);
+  const patterns = standards.data?.rules.filter((each) => each.type === "pattern") ?? [];
+  // One with AI in it, or one that came back, always gets the full review.
+  const fast = !aiSystem && !design && patterns.length > 0;
   const look = rewrite?.left.filter((each) => each.look).length ?? 0;
   const unknown = sections.filter(isUnknown).length;
   return (
@@ -567,7 +576,12 @@ function Confirm({
       onClose={onClose}
       actions={
         <>
-          <Button disabled={busy || !correct} onClick={onSend}>
+          <Button
+            disabled={busy || !correct}
+            onClick={() => {
+              onSend((fast && follows) || null);
+            }}
+          >
             {busy ? "Submitting…" : "Submit for review"}
           </Button>
           <Button variant="secondary" onClick={onClose}>
@@ -610,6 +624,26 @@ function Confirm({
             </small>
           </span>
         </label>
+      )}
+      {fast && (
+        <Field
+          label="Low risk, and follows an approved pattern?"
+          hint="One AI reviewer then checks it instead of four. If it finds a problem, it gets the full review. A person still signs."
+        >
+          <Select
+            value={follows}
+            onChange={(event) => {
+              setFollows(event.target.value);
+            }}
+          >
+            <option value="">No, give it the full review</option>
+            {patterns.map((each) => (
+              <option key={each.id} value={each.id}>
+                {each.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
       )}
       <label className="draft-correct" htmlFor={id}>
         <input

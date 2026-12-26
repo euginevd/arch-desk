@@ -233,6 +233,13 @@ export function createSettings(call: Call) {
       await call("/settings/workspace/logo", { method: "DELETE" });
     },
 
+    /** Where the organisation keeps its own list of AI systems, or null. */
+    aiInventory: async () =>
+      z.object({ url: z.string().nullable() }).parse(await call("/settings/ai-inventory")).url,
+    linkAiInventory: async (url: string | null) => {
+      await call("/settings/ai-inventory", { method: "PUT", json: { url } });
+    },
+
     /** With days, `due` is how many would go if that were the limit. */
     retention: async (days?: number) =>
       RetentionSchema.parse(

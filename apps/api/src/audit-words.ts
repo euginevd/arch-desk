@@ -344,6 +344,10 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,
 
   // Ask the desk. The question itself is only the person's to read.
+  "decision.checkup": (d) =>
+    `Checked ${text(d.decision)} again: it ${d.holds ? "still holds" : "needs changing"}. Next on ${text(d.nextOn)}`,
+  "workspace.ai-inventory": (d) =>
+    d.url ? `Linked the AI inventory at ${text(d.url)}` : "Took away the link to the AI inventory",
   "threat-model.edit": (d) =>
     `Changed threat model ${text(d.before)} of ${text(d.design)}, which made ${text(d.threatModel)}`,
   "threat-model.sign": (d) => `Signed threat model ${text(d.threatModel)} of ${text(d.design)}`,

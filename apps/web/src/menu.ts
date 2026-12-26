@@ -11,6 +11,7 @@ import {
   Plug,
   Scale,
   ScrollText,
+  Server,
   ShieldCheck,
   ShieldAlert,
   UsersRound,
@@ -37,6 +38,7 @@ import { SecurityPage } from "./pages/SecurityPage";
 import { SecurityRisksPage } from "./pages/SecurityRisksPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
+import { SystemsPage } from "./pages/SystemsPage";
 import { onlyRequests, seesRequests } from "./pages/early-check/words";
 import { sectionsFor } from "./pages/settings/sections";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
@@ -158,6 +160,15 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: FlaskConical,
     shows: (me) => opens("architect", "testing.read")(me) && me.features.includes("assurance-team"),
     Page: GoLivePage,
+  },
+  {
+    id: "systems",
+    label: "Systems",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: Server,
+    shows: (me) => opens("architect", "systems.read")(me) && me.features.includes("systems"),
+    Page: SystemsPage,
   },
   {
     id: "portfolio",

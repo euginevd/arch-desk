@@ -60,6 +60,8 @@ export interface ReviewInput {
   rules: readonly Rule[];
   /** Every system the organisation runs. Left out when Portfolio Team is off. */
   systems?: readonly System[];
+  /** The approved pattern a low-risk design says it follows. One agent then checks it first. */
+  follows?: string | null;
   /** The version before's findings that were open or accepted, and what was decided. */
   earlier?: {
     findings: readonly Finding[];
@@ -125,8 +127,13 @@ interface Saved<T> {
 const LIMITS: readonly Refusal[] = ["step-limit", "output-limit", "token-limit", "time-limit"];
 const PLAN = "plan";
 const JOIN = "join";
+/** The one check a low-risk design gets when it follows an approved pattern. */
+export const FAST = "fast";
+const FAST_AGENT: Architect = "solution-architect";
 const agentOf = (step: string) =>
-  architect(step === PLAN || step === JOIN ? CHIEF : (step as Architect));
+  architect(
+    step === PLAN || step === JOIN ? CHIEF : step === FAST ? FAST_AGENT : (step as Architect),
+  );
 const WHAT: Record<string, string> = { [PLAN]: "planning the review", [JOIN]: "writing the draft" };
 
 /** One reviewer's review of its part. The scoring uses it too, so both run the same thing. */
@@ -193,13 +200,21 @@ export async function reviewDesign(
     };
     tasks.set(step, { ...was, ...to });
   };
-  for (const step of [PLAN, ...ARCHITECTS, JOIN]) change(step, {});
+  // A second look at a design that came back is always a full one.
+  const pattern = earlier.length ? undefined : rules.find((each) => each.id === input.follows);
+  const full = () => {
+    tasks.delete(FAST);
+    handed.clear();
+    for (const step of [PLAN, ...ARCHITECTS, JOIN]) change(step, {});
+  };
+  if (pattern) change(FAST, {});
+  else full();
 
   /** Notes what a saved step says about how far the review is. */
   const landed = (name: string, result: Json) => {
     const { answer, agent, at } = result as unknown as Saved<unknown>;
     change(name, { status: "done", finishedAt: at, problem: null });
-    const own = ARCHITECTS.find((each) => each === name);
+    const own = name === FAST ? FAST_AGENT : ARCHITECTS.find((each) => each === name);
     if (!own) return;
     const { checked, findings } = answer as Answer;
     handed.set(own, { architect: own, agent, at, checked, findings });
@@ -245,30 +260,67 @@ export async function reviewDesign(
   const planOf = (results: StepContext["results"]) =>
     (results[PLAN] as unknown as Saved<Plan>).answer;
 
+  const onEvent: Parameters<typeof runWorkflow>[0]["onEvent"] = async (event) => {
+    const at = new Date().toISOString();
+    if (event.kind === "started") {
+      change(event.step, {
+        status: "running",
+        attempts: event.attempt,
+        startedAt: at,
+        finishedAt: null,
+      });
+    } else if (event.kind === "saved") {
+      const result = fresh.get(event.step);
+      if (result !== undefined) landed(event.step, result);
+    } else {
+      const problem = event.reason.slice(0, 4000) || "No reason given.";
+      change(event.step, {
+        problem,
+        ...(event.kind === "failed" ? { status: "failed" as const, finishedAt: at } : {}),
+      });
+    }
+    await tell();
+  };
+
+  if (pattern) {
+    const fast = await runWorkflow({
+      ...{ store: opts.store, signal: opts.signal, onEvent },
+      steps: [
+        step(FAST, ({ signal }) => {
+          const agent = architect(FAST_AGENT);
+          return reviewPart({
+            ...{ agent, name: FAST_AGENT, design, rules, signal },
+            focus: `This design says it follows the approved pattern "${pattern.name}" (${pattern.id}). Check that it really does, then every other rule. No other reviewer looks at it.`,
+            model: opts.modelFor(agent),
+          });
+        }),
+      ],
+    });
+    if (fast.status === "stopped") {
+      await telling;
+      return { status: "interrupted" };
+    }
+    const saved = fast.results[FAST] as unknown as Saved<Answer> | undefined;
+    // Anything worse than advice, or no answer at all, and it gets the full review.
+    if (saved && saved.answer.findings.every((each) => each.level === "low")) {
+      await telling;
+      const answers = [{ name: FAST_AGENT, agent: saved.agent, answer: saved.answer }];
+      return {
+        status: "drafted",
+        briefs: [],
+        tasks: [...tasks.values()],
+        ...draftedFrom({
+          ...{ answers, earlier, draftedBy: saved.agent, at: saved.at },
+          join: joinOfOne(pattern, answers),
+        }),
+      };
+    }
+    full();
+    await tell();
+  }
+
   const outcome = await runWorkflow({
-    store: opts.store,
-    signal: opts.signal,
-    async onEvent(event) {
-      const at = new Date().toISOString();
-      if (event.kind === "started") {
-        change(event.step, {
-          status: "running",
-          attempts: event.attempt,
-          startedAt: at,
-          finishedAt: null,
-        });
-      } else if (event.kind === "saved") {
-        const result = fresh.get(event.step);
-        if (result !== undefined) landed(event.step, result);
-      } else {
-        const problem = event.reason.slice(0, 4000) || "No reason given.";
-        change(event.step, {
-          problem,
-          ...(event.kind === "failed" ? { status: "failed" as const, finishedAt: at } : {}),
-        });
-      }
-      await tell();
-    },
+    ...{ store: opts.store, signal: opts.signal, onEvent },
     steps: [
       step(PLAN, async ({ signal }): Promise<AgentRun<Plan>> => {
         const run = await chief(planInput(design, rules), planSchema(rules), signal);
@@ -341,6 +393,17 @@ export async function reviewDesign(
     }),
   };
 }
+
+/** One agent's answer needs no joining, so code writes what the lead would have. */
+const joinOfOne = (pattern: Rule, answers: readonly PartAnswer[]): Join => ({
+  summary: `This low-risk design says it follows the approved pattern "${pattern.name}" (${pattern.id}), so one AI reviewer checked it instead of four. It found nothing above advice.`,
+  groups: raisedIn(answers).map(({ ref, title, where, why, fix }) => ({
+    ...{ findings: [ref], title, where, why, fix },
+    condition: null,
+  })),
+  disagreements: [],
+  earlier: [],
+});
 
 /** The four answers as the steps saved them. */
 const answersIn = (results: StepContext["results"]): PartAnswer[] =>

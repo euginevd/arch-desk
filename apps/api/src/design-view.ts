@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ARCHITECTS, CHIEF, verdictsIn } from "@arch-desk/architecture";
+import { ARCHITECTS, CHIEF, FAST, verdictsIn } from "@arch-desk/architecture";
 import {
   designSections,
   keyFacts,
@@ -124,6 +124,19 @@ function agentViews(
     };
   };
   const failed = (each: Task | undefined) => each?.problem ?? "It couldn't finish.";
+
+  // A low-risk design that follows an approved pattern had one reviewer, and nothing to join.
+  const fast = task(FAST);
+  if (fast) {
+    const now = statusOf(fast);
+    const says = {
+      waiting: "Waiting to start",
+      running: "Checking it against the pattern",
+      done: count(answers.find((each) => each.architect === "solution-architect")?.found ?? 0),
+      failed: failed(fast),
+    }[now];
+    return [view("solution-architect", [fast], says, now)];
+  }
 
   const [plan, join] = [task("plan"), task("join")];
   const [planning, joining] = [statusOf(plan), statusOf(join)];
@@ -462,6 +475,11 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         missing: at.missing,
         add: at.missing.map((part) => WHAT_TO_ADD[part]),
         stage: at.stage,
+        /** The approved pattern it follows. */
+        follows: at.follows && {
+          id: at.follows,
+          name: used?.rules.find((each) => each.id === at.follows)?.name ?? at.follows,
+        },
         source: at.source,
         files,
         sections,

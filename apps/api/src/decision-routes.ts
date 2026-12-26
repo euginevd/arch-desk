@@ -13,6 +13,8 @@ import { type DecisionFilter, designs } from "./designs.ts";
 import { auditorPack, MOST_DECISIONS } from "./auditor-pack.ts";
 import { accountable } from "./accountable.ts";
 import { buildFrom, conditionMet, designSigned } from "./delivery.ts";
+import { checkups, CheckupSchema } from "./checkups.ts";
+import { aiSystemsCsv, liveSystems } from "./live-systems.ts";
 import { followUp } from "./follow-up.ts";
 import { inputGate } from "./gate.ts";
 import { decisionsCsv, register } from "./register.ts";
@@ -106,6 +108,27 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const found = await store.decision(worker.orgId, decision);
     if (found) await conditionMet(deps.db, worker, found.record.designId);
   };
+  const again = checkups(deps.db);
+  on("GET", "/checkups", "checkups.read", async (c) =>
+    c.json(await again.list(c.get("worker").orgId)),
+  );
+  on("POST", "/decisions/:id/checkup", "checkups.say", async (c) => {
+    const worker = c.get("worker");
+    const said = check(CheckupSchema, await json(c));
+    await gate.words(worker, "note", said.note);
+    await again.say(worker, param(c, "id"), said);
+    return c.body(null, 204);
+  });
+
+  // Every system, for a reviewer (live-systems.ts).
+  on("GET", "/systems", "systems.read", async (c) =>
+    c.json(await liveSystems(deps.db, c.get("worker").orgId)),
+  );
+  on("GET", "/systems/ai-inventory", "systems.read", async (c) => {
+    c.header("Content-Type", "text/csv; charset=utf-8");
+    c.header("Content-Disposition", 'attachment; filename="ai-systems.csv"');
+    return c.body(await aiSystemsCsv(deps.db, c.get("worker").orgId));
+  });
   const noDecision = (c: WorkContext) => c.json({ error: "No such decision." }, 404);
 
   // Drafts are the reviewers'.

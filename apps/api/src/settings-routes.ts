@@ -9,6 +9,7 @@ import { passkeyData } from "./passkeys.ts";
 import { people, PeopleRefused } from "./people.ts";
 import { KEEP_DAYS, retention } from "./retention.ts";
 import { csvCell } from "./register.ts";
+import { InventoryUrlSchema } from "./live-systems.ts";
 import { ROLE_WORDS, ROLES, SPECIALTIES } from "./roles.ts";
 import { fresh, json, check, type On, stale, type WorkContext } from "./work.ts";
 
@@ -127,6 +128,23 @@ export function settingsRoutes(on: On, db: Db, ssoOn: boolean) {
       if (rows.length) await audit(tx, c, "workspace.logo.remove", {});
     });
     return c.body(null, 204);
+  });
+
+  // Where the organisation keeps its list of AI systems. arch-desk links to it, and never reads it.
+  on("GET", "/settings/ai-inventory", "workspace.manage", async (c) => {
+    const { rows } = await db.query<{ url: string | null }>(
+      "SELECT ai_inventory_url AS url FROM organisations WHERE id = $1",
+      [org(c)],
+    );
+    return c.json({ url: rows[0]?.url ?? null });
+  });
+  on("PUT", "/settings/ai-inventory", "workspace.manage", async (c) => {
+    const { url } = check(InventoryUrlSchema, await json(c));
+    await db.transaction(async (tx) => {
+      await tx.query("UPDATE organisations SET ai_inventory_url = $2 WHERE id = $1", [org(c), url]);
+      await audit(tx, c, "workspace.ai-inventory", { url });
+    });
+    return c.json({ url });
   });
 
   // How long designs are kept. Deleting can't be undone, so changing it needs a recent sign-in.

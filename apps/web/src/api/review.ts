@@ -259,6 +259,8 @@ export const DesignPageSchema = z.object({
   name: z.string(),
   team: PersonSchema.extend({ architect: z.string().nullable().optional() }),
   aiSystem: z.boolean(),
+  /** The approved pattern it follows, so one AI reviewer checked it. */
+  follows: z.object({ id: z.string(), name: z.string() }).nullable().default(null),
   /** The latest version. `shown` is the one on the page. */
   version: z.number(),
   shown: z.number(),
