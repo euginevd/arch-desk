@@ -42,6 +42,18 @@ const SEES: Record<Role, Sees> = {
     first: "requester",
     opens: ["requester", "early-checks"],
   },
+  project_manager: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
+  delivery_lead: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
   project_team: {
     portal: "Requester portal",
     menu: ["Home", "Designs", "Requests"],
@@ -50,9 +62,9 @@ const SEES: Record<Role, Sees> = {
   },
   named_architect: {
     portal: "Reviewer portal",
-    menu: ["Home", "Reviews", "Decisions", "Go-live"],
+    menu: ["Home", "Requests", "Reviews", "Decisions", "Security risks", "Go-live"],
     first: "home",
-    opens: ["home", "designs", "go-live", "decisions"],
+    opens: ["home", "early-checks", "designs", "go-live", "decisions", "security-risks"],
   },
   // All a reviewer has, and Governance.
   lead_reviewer: {
@@ -152,8 +164,14 @@ describe("who sees what", () => {
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
     expect(sectionsFor(casey())).toHaveLength(4);
-    const features = ["requests", "architecture-team", "assurance-team", "portfolio-team"];
-    const everyTeam = { ...casey(), features };
+    const features = [
+      "threat-models",
+      "requests",
+      "architecture-team",
+      "assurance-team",
+      "portfolio-team",
+    ];
+    const everyTeam = { ...casey(), features, specialties: ["security"] };
     expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
   });
 });
@@ -280,6 +298,7 @@ describe("each page", () => {
     openApp(me, {
       decisions: fakeDecisions(),
       templates: { list: loading },
+      review: { securityRisks: loading },
     });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(document.title).toBe(`${label} · ${SEES[role].portal}`);

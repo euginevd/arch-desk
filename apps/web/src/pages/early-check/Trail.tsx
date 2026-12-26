@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { stagePageUrl, type WorkRequest } from "../../api";
+import { type StagePageId, stagePageUrl, type WorkRequest } from "../../api";
 import { day } from "../../when";
 import { lower, RECORDS, stepNow } from "./words";
 
@@ -8,16 +8,26 @@ export function Trail({ request }: { request: WorkRequest }) {
   const { id, trail, casePage, requirements, caseSignedAt } = request;
   const now = stepNow(request);
   const next = now?.state === "now" ? trail[trail.indexOf(now) + 1] : undefined;
-  const pages = [
+  const { build = null } = request.delivery ?? {};
+  const last = trail.at(-1);
+  const pages: (readonly [StagePageId, string])[] = [
     ["request", "Request"],
     ...(casePage ? [["case", "Business case"] as const] : []),
     ...(requirements && caseSignedAt ? [["requirements", "Requirements"] as const] : []),
-  ] as const;
+    ...(trail.some(({ phase, state }) => phase === 2 && state !== "next") && casePage
+      ? [["starter", "Starter pack"] as const]
+      : []),
+    ...(build ? [["build", "Build pack"] as const] : []),
+  ];
   return (
     <section className="request-trail" aria-label="Where it's up to">
       <p>
         {!now ? (
-          <b>Every step here is done.</b>
+          <b>
+            {last?.state === "next" && last.at
+              ? `It's live. ${last.who} is asked on ${day(last.at)} whether it delivered.`
+              : "Every step here is done."}
+          </b>
         ) : now.state === "stopped" ? (
           <>
             <b>It stopped at: {lower(now.name)}.</b> {now.who} said no
@@ -54,6 +64,7 @@ export function Trail({ request }: { request: WorkRequest }) {
                 {state === "done" && at && `, ${day(at)}`}
                 {state === "now" && " has it now"}
                 {state === "stopped" && " said no"}
+                {state === "next" && at && `, from ${day(at)}`}
               </span>
             </li>
           ))}

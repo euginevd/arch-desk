@@ -1175,7 +1175,10 @@ describe("a design whose words were deleted", () => {
 
 describe("the threats", () => {
   const withModel = (threat: Partial<NonNullable<ReviewedDesign["threatModel"]>>, over = {}) =>
-    design({ threatModel: { kept: null, asked: null, ask: null, ...threat }, ...over });
+    design({
+      threatModel: { kept: null, asked: null, ask: null, edit: false, ...threat },
+      ...over,
+    });
   const open = { open: true, says: null };
   const tab = () => screen.queryByRole("tab", { name: /^Threats/ });
   const openTab = () => {

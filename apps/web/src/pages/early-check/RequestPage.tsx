@@ -106,6 +106,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
           request={request}
           first={request.casePage}
           name={me.name}
+          confirms={me.can.includes("conditions.close")}
           onChange={set}
           onGone={() => {
             go("early-checks");

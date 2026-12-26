@@ -50,8 +50,10 @@ import { mayDo, next, sameFinding } from "./design/words";
 type Tab = "brief" | "findings" | "threats" | "design" | "agents" | "messages" | "history";
 
 /** What's worth seeing first, until the person picks a tab. */
-function firstTab({ review }: ReviewedDesign, architect: boolean): Tab {
+function firstTab(page: ReviewedDesign, architect: boolean, security: boolean): Tab {
+  const { review } = page;
   if (!review) return "design";
+  if (architect && security && !unfinished(page) && hasThreats(page)) return "threats";
   if (architect) return "brief";
   return ["queued", "running", "stopped"].includes(review.status) ? "agents" : "findings";
 }
@@ -146,7 +148,11 @@ function OneVersion(props: OneVersionProps) {
   const { page: found, error, reload } = useDesign(api, id, version);
   const page = useMemo(() => found && onlyOn(found, me.features), [found, me.features]);
   const [picked, setPicked] = useState<Tab | null>(
-    linked === "messages" ? "messages" : linked === "comments" ? "design" : null,
+    linked === "messages" || linked === "threats"
+      ? linked
+      : linked === "comments"
+        ? "design"
+        : null,
   );
   const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
   const [doing, setDoing] = useState<"new-version" | "miss" | "add" | "hand-over" | null>(null);
@@ -169,7 +175,9 @@ function OneVersion(props: OneVersionProps) {
   // The threats' tab can go, when nobody can start one any more.
   const gone = picked === "threats" && page !== null && !hasThreats(page);
   const architect = base === "designs";
-  const tab = (gone ? null : picked) ?? (page ? firstTab(page, architect) : "findings");
+  const tab =
+    (gone ? null : picked) ??
+    (page ? firstTab(page, architect, me.specialties.includes("security")) : "findings");
   const brief = useBrief(architect ? api : null, page);
 
   const section = tab === "design" ? opened?.finding.section : null;

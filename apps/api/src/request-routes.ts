@@ -3,6 +3,7 @@ import { ApprovalSchema } from "./approvals.ts";
 import { brandOf } from "./brand.ts";
 import { budgetOf } from "./budget.ts";
 import { CaseSchema, wordsIn } from "./business-case.ts";
+import { AnswerChangeSchema, ChangeSchema, LinkSchema } from "./delivery.ts";
 import { DesignRefused } from "./designs.ts";
 import { ANSWERS } from "./early-check.ts";
 import { inputGate } from "./gate.ts";
@@ -187,7 +188,7 @@ export function requestRoutes(on: On, deps: WorkDeps): void {
   on("POST", "/requests/:id/approvals", "approvals.record", async (c) => {
     const id = param(c, "id");
     const said = check(ApprovalSchema, await json(c));
-    await gate.words(c.get("worker"), "note", said.who, said.note);
+    await gate.words(c.get("worker"), "note", said.who ?? "", said.note);
     await store.recordApproval(c.get("worker"), id, said);
     return show(c, id);
   });
@@ -219,11 +220,51 @@ export function requestRoutes(on: On, deps: WorkDeps): void {
     return c.json({ draft }, 201);
   });
 
+  // Running it, building it and showing it works (delivery.ts).
+  on("POST", "/requests/:id/project/take", "projects.run", async (c) => {
+    const id = param(c, "id");
+    await store.takeProject(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/build/take", "builds.run", async (c) => {
+    const id = param(c, "id");
+    await store.takeBuild(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/changes", "builds.run", async (c) => {
+    const id = param(c, "id");
+    const { words } = check(ChangeSchema, await json(c));
+    await gate.words(c.get("worker"), "note", words);
+    await store.raiseChange(c.get("worker"), id, words);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/changes/:change/answer", "builds.answer", async (c) => {
+    const id = param(c, "id");
+    const said = check(AnswerChangeSchema, await json(c));
+    await gate.words(c.get("worker"), "note", said.answer);
+    await store.answerChange(c.get("worker"), id, param(c, "change"), said);
+    return show(c, id);
+  });
+
+  on("PUT", "/requests/:id/musts/:n", "builds.link", async (c) => {
+    const id = param(c, "id");
+    const link = check(LinkSchema, await json(c));
+    await gate.words(c.get("worker"), "note", "section" in link ? link.section : link.test);
+    await store.link(c.get("worker"), id, Number(param(c, "n")), link);
+    return show(c, id);
+  });
+
   on("GET", "/requests/:id/pages/:page", "requests.read", async (c) => {
     const worker = c.get("worker");
     const request = await store.open(worker, param(c, "id"));
     const which = STAGE_PAGES.find((each) => each === param(c, "page"));
-    const text = request && which ? stagePage(request, which) : null;
+    // Only the build pack needs the design's words, and whoever can open the request can build from it.
+    const design = which === "build" ? request?.delivery?.design : null;
+    const signed = design ? await store.signedWords(worker.orgId, design.id) : null;
+    const text = request && which ? stagePage(request, which, signed) : null;
     if (!request || !which || !text) return c.json({ error: "No such page." }, 404);
     const file = await pdfFile(text, {
       title: STAGE_NAMES[which],

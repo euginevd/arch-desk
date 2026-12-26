@@ -13,16 +13,24 @@ vi.mock("@simplewebauthn/browser", async (load) => ({
 }));
 
 const PEOPLE: TestAccount[] = [
-  { key: "project-team", job: "Solution architect", name: "Sam", company: "Acme Bank" },
+  {
+    key: "project-team",
+    job: "Solution architect",
+    specialties: [],
+    name: "Sam",
+    company: "Acme Bank",
+  },
   {
     key: "named-architect",
     job: "Enterprise security architect",
+    specialties: [],
     name: "Alex",
     company: "Acme Bank",
   },
   {
     key: "administrator",
     job: "Application admin",
+    specialties: [],
     name: "Jordan",
     company: "Acme Bank",
   },
@@ -67,9 +75,7 @@ describe("each portal's own door", () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeVisible();
     expect(screen.getByText(portal)).toBeVisible();
-    expect(
-      await screen.findByRole("button", { name: `Continue as ${name}${job} · Acme Bank` }),
-    ).toBeVisible();
+    expect(await screen.findByRole("button", { name: `Continue as ${name}${job}` })).toBeVisible();
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 

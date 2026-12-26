@@ -6,9 +6,36 @@ import { useChange } from "../../use-loaded";
 import { day } from "../../when";
 import { lower, stepNow } from "./words";
 
-const STEPS: Record<ApprovalStep, { ask: string; who: string }> = {
-  board: { ask: "Did the review board agree to buy or build it?", who: "The review board" },
-  money: { ask: "Was the money approved?", who: "" },
+/** Each step, and what's asked. Without `who`, it's their own word, under their own name. */
+const STEPS: Record<
+  ApprovalStep,
+  { ask: string; who?: string; says: string; yes?: string; no?: string | null; note?: string }
+> = {
+  board: {
+    ask: "Did the review board agree to buy or build it?",
+    ...{ who: "The review board", says: "agreed" },
+  },
+  money: { ask: "Was the money approved?", who: "", says: "approved the money" },
+  team: {
+    ask: "Who's on the team?",
+    ...{ who: "", says: "named as the team", yes: "Record the team", no: null },
+  },
+  plan: { ask: "Has the sponsor signed the plan?", who: "", says: "signed the plan" },
+  release: { ask: "Has the money been released?", who: "", says: "released the money" },
+  results: {
+    ask: "Do the test results show it does the job?",
+    ...{ says: "accepted the test results", yes: "Accept the results", no: "Not yet" },
+    note: "What's missing, if anything (optional)",
+  },
+  live: {
+    ask: "Is it live?",
+    ...{ says: "put it live", yes: "It's live", no: null, note: "Anything to note (optional)" },
+  },
+  benefits: {
+    ask: "Did it deliver what the business case promised?",
+    ...{ says: "said it delivered", yes: "Yes, it delivered", no: "No, it didn't" },
+    note: "What changed, against what the case said",
+  },
 };
 
 /** What's left once the case is signed: the approvals, the requirements, then the design. */
@@ -42,11 +69,17 @@ export function AfterCase({
         {approvals.map(({ step, agreed, who, note, by, at }) => (
           <li key={step}>
             <b>
-              {who} {agreed ? (step === "board" ? "agreed" : "approved the money") : "said no"}
+              {who}{" "}
+              {agreed
+                ? STEPS[step].says
+                : step === "benefits"
+                  ? "said it didn't deliver"
+                  : "said no"}
             </b>
             {note && <span>{note}</span>}
             <small>
-              {day(at)}, written down by {by}
+              {day(at)}
+              {STEPS[step].who !== undefined && `, written down by ${by}`}
             </small>
           </li>
         ))}
@@ -60,11 +93,28 @@ export function AfterCase({
             act(() => api.recordApproval(id, { step: records, ...said }));
           }}
         />
+      ) : request.takes ? (
+        <>
+          <p>
+            {request.takes === "build"
+              ? "The design is signed. The build pack has it, with its conditions and the standards it has to follow."
+              : "The money is approved. The starter pack has what it's for, what it costs and the risks to manage."}
+          </p>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              const what = request.takes;
+              if (what) act(() => api.take(id, what));
+            }}
+          >
+            Pick it up
+          </Button>
+        </>
       ) : request.designs ? (
         <>
           <p>
-            The money is approved. The request, the business case and the start of the requirements
-            are here for you.
+            The money is there. The request, the business case and the start of the requirements are
+            here for you.
           </p>
           <Button
             disabled={busy}
@@ -101,9 +151,9 @@ export function AfterCase({
             Finish the requirements
           </Button>
         </>
-      ) : request.designId ? (
+      ) : request.designId && !request.delivery?.build ? (
         <ButtonLink href={href("requests", request.designId)}>Open your design</ButtonLink>
-      ) : request.designing ? (
+      ) : request.designing && !request.delivery?.build ? (
         <>
           <p>
             {request.draftId
@@ -122,7 +172,8 @@ export function AfterCase({
           </Button>
         </>
       ) : (
-        now?.state === "now" && (
+        now?.state === "now" &&
+        !request.waits && (
           <p>
             Next, {lower(now.who)}: {lower(now.name)}. There&apos;s nothing for you to do.
           </p>
@@ -150,32 +201,39 @@ function Record({
 }: {
   step: ApprovalStep;
   busy: boolean;
-  onRecord: (said: { agreed: boolean; who: string; note: string }) => void;
+  onRecord: (said: { agreed: boolean; who?: string; note: string }) => void;
 }) {
-  const { ask, who: usual } = STEPS[step];
-  const [who, setWho] = useState(usual);
+  const { ask, who: usual, yes, no, note: noting } = STEPS[step];
+  const theirs = usual === undefined;
+  const [who, setWho] = useState(usual ?? "");
   const [note, setNote] = useState("");
   const record = (agreed: boolean) => () => {
-    onRecord({ agreed, who: who.trim(), note: note.trim() });
+    onRecord({ agreed, note: note.trim(), ...(!theirs && { who: who.trim() }) });
   };
   return (
     <>
       <p>
-        <b>{ask}</b> It&apos;s decided outside arch-desk. Write it down here so everyone can see it.
+        <b>{ask}</b>{" "}
+        {!theirs &&
+          (step === "team"
+            ? "Write them down here so everyone can see who's on it."
+            : "It's decided outside arch-desk. Write it down here so everyone can see it.")}
       </p>
-      <Field label="Who decided">
+      {!theirs && (
+        <Field label={step === "team" ? "The team" : "Who decided"}>
+          <Input
+            maxLength={120}
+            placeholder={step === "team" ? "Names or job titles" : "A name or a job title"}
+            value={who}
+            onChange={({ target }) => {
+              setWho(target.value);
+            }}
+          />
+        </Field>
+      )}
+      <Field label={noting ?? "Anything they said (optional)"}>
         <Input
-          maxLength={120}
-          placeholder="A name or a job title"
-          value={who}
-          onChange={({ target }) => {
-            setWho(target.value);
-          }}
-        />
-      </Field>
-      <Field label="Anything they said (optional)">
-        <Input
-          maxLength={500}
+          maxLength={1000}
           value={note}
           onChange={({ target }) => {
             setNote(target.value);
@@ -183,12 +241,18 @@ function Record({
         />
       </Field>
       <div className="request-act">
-        <Button disabled={busy || !who.trim()} onClick={record(true)}>
-          Yes, record it
+        <Button disabled={busy || (!theirs && !who.trim())} onClick={record(true)}>
+          {yes ?? "Yes, record it"}
         </Button>
-        <Button variant="secondary" disabled={busy || !who.trim()} onClick={record(false)}>
-          They said no
-        </Button>
+        {no !== null && (
+          <Button
+            variant="secondary"
+            disabled={busy || (!theirs && !who.trim())}
+            onClick={record(false)}
+          >
+            {no ?? "They said no"}
+          </Button>
+        )}
       </div>
     </>
   );

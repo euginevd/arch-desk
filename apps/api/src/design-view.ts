@@ -379,6 +379,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         sha256: kept.sha256,
         /** The decision it was locked with. */
         lockedWith: kept.decision,
+        edits: kept.edits,
+        signed: kept.signed,
         /** True when it was written after the decision, so it stands alone. */
         own: decided && kept.decision === null,
         ...kept.model,
@@ -395,6 +397,12 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       },
       /** The newest request, unless it's the one above. */
       asked: latest && latest.status !== "done" ? latest : null,
+      /** They're the security reviewer, and it can still be changed and signed. */
+      edit:
+        worker.specialties.includes("security") &&
+        review.status === "drafted" &&
+        kept !== null &&
+        kept.signed === null,
       /** For a reviewer. `says` is why not. */
       ask: signs(worker) ? { open: stop === null, says: stop?.message ?? null } : null,
     };

@@ -129,6 +129,8 @@ const PEOPLE: Record<Role, string> = {
   requester: "p-maeve",
   sponsor: "p-ruth",
   analyst: "p-bridget",
+  project_manager: "p-petra",
+  delivery_lead: "p-ravi",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -136,15 +138,19 @@ const PEOPLE: Record<Role, string> = {
 };
 
 describe("the roles", () => {
-  // Everyone but the three who see requests and nothing else.
-  const STAFF = ROLES.filter((role) => !["requester", "sponsor", "analyst"].includes(role));
-  const ASKS: Role[] = ["requester", "sponsor", "analyst", "project_team"];
+  // Everyone but the five who see requests and nothing else.
+  const OUTSIDE = ["requester", "sponsor", "analyst", "project_manager", "delivery_lead"];
+  const STAFF = ROLES.filter((role) => !OUTSIDE.includes(role));
+  const TALKS: Role[] = [...(OUTSIDE as Role[]), "project_team", "lead_reviewer"];
+  const ASKS = TALKS;
+  const SIGNS: Role[] = ["named_architect", "lead_reviewer"];
+  const READS: Role[] = [...TALKS, "named_architect"];
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": STAFF,
-    "GET /requests": [...ASKS, "lead_reviewer"],
+    "GET /requests": READS,
     "GET /requests/sponsors": ASKS,
-    "GET /requests/:id": [...ASKS, "lead_reviewer"],
+    "GET /requests/:id": READS,
     "POST /requests": ASKS,
     "PUT /requests/:id/answers": ASKS,
     "POST /requests/:id/say": ASKS,
@@ -161,12 +167,23 @@ describe("the roles", () => {
     "POST /requests/:id/case/send": ["analyst", "sponsor"],
     "POST /requests/:id/case/return": ["sponsor"],
     "POST /requests/:id/case/sign": ["sponsor"],
-    "POST /requests/:id/approvals": ["analyst", "sponsor"],
+    "POST /requests/:id/approvals": ["analyst", "sponsor", "project_manager", "delivery_lead"],
     "PUT /requests/:id/requirements": ["analyst", "sponsor", "project_team"],
     "POST /requests/:id/requirements/finish": ["analyst", "sponsor", "project_team"],
     "POST /requests/:id/design/take": ["project_team"],
     "POST /requests/:id/design": ["project_team"],
-    "GET /requests/:id/pages/:page": [...ASKS, "lead_reviewer"],
+    "GET /requests/:id/pages/:page": READS,
+    "POST /requests/:id/project/take": ["project_manager"],
+    "POST /requests/:id/build/take": ["delivery_lead"],
+    "POST /requests/:id/changes": ["delivery_lead"],
+    "POST /requests/:id/changes/:change/answer": [
+      ...(["project_team", "named_architect", "lead_reviewer"] as const),
+    ],
+    "PUT /requests/:id/musts/:n": ["project_team", "delivery_lead"],
+    "PUT /designs/:id/threat-models/:model/threats/:threat": SIGNS,
+    "POST /designs/:id/threat-models/:model/threats": SIGNS,
+    "POST /designs/:id/threat-models/:model/sign": SIGNS,
+    "GET /security-risks": SIGNS,
     "GET /messages": ["project_team"],
     "GET /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
     "POST /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
@@ -241,7 +258,7 @@ describe("the roles", () => {
     "POST /decisions/:id/conditions/:n/done": ["named_architect", "lead_reviewer"],
     "POST /decisions/:id/conditions/:n/ask-more": ["named_architect", "lead_reviewer"],
     "PUT /decisions/:id/conditions/:n/owner": ["named_architect", "lead_reviewer"],
-    "POST /decisions/:id/conditions/:n/evidence": ["project_team"],
+    "POST /decisions/:id/conditions/:n/evidence": ["project_team", "delivery_lead"],
     "GET /designs/:id/conditions": ["project_team", "named_architect", "lead_reviewer"],
     "GET /owners": ["named_architect", "lead_reviewer"],
     "GET /designs/:id/versions/:version/brief": ["named_architect", "lead_reviewer"],
@@ -421,6 +438,11 @@ describe("the roles", () => {
     const { listed } = workRoutes(t.config, workDeps(t.config, db, null, null, memoryStore()));
     expect(listed.map(({ method, path }) => `${method} ${path}`).sort()).toEqual(
       Object.keys(ALLOWED).sort(),
+    );
+    // Changing a threat model takes the security tag as well as the role.
+    await db.query(
+      "INSERT INTO person_specialties (person_id, org_id, specialty) SELECT unnest($1::text[]), $2, 'security' ON CONFLICT DO NOTHING",
+      [SIGNS.map((role) => PEOPLE[role]), ORG],
     );
     for (const [route, allowed] of Object.entries(ALLOWED)) {
       const [method = "", pattern = ""] = route.split(" ");

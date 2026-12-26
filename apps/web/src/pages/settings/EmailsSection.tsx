@@ -13,6 +13,7 @@ const KIND: Record<Email["kind"], string> = {
   decided: "Decided",
   message: "New message",
   "condition-due": "Condition due soon",
+  "exception-due": "Exception ending soon",
   "request-sent": "Request to back",
   "request-message": "Message about a request",
   "request-decided": "Request answered",
@@ -22,7 +23,14 @@ const KIND: Record<Email["kind"], string> = {
   "case-sent": "Business case to sign",
   "case-returned": "Business case sent back",
   "case-signed": "Business case signed",
+  "project-ready": "Project to set up",
   "design-ready": "Ready to design",
+  "build-ready": "Ready to build",
+  "build-changed": "Something changed in the build",
+  "build-answered": "Change answered",
+  "results-ready": "Test results to accept",
+  "went-live": "Gone live",
+  "benefits-due": "Benefits to check",
 };
 const STATUS = {
   waiting: { tone: "info", says: "Waiting" },

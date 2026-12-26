@@ -4,7 +4,7 @@ import { z } from "zod";
 import { at, type Call, type Seen, UNCHANGED } from "./client";
 import { StatusSchema } from "./designs";
 import { SectionChangeSchema } from "./drafts";
-import { OriginSchema, Result as ResultSchema } from "./decisions";
+import { ExceptionSchema, OriginSchema, Result as ResultSchema } from "./decisions";
 
 const LevelSchema = z.enum(["high", "medium", "low"]);
 export type FindingLevel = z.infer<typeof LevelSchema>;
@@ -202,6 +202,10 @@ const KeptThreatModelSchema = z.object({
   writtenAt: z.string(),
   /** The decision it was locked with. */
   lockedWith: z.string().nullable(),
+  /** The one it changed, when a security reviewer changed it. Then `askedBy` is who. */
+  edits: z.string().nullable().default(null),
+  /** The security reviewer who checked it. */
+  signed: z.object({ by: z.string(), at: z.string() }).nullable().default(null),
   /** Written after the decision, so it stands alone. */
   own: z.boolean(),
   summary: z.string(),
@@ -235,6 +239,8 @@ const ThreatModelSchema = z.object({
       problem: z.string().nullable(),
     })
     .nullable(),
+  /** This person can change it and sign it. */
+  edit: z.boolean().default(false),
   /** Only for a reviewer. */
   ask: z.object({ open: z.boolean(), says: z.string().nullable() }).nullable(),
 });
@@ -350,6 +356,31 @@ export const DesignPageSchema = z.object({
   origin: OriginSchema.optional(),
 });
 export type ReviewedDesign = z.infer<typeof DesignPageSchema>;
+
+/** What a security reviewer says about a threat. */
+export interface ThreatWords {
+  how: string;
+  likelihood: "high" | "medium" | "low";
+  impact: "high" | "medium" | "low";
+  missing: string | null;
+  test: string;
+}
+
+const SecurityRisksSchema = z.object({
+  threats: z.array(
+    z.object({
+      threatModel: z.string(),
+      id: z.string(),
+      title: z.string(),
+      level: LevelSchema,
+      missing: z.string(),
+      design: z.object({ id: z.string(), name: z.string(), team: z.string() }),
+      signed: z.boolean(),
+    }),
+  ),
+  exceptions: z.array(ExceptionSchema),
+});
+export type SecurityRisks = z.infer<typeof SecurityRisksSchema>;
 
 /** What a reviewer sees beside one version: what changed, and what was decided before. */
 const BriefSchema = z.object({
@@ -544,6 +575,26 @@ export function createReview(call: Call) {
     askThreatModel: async (id: string, version: number) => {
       await call(at("/designs", id, "threat-model"), { method: "POST", json: { version } });
     },
+    editThreat: async (id: string, model: string, threat: string, words: ThreatWords) => {
+      await call(at("/designs", id, "threat-models", model, "threats", threat), {
+        method: "PUT",
+        json: words,
+      });
+    },
+    addThreat: async (
+      id: string,
+      model: string,
+      threat: ThreatWords & { title: string; at: string[]; quote: string },
+    ) => {
+      await call(at("/designs", id, "threat-models", model, "threats"), {
+        method: "POST",
+        json: threat,
+      });
+    },
+    signThreatModel: async (id: string, model: string) => {
+      await call(at("/designs", id, "threat-models", model, "sign"), { method: "POST", json: {} });
+    },
+    securityRisks: async () => SecurityRisksSchema.parse(await call("/security-risks")),
     async newVersion(id: string, sent: NewVersion): Promise<VersionReceived> {
       const path = at("/designs", id, "versions");
       if (!("files" in sent)) {

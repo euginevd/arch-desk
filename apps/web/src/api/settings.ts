@@ -8,7 +8,15 @@ export const FeatureSchema = z.object({
   does: z.string(),
   /** The phase of delivery it belongs to. The last two aren't phases. */
   group: z.enum([
-    ...(["initiate", "business-case", "design", "transition", "operate"] as const),
+    ...([
+      "initiate",
+      "business-case",
+      "mobilise",
+      "design",
+      "build",
+      "transition",
+      "operate",
+    ] as const),
     ...(["every-phase", "ai-and-testing"] as const),
   ]),
   on: z.boolean(),
@@ -47,6 +55,8 @@ export const PersonSchema = z.object({
   name: z.string(),
   email: z.string(),
   roles: z.array(z.string()),
+  /** What they specialise in as a reviewer, such as security. */
+  specialties: z.array(z.string()).default([]),
   /** The ids of the project teams they're on. */
   teams: z.array(z.string()),
   /** Whether they can sign in yet. */
@@ -175,6 +185,7 @@ export const EmailsSchema = z.object({
       kind: z.enum([
         ...(["to-decide", "handed-over", "changes", "decided", "message"] as const),
         "condition-due",
+        "exception-due",
         "request-sent",
         "request-message",
         "request-decided",
@@ -184,7 +195,8 @@ export const EmailsSchema = z.object({
         "case-sent",
         "case-returned",
         "case-signed",
-        "design-ready",
+        ...(["project-ready", "design-ready", "build-ready", "build-changed"] as const),
+        ...(["build-answered", "results-ready", "went-live", "benefits-due"] as const),
       ]),
       /** The design's id, or the request's. An admin sees neither, so never its name. */
       design: z.string(),
@@ -202,6 +214,7 @@ export type Email = Emails["emails"][number];
 export interface Access {
   roles: string[];
   teams: string[];
+  specialties?: string[];
 }
 
 export function createSettings(call: Call) {

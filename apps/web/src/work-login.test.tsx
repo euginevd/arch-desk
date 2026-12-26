@@ -215,6 +215,7 @@ describe("someone with a work login", () => {
           name: "Lee Park",
           email: "lee@x.example",
           roles: ["project_team"],
+          specialties: [],
           teams: [],
           joined: true,
           ...{ lastActive: null, away: false },

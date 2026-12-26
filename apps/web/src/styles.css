@@ -606,10 +606,21 @@
 }
 
 .demo-person small {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
   color: var(--ink-2);
   font-size: var(--text-label);
   font-weight: 400;
+}
+
+.demo-person .tag {
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  font-size: 0.7rem;
+  line-height: 1.5;
 }
 
 .signin-card {

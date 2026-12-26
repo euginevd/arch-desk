@@ -69,6 +69,12 @@ export function threatModelJobs(db: Db, terms: Pick<ProviderTerms, "stop"> = ASK
         message: `${kept.id} was locked with ${kept.decision}, so it can't be written again.`,
       };
     }
+    if (kept?.signed) {
+      return {
+        reason: "decided",
+        message: `${kept.signed.by} has signed ${kept.id}, so it can't be written again.`,
+      };
+    }
     if (kept && at.status !== "drafted") {
       return {
         reason: "decided",
@@ -176,7 +182,7 @@ export async function keepThreatModel(
   const page = buildThreatModelPage(
     {
       ...{ id, designId: design.id, version: design.version, model, sha256: sha256(body) },
-      ...{ writtenBy, ranOn, askedBy, writtenAt },
+      ...{ writtenBy, ranOn, askedBy, writtenAt, edits: null, signed: null },
     },
     design,
     after,

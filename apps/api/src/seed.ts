@@ -37,7 +37,9 @@ export const DEMO_PEOPLE = [
   { id: "p-ruth", name: "Ruth", email: "ruth@financialgroup.example" },
   { id: "p-tess", name: "Tess", email: "tess@financialgroup.example" },
   { id: "p-bridget", name: "Bridget", email: "bridget@financialgroup.example" },
+  { id: "p-petra", name: "Petra", email: "petra@financialgroup.example" },
   { id: "p-tom", name: "Sam", email: "sam@financialgroup.example" },
+  { id: "p-ravi", name: "Ravi", email: "ravi@financialgroup.example" },
   { id: "p-mei", name: "Mei", email: "mei@financialgroup.example" },
   { id: "p-sam", name: "Nia", email: "nia@financialgroup.example" },
   { id: "p-jordan", name: "Jordan", email: "jordan@financialgroup.example" },
@@ -73,7 +75,9 @@ const DEMO_ROLES = [
   // Nobody backs their own request, so Ruth needs someone else to send one to.
   { personId: "p-tess", role: "sponsor" },
   { personId: "p-bridget", role: "analyst" },
+  { personId: "p-petra", role: "project_manager" },
   { personId: "p-tom", role: "project_team" },
+  { personId: "p-ravi", role: "delivery_lead" },
   { personId: "p-noah", role: "named_architect" },
   { personId: "p-alex", role: "named_architect" },
   { personId: "p-priya", role: "named_architect" },
@@ -98,12 +102,12 @@ const DEMO_SYSTEMS = [
  * design to.
  */
 const FIRST_PEOPLE = [
-  ...["p-maeve", "p-ruth", "p-tess", "p-bridget", "p-tom"],
+  ...["p-maeve", "p-ruth", "p-tess", "p-bridget", "p-petra", "p-tom", "p-ravi"],
   ...["p-alex", "p-priya", "p-grace", "p-jordan"],
 ];
 
 /**
- * A new install's organisation, its nine people and their team. No designs, reviews or rules: all
+ * A new install's organisation, its eleven people and their team. No designs, reviews or rules: all
  * of those come from people using the app. An organisation that's already there is left alone.
  */
 export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promise<boolean> {
@@ -133,6 +137,7 @@ export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promi
         role,
       ]);
     }
+    await addSecurity(tx);
     await tx.query(
       `INSERT INTO project_teams (id, org_id, name, architect_id)
        VALUES ('claims', $1, 'Financial crime', 'p-alex')`,
@@ -156,6 +161,20 @@ export async function dropSurnames(db: Pick<Db, "query">): Promise<void> {
   }
 }
 
+const ADDED_LATER = [
+  ...["p-maeve", "p-ruth", "p-tess", "p-bridget", "p-petra", "p-ravi", "p-priya", "p-grace"],
+];
+
+/** Alex reviews for security, so designs open there on the threats. */
+const addSecurity = (db: Pick<Db, "query">) =>
+  db.query(
+    `INSERT INTO person_specialties (person_id, org_id, specialty)
+     SELECT r.person_id, r.org_id, 'security' FROM person_roles r
+      WHERE r.person_id = 'p-alex' AND r.org_id = $1 AND r.role = 'named_architect'
+     ON CONFLICT DO NOTHING`,
+    [DEMO_ORG.id],
+  );
+
 /**
  * A demo from before there were two reviewers, a lead reviewer, a requester, sponsors and a business
  * analyst gets whoever is missing. Someone removed since still has their row in people, so they aren't added again.
@@ -163,7 +182,7 @@ export async function dropSurnames(db: Pick<Db, "query">): Promise<void> {
 export async function addReviewers(db: Db): Promise<string[]> {
   return db.transaction(async (tx) => {
     const added: string[] = [];
-    for (const id of ["p-maeve", "p-ruth", "p-tess", "p-bridget", "p-priya", "p-grace"]) {
+    for (const id of ADDED_LATER) {
       const person = DEMO_PEOPLE.find((each) => each.id === id);
       const { rows } = await tx.query(
         "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
@@ -175,6 +194,7 @@ export async function addReviewers(db: Db): Promise<string[]> {
       ]);
       added.push(id);
     }
+    await addSecurity(tx);
     return added;
   });
 }
@@ -273,6 +293,7 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
         [each.personId, each.role],
       );
     }
+    await addSecurity(tx);
     await tx.query(
       "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'financial-group', 'Financial crime') ON CONFLICT DO NOTHING",
     );

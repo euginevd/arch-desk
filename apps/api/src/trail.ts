@@ -1,17 +1,19 @@
 import type { Approval } from "./approvals.ts";
+import { agreedOn, benefitsAreDue, benefitsOn, buildTurn } from "./delivery.ts";
 import type { Row } from "./requests.ts";
 
 // Where a request is, for everyone who can open it: each step in order, who has it, and since when.
 // It's worked out from what's saved, so nobody has to keep it up to date.
 
 export interface TrailStep {
-  /** The phase it's in, counting from 0: Initiate, Business case, Mobilise, Design. */
+  /** The phase it's in, counting from 0: Initiate, Business case, Mobilise, Design, Build and test,
+   * Transition, Operate. */
   phase: number;
   name: string;
   /** Whoever did it, has it, or will. */
   who: string;
   state: "done" | "now" | "next" | "stopped";
-  /** When it was done, or since when they've had it. */
+  /** When it was done, since when they've had it, or the day it's due. */
   at: string | null;
 }
 
@@ -22,6 +24,10 @@ export interface TrailFacts {
   analysts: boolean;
   /** Designs are done here. Else the trail ends once the money is approved. */
   designs: boolean;
+  /** A project manager gets it ready first. */
+  projects: boolean;
+  /** A delivery lead builds it. Else the trail ends with the design. */
+  builds: boolean;
 }
 
 /** Who has a design, by how its latest review stands. */
@@ -33,10 +39,22 @@ const HAS_DESIGN: Record<string, string> = {
 };
 
 /** Null once it closed without being backed. */
-export function trailOf(row: Row, { approvals, analysts, designs }: TrailFacts): TrailStep[] {
+export function trailOf(row: Row, facts: TrailFacts): TrailStep[] {
+  const { approvals, analysts, designs, projects, builds } = facts;
   const iso = (at: Date | null) => at && new Date(at).toISOString();
   const agreed = (step: Approval["step"]) => approvals.find((each) => each.step === step);
-  const [board, money] = [agreed("board"), agreed("money")];
+  /** A step someone writes down, with who said it or whoever will. */
+  const said = (step: Approval["step"], phase: number, name: string, who: string) => {
+    const it = agreed(step);
+    return {
+      ...{ phase, name, who: it?.who ?? who, at: it?.at ?? null },
+      ...{ done: it?.agreed === true, stopped: it?.agreed === false },
+    };
+  };
+  const turn = buildTurn(row);
+  const lead = row.lead_name ?? "A delivery lead";
+  const isLive = agreedOn(row, "live") !== null;
+  const checked = agreed("benefits");
   const sponsor = row.sponsor_name ?? "A sponsor";
   const signed = row.case_status === "signed";
   const shut = !["open", "sent", "decided"].includes(row.status);
@@ -56,14 +74,15 @@ export function trailOf(row: Row, { approvals, analysts, designs }: TrailFacts):
       ...{ done: signed || row.case_status === "sent", at: iso(row.case_signed_at) },
     },
     { phase: 1, name: "Sign it", who: sponsor, done: signed, at: iso(row.case_signed_at) },
-    {
-      ...{ phase: 1, name: "Agree to buy or build", who: board?.who ?? "The review board" },
-      ...{ done: board?.agreed === true, stopped: board?.agreed === false, at: board?.at ?? null },
-    },
-    {
-      ...{ phase: 1, name: "Approve the money", who: money?.who ?? "Whoever holds the budget" },
-      ...{ done: money?.agreed === true, stopped: money?.agreed === false, at: money?.at ?? null },
-    },
+    said("board", 1, "Agree to buy or build", "The review board"),
+    said("money", 1, "Approve the money", "Whoever holds the budget"),
+    ...(projects
+      ? [
+          said("team", 2, "Name the team", row.manager_name ?? "A project manager"),
+          said("plan", 2, "Sign the plan", sponsor),
+          said("release", 2, "Release the money", "The head of finance"),
+        ]
+      : []),
     ...(designs
       ? [
           {
@@ -80,20 +99,52 @@ export function trailOf(row: Row, { approvals, analysts, designs }: TrailFacts):
             ...{ phase: 3, name: "Design it and get it approved" },
             who:
               HAS_DESIGN[row.design_status ?? ""] ?? row.architect_name ?? "A solution architect",
-            done: row.design_status === "signed" || row.design_status === "superseded",
+            done: isLive || row.design_status === "signed" || row.design_status === "superseded",
             ...{ stopped: row.design_status === "rejected", at: iso(row.design_at) },
+          },
+        ]
+      : []),
+    ...(designs && builds
+      ? [
+          {
+            ...{ phase: 4, name: "Build it and show it works", at: iso(row.lead_at) },
+            // A change waits for whoever answers it, and the build goes on after that.
+            who:
+              turn === "change" ? `${row.architect_name ?? "The architect"} or a reviewer` : lead,
+            done: isLive || turn === "confirm" || turn === "results" || turn === "live",
+          },
+          {
+            ...{ phase: 4, name: "Confirm the conditions", who: "A reviewer", at: null },
+            done: isLive || turn === "results" || turn === "live",
+          },
+          // A no goes back to the build, so it never stops here.
+          {
+            ...said("results", 5, "Accept the test results", sponsor),
+            ...{ done: isLive || turn === "live", stopped: false },
+          },
+          said("live", 5, "Put it live", lead),
+          {
+            ...{ phase: 6, name: "Check it delivered", who: checked?.who ?? sponsor },
+            ...{ done: checked !== undefined, at: checked?.at ?? benefitsOn(row) },
           },
         ]
       : []),
   ];
   const at = steps.findIndex(({ done }) => !done);
+  // The last step waits for its day, so until then nobody has it.
+  const early = isLive && !benefitsAreDue(row);
   return steps.map(({ done, stopped, ...each }, n) => {
-    const now = n === at;
+    const now = n === at && !early;
     return {
       ...each,
       state: done && (at < 0 || n < at) ? "done" : now ? (stopped ? "stopped" : "now") : "next",
       // Whoever has it now has had it since the last thing that happened.
-      at: now && !stopped ? iso(row.moved_at ?? row.asked_at) : done || stopped ? each.at : null,
+      at:
+        now && !stopped
+          ? iso(row.moved_at ?? row.asked_at)
+          : done || stopped || (early && n === at)
+            ? each.at
+            : null,
     };
   });
 }

@@ -15,7 +15,9 @@ import type { Method } from "./work.ts";
 export const PHASES = [
   { id: "initiate", name: "Initiate" },
   { id: "business-case", name: "Business case" },
+  { id: "mobilise", name: "Mobilise" },
   { id: "design", name: "Design" },
+  { id: "build", name: "Build and test" },
   { id: "transition", name: "Transition" },
   { id: "operate", name: "Operate" },
 ] as const;
@@ -65,6 +67,16 @@ const LIST = [
     // The role goes with it (workers.ts), and every route it uses is a sponsor's too.
     routes: [],
   },
+  {
+    id: "project-manager",
+    name: "Project manager",
+    does: "Names the team and records the plan. While it's off, design starts once the money is approved.",
+    group: "mobilise",
+    starts: true,
+    with: "requests",
+    // As with the analyst, the role goes with it.
+    routes: [],
+  },
   // The three teams. Architecture's designs can still be read while it's off, so its routes are
   // refused by what they do (roles.ts).
   {
@@ -81,7 +93,14 @@ const LIST = [
     does: "The security reviewer lists what could go wrong with a design.",
     group: "design",
     starts: true,
-    routes: ["POST /designs/:id/threat-model", "GET /designs/:id/versions/:number/threat-model"],
+    routes: [
+      "POST /designs/:id/threat-model",
+      "GET /designs/:id/versions/:number/threat-model",
+      "PUT /designs/:id/threat-models/:model/threats/:threat",
+      "POST /designs/:id/threat-models/:model/threats",
+      "POST /designs/:id/threat-models/:model/sign",
+      "GET /security-risks",
+    ],
   },
   {
     id: "private-check",
@@ -107,6 +126,15 @@ const LIST = [
     group: "design",
     starts: true,
     routes: ["POST /saved-reviews", "POST /saved-reviews/check"],
+  },
+  {
+    id: "delivery-lead",
+    name: "Delivery lead",
+    does: "Builds the signed design, shows each condition is met and puts it live.",
+    group: "build",
+    starts: true,
+    with: "architecture-team",
+    routes: [],
   },
   {
     id: "assurance-team",

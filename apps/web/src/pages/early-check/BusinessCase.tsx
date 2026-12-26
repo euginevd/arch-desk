@@ -14,6 +14,7 @@ import type { CaseOption, CasePage, RequestsApi, WorkRequest } from "../../api";
 import { useChange } from "../../use-loaded";
 import { day } from "../../when";
 import { AfterCase } from "./AfterCase";
+import { Build } from "./Build";
 import { Notes } from "./Notes";
 import { WholeCheck } from "./parts";
 import { Requirements } from "./Requirements";
@@ -40,6 +41,7 @@ export function BusinessCase({
   request,
   first,
   name,
+  confirms,
   onChange,
   onGone,
 }: {
@@ -48,6 +50,8 @@ export function BusinessCase({
   /** The case as it opened. */
   first: CasePage;
   name: string;
+  /** They're a reviewer. */
+  confirms: boolean;
   onChange: (request: WorkRequest) => void;
   /** It isn't theirs any more. */
   onGone: () => void;
@@ -380,6 +384,7 @@ export function BusinessCase({
     <div className="request-both is-sponsor">
       {signed ? (
         <div className="request-side">
+          <Build api={api} request={request} onChange={onChange} confirms={confirms} />
           <Panel
             title="Business requirements"
             note={

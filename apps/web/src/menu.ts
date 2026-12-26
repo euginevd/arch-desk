@@ -12,6 +12,7 @@ import {
   Scale,
   ScrollText,
   ShieldCheck,
+  ShieldAlert,
   UsersRound,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -33,6 +34,7 @@ import { PortfolioPage } from "./pages/PortfolioPage";
 import { RequesterPage } from "./pages/RequesterPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
+import { SecurityRisksPage } from "./pages/SecurityRisksPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
 import { onlyRequests, seesRequests } from "./pages/early-check/words";
@@ -133,6 +135,19 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     product: "architecture-team",
     shows: can("decisions.read"),
     Page: DecisionsPage,
+  },
+  // For a reviewer who specialises in security.
+  {
+    id: "security-risks",
+    label: "Security risks",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: ShieldAlert,
+    shows: (me) =>
+      opens("architect", "security-risks.read")(me) &&
+      me.specialties.includes("security") &&
+      me.features.includes("threat-models"),
+    Page: SecurityRisksPage,
   },
   // Each add-on team brings its own item while an admin has it switched on.
   {

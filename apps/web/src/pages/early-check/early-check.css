@@ -675,3 +675,30 @@
 .approvals small {
   display: block;
 }
+
+/* ---------- The build ---------- */
+
+.build .request-part:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.build .request-part li .field {
+  margin-top: 8px;
+}
+
+.build .request-part li p {
+  overflow-wrap: anywhere;
+}
+
+.build-say {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 640px;
+}
+
+.build .request-part li .build-say .button {
+  margin: 0;
+}

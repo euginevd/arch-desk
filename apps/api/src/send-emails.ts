@@ -2,6 +2,8 @@ import type { Db } from "./db.ts";
 import type { EmailDetail, EmailKind } from "./emails.ts";
 import { hasFeature } from "./features.ts";
 import { followUp } from "./follow-up.ts";
+import { benefitsAreDue, peopleWith } from "./delivery.ts";
+import { designs } from "./designs.ts";
 import { emails } from "./emails.ts";
 import { failureOf, type Log } from "./log.ts";
 import type { Letter, Mail, Unsent } from "./mail.ts";
@@ -90,6 +92,10 @@ export function letterFor(
       subject: `Condition due soon: ${name}`,
       says: `A condition of the approval of "${name}" is due by ${day(row.detail.dueOn ?? "")}.`,
     },
+    "exception-due": {
+      subject: `Exception ending soon: ${name}`,
+      says: `An exception on "${name}" runs out on ${day(row.detail.dueOn ?? "")}. Extend it, or ask for the fix.`,
+    },
     "request-sent": {
       subject: `For you to back: ${name}`,
       says: `${by} is asking you to back a request: "${name}". It's one page, and nothing is spent by backing it.`,
@@ -129,6 +135,31 @@ export function letterFor(
     "design-ready": {
       subject: `Ready to design: ${name}`,
       says: `The money for "${name}" is approved. The business case and its requirements are ready for you or another solution architect to pick up.`,
+    },
+    "project-ready": {
+      subject: `Ready to mobilise: ${name}`,
+      says: `The money for "${name}" is approved. Its starter pack is ready for you or another project manager to pick up.`,
+    },
+    "build-ready": {
+      subject: `Ready to build: ${name}`,
+      says: `The design for "${name}" is signed. Its build pack is ready for you or another delivery lead to pick up.`,
+    },
+    "build-changed": {
+      subject: `This changed: ${name}`,
+      says: `${by} says something changed while building "${name}". It can't go live until the architect or a reviewer answers.`,
+    },
+    "build-answered": {
+      subject: `Your change was answered: ${name}`,
+      says: `${by} answered the change you raised on "${name}".`,
+    },
+    "results-ready": {
+      subject: `Test results for you to accept: ${name}`,
+      says: `Everything "${name}" had to show is confirmed. It can go live once you accept the results.`,
+    },
+    "went-live": { subject: `It's live: ${name}`, says: `${by} put "${name}" live.` },
+    "benefits-due": {
+      subject: `Did it deliver? ${name}`,
+      says: `"${name}" has been live for six months. Say whether it delivered what the business case promised.`,
     },
   }[row.kind];
   // The page for whichever side of the design they're on.
@@ -245,6 +276,36 @@ export async function remindOfConditions(db: Db): Promise<void> {
         owner: each.accountable?.id ?? null,
       });
     }
+  }
+}
+
+/** Tells the security reviewers, or its owner when there are none, before an exception runs out. */
+export async function remindOfExceptions(db: Db): Promise<void> {
+  const { rows } = await db.query<{ id: string }>("SELECT id FROM organisations ORDER BY id");
+  for (const { id: orgId } of rows) {
+    if (!(await hasFeature(db, orgId, "emails"))) continue;
+    const ending = (await designs(db).exceptions(orgId)).filter(({ state }) => state === "ending");
+    if (!ending.length) continue;
+    const security = await peopleWith(db, orgId, "security");
+    for (const { id, designId, endsOn, riskOwner } of ending) {
+      const to = security.length ? security : riskOwner ? [riskOwner.id] : [];
+      await emails(db).exceptionDue(orgId, designId, { id, endsOn }, to);
+    }
+  }
+}
+
+/** Asks each sponsor, once, whether what they paid for delivered. */
+export async function remindOfBenefits(db: Db): Promise<void> {
+  const { rows } = await db.query<{ id: string; org_id: string; sponsor_id: string }>(
+    `SELECT DISTINCT r.id, r.org_id, r.sponsor_id FROM requests r
+       JOIN request_approvals a ON a.request_id = r.id AND a.step = 'live' AND a.agreed
+      WHERE r.sponsor_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM request_approvals b WHERE b.request_id = r.id AND b.step = 'benefits')`,
+  );
+  for (const { id, org_id: orgId, sponsor_id: sponsorId } of rows) {
+    const sponsor = await findWorker(db, sponsorId);
+    const row = sponsor && (await requests(db).row(sponsor, id));
+    if (row && benefitsAreDue(row)) await emails(db).benefitsDue(orgId, id, sponsorId);
   }
 }
 

@@ -30,6 +30,8 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
   "architecture-team": "the server decides",
   requests: ["project_team", "requester", button("Check a request")],
   analyst: "the server decides",
+  "project-manager": "the server decides",
+  "delivery-lead": "the server decides",
   "assurance-team": ["named_architect", "home", link("Go-live")],
   "portfolio-team": ["named_architect", "home", link("Portfolio")],
   "threat-models": [
@@ -66,7 +68,7 @@ beforeEach(() => {
 
 function show(role: Role, page: string, features: readonly string[]) {
   at(page);
-  const kept = { kept: threatModel(), asked: null, ask: null };
+  const kept = { kept: threatModel(), asked: null, edit: false, ask: null };
   const model = aModel("sonnet", "Sonnet");
   return openApp(someone(role, { features: [...features] }), {
     home: { get: () => Promise.resolve(aHome()) },

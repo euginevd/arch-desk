@@ -9,7 +9,7 @@ import { passkeyData } from "./passkeys.ts";
 import { people, PeopleRefused } from "./people.ts";
 import { KEEP_DAYS, retention } from "./retention.ts";
 import { csvCell } from "./register.ts";
-import { ROLE_WORDS, ROLES } from "./roles.ts";
+import { ROLE_WORDS, ROLES, SPECIALTIES } from "./roles.ts";
 import { fresh, json, check, type On, stale, type WorkContext } from "./work.ts";
 
 // Settings: the workspace's name and logo, its teams, its people and the audit log. The sections
@@ -48,6 +48,7 @@ const AccessSchema = z.strictObject({
     .max(50)
     .default([])
     .transform((teams) => [...new Set(teams)]),
+  specialties: z.array(z.enum(SPECIALTIES)).optional(),
 });
 const ReviewerSchema = z.strictObject({ reviewer: z.string().max(60).nullable() });
 const PersonSchema = AccessSchema.extend({

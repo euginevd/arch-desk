@@ -29,6 +29,17 @@ const GONE: Readonly<Record<string, string>> = {
   rules_owner: "Rules owner",
   risk_audit: "Risk and audit",
 };
+/** What each step someone writes down is about. */
+const STEP_SAID: Record<string, string> = {
+  board: "Recorded the review board's answer",
+  money: "Recorded whether the money is approved",
+  team: "Recorded the team",
+  plan: "Recorded whether the plan is signed",
+  release: "Recorded whether the money is released",
+  results: "Answered on the test results",
+  live: "Put it live",
+  benefits: "Answered whether it delivered",
+};
 const REQUEST_RESULT: Readonly<Record<string, string>> = {
   "go-ahead": "go ahead",
   "use-existing": "use what we have",
@@ -166,6 +177,10 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     const from = d.from === "work-login" ? ", because their work login says so" : "";
     return words.charAt(0).toUpperCase() + words.slice(1) + from;
   },
+  "person.specialties": (d, n) =>
+    list(d.now).length
+      ? `Made ${n.person(d.person)} a ${several(list(d.now).map(text))} reviewer`
+      : `Took the security tag off ${n.person(d.person)}`,
   "person.teams": (d, n) => {
     const joined = several(list(d.joined).map(n.team));
     const left = several(list(d.left).map(n.team));
@@ -308,7 +323,14 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "request.join": (d) => `Joined request ${text(d.joined)}, and closed ${text(d.request)}`,
   "request.withdraw": (d) => `Took back request ${text(d.request)}`,
   "request.approval": (d) =>
-    `Recorded that ${d.step === "money" ? "the money" : "the review board"} ${d.agreed ? "agreed" : "said no"} to request ${text(d.request)}`,
+    `${STEP_SAID[text(d.step)] ?? text(d.step)}: ${d.agreed ? "yes" : "no"}, for request ${text(d.request)}`,
+  "request.project": (d) => `Picked up request ${text(d.request)} to run`,
+  "request.build": (d) => `Picked up request ${text(d.request)} to build`,
+  "delivery.change": (d) => `Said something changed while building ${text(d.request)}`,
+  "delivery.answer": (d) =>
+    `Answered a change on ${text(d.request)}: the signed design ${d.covered ? "still covers it" : "doesn't cover it"}`,
+  "requirement.link": (d) =>
+    `Added the ${d.what === "section" ? "part of the design" : "test"} for must-have ${text(d.requirement)} of ${text(d.request)}`,
   "request.design": (d) => `Picked up request ${text(d.request)} to design`,
   "request.draft": (d) => `Started the design for request ${text(d.request)}`,
   "requirements.finish": (d) => `Finished the business requirements for ${text(d.request)}`,
@@ -322,6 +344,9 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,
 
   // Ask the desk. The question itself is only the person's to read.
+  "threat-model.edit": (d) =>
+    `Changed threat model ${text(d.before)} of ${text(d.design)}, which made ${text(d.threatModel)}`,
+  "threat-model.sign": (d) => `Signed threat model ${text(d.threatModel)} of ${text(d.design)}`,
   "threat-model.ask": (d) =>
     `Asked for a threat model of ${text(d.design)}, version ${text(d.version)}`,
   "threat-model.write": (d) =>
@@ -403,6 +428,8 @@ export const AUDIT_KINDS = {
     "request.",
     "case.",
     "requirements.",
+    "requirement.",
+    "delivery.",
   ],
   rules: ["rules."],
   settings: [

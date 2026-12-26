@@ -54,9 +54,11 @@ describe("demo sign-in", () => {
       ["AML analyst", "Maeve"],
       ["Head of financial crime", "Ruth"],
       ["Analyst", "Bridget"],
-      ["Solution architect", "Sam"],
-      ["Enterprise security architect", "Alex"],
-      ["Enterprise architect", "Grace"],
+      ["Project manager", "Petra"],
+      ["Architect", "Sam"],
+      ["Reviewer", "Alex"],
+      ["Delivery lead", "Ravi"],
+      ["Lead reviewer", "Grace"],
       ["Application admin", "Jordan"],
     ]);
   });
@@ -74,10 +76,10 @@ describe("demo sign-in", () => {
       );
     const later = ["design", "transition", "operate"];
     for (const phase of later) await put(phase, false);
-    expect(await names()).toEqual(["Casey", "Maeve", "Ruth", "Bridget", "Jordan"]);
+    expect(await names()).toEqual(["Casey", "Maeve", "Ruth", "Bridget", "Petra", "Jordan"]);
     for (const phase of later) await put(phase, true);
     await put("initiate", false);
-    expect(await names()).toEqual(["Casey", "Sam", "Alex", "Grace", "Jordan"]);
+    expect(await names()).toEqual(["Casey", "Sam", "Alex", "Ravi", "Grace", "Jordan"]);
     await put("initiate", true);
   });
 
@@ -87,11 +89,12 @@ describe("demo sign-in", () => {
       name: "Sam",
       email: "sam@financialgroup.example",
       workspace: "Financial Group",
-      job: "Solution architect",
+      job: "Architect",
       logo: null,
       named: false,
       emails: true,
       roles: ["project_team"],
+      specialties: [],
       teams: [{ id: "claims", name: "Financial crime" }],
       // Everything but what starts off (features.ts), and the demo has the second team on.
       features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),
@@ -101,6 +104,8 @@ describe("demo sign-in", () => {
         "requests.check",
         "requests.message",
         "requests.read",
+        "builds.answer",
+        "builds.link",
         "requirements.write",
         "messages.read",
         "conversation.read",

@@ -51,7 +51,10 @@ const TrailSchema = z.object({
   at: z.string().nullable(),
 });
 export type TrailStep = z.infer<typeof TrailSchema>;
-const ApprovalStepSchema = z.enum(["board", "money"]);
+const ApprovalStepSchema = z.enum([
+  ...(["board", "money", "team", "plan", "release"] as const),
+  ...(["results", "live", "benefits"] as const),
+]);
 export type ApprovalStep = z.infer<typeof ApprovalStepSchema>;
 const ApprovalSchema = z.object({
   step: ApprovalStepSchema,
@@ -61,6 +64,67 @@ const ApprovalSchema = z.object({
   note: z.string().nullable(),
   by: z.string(),
   at: z.string(),
+});
+const ConditionSchema = z.object({
+  decisionId: z.string(),
+  n: z.number(),
+  text: z.string(),
+  dueOn: z.string(),
+  state: z.enum(["late", "soon", "later", "done"]),
+  accountable: z.object({ id: z.string(), name: z.string() }).nullable(),
+  evidence: z.array(
+    z.object({
+      kind: z.enum(["evidence", "more"]),
+      by: z.string(),
+      at: z.string(),
+      note: z.string(),
+      reference: z.string().nullable(),
+    }),
+  ),
+  done: z.object({ by: z.string(), at: z.string(), proof: z.string() }).nullable(),
+});
+export type BuildCondition = z.infer<typeof ConditionSchema>;
+const ChangeSchema = z.object({
+  id: z.string(),
+  words: z.string(),
+  by: z.string(),
+  at: z.string(),
+  answer: z
+    .object({ covered: z.boolean(), words: z.string(), by: z.string(), at: z.string() })
+    .nullable(),
+});
+export type DeliveryChange = z.infer<typeof ChangeSchema>;
+const MustSchema = z.object({
+  n: z.number(),
+  text: z.string(),
+  section: z.string().nullable(),
+  test: z.string().nullable(),
+  passed: z.boolean().nullable(),
+});
+export type BuildMust = z.infer<typeof MustSchema>;
+const DeliverySchema = z.object({
+  manager: z.string().nullable(),
+  lead: z.string().nullable(),
+  takes: z.enum(["project", "build"]).nullable(),
+  leads: z.boolean(),
+  links: z.boolean(),
+  answers: z.boolean(),
+  design: z
+    .object({
+      ...{ id: z.string(), name: z.string(), version: z.number(), decision: z.string() },
+      sections: z.array(z.string()),
+    })
+    .nullable(),
+  build: z
+    .object({
+      conditions: z.array(ConditionSchema),
+      changes: z.array(ChangeSchema),
+      musts: z.array(MustSchema),
+    })
+    .nullable(),
+  left: z.array(z.string()),
+  liveAt: z.string().nullable(),
+  benefitsOn: z.string().nullable(),
 });
 const RequirementsSchema = z.object({
   musts: z.string(),
@@ -97,6 +161,8 @@ const SummarySchema = z.object({
   trail: z.array(TrailSchema),
   /** The money is approved, and this person could pick it up to design. */
   designs: z.boolean(),
+  /** The same, to run the project or to build what was signed. */
+  takes: z.enum(["project", "build"]).nullable(),
 });
 export type WorkRequestSummary = z.infer<typeof SummarySchema>;
 
@@ -215,6 +281,7 @@ export const RequestSchema = SummarySchema.extend({
   /** What they started from it. Only that architect gets these. */
   draftId: z.string().nullable(),
   designId: z.string().nullable(),
+  delivery: DeliverySchema.nullable(),
   /** What the desk suggests. Only its sponsor gets it. */
   advice: z
     .object({ suggests: ResultSchema, why: z.string(), ask: z.string().nullable() })
@@ -301,7 +368,7 @@ export function createRequests(call: Call) {
     /** Writes down what someone outside arch-desk decided. */
     recordApproval: async (
       id: string,
-      json: { step: ApprovalStep; agreed: boolean; who: string; note: string },
+      json: { step: ApprovalStep; agreed: boolean; who?: string; note: string },
     ) =>
       RequestSchema.parse(await call(at("/requests", id, "approvals"), { method: "POST", json })),
     saveRequirements: async (id: string, json: Partial<Requirements>) =>
@@ -312,6 +379,38 @@ export function createRequests(call: Call) {
       ),
     pickUp: async (id: string) =>
       RequestSchema.parse(await call(at("/requests", id, "design", "take"), { method: "POST" })),
+    /** To run it, or to build what was signed. */
+    take: async (id: string, what: "project" | "build") =>
+      RequestSchema.parse(await call(at("/requests", id, what, "take"), { method: "POST" })),
+    raiseChange: async (id: string, words: string) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "changes"), { method: "POST", json: { words } }),
+      ),
+    answerChange: async (id: string, change: string, json: { covered: boolean; answer: string }) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "changes", change, "answer"), { method: "POST", json }),
+      ),
+    linkMust: async (
+      id: string,
+      n: number,
+      json: { section: string } | { test: string; passed: boolean },
+    ) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "musts", String(n)), { method: "PUT", json }),
+      ),
+    /** What shows a condition is met. A reviewer confirms it. */
+    showMet: async (id: string, { decisionId, n }: BuildCondition, note: string) => {
+      await call(at("/decisions", decisionId, "conditions", String(n), "evidence"), {
+        ...{ method: "POST", json: { note } },
+      });
+      return RequestSchema.parse(await call(at("/requests", id)));
+    },
+    confirmMet: async (id: string, { decisionId, n }: BuildCondition, proof: string) => {
+      await call(at("/decisions", decisionId, "conditions", String(n), "done"), {
+        ...{ method: "POST", json: { proof } },
+      });
+      return RequestSchema.parse(await call(at("/requests", id)));
+    },
     /** Answers with the draft's id. */
     startDesign: async (id: string) =>
       z
@@ -320,6 +419,7 @@ export function createRequests(call: Call) {
   };
 }
 /** What a stage made, as a PDF. */
-export const stagePageUrl = (id: string, page: "request" | "case" | "requirements") =>
+export type StagePageId = "request" | "case" | "requirements" | "starter" | "build";
+export const stagePageUrl = (id: string, page: StagePageId) =>
   `/api/work${at("/requests", id, "pages", page)}`;
 export type RequestsApi = ReturnType<typeof createRequests>;

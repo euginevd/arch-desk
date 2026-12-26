@@ -76,6 +76,11 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                   {person.roles.map((role) => (
                     <Badge key={role}>{roleName(role)}</Badge>
                   ))}
+                  {person.specialties.map((each) => (
+                    <Badge key={each} tone="info">
+                      {each}
+                    </Badge>
+                  ))}
                   <LinkButton
                     aria-label={`Change ${person.name}`}
                     onClick={() => {

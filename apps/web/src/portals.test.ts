@@ -19,7 +19,9 @@ it("gives each role its portal", () => {
     ["requester", ["requester"]],
     ["sponsor", ["requester"]],
     ["analyst", ["requester"]],
+    ["project_manager", ["requester"]],
     ["project_team", ["requester"]],
+    ["delivery_lead", ["requester"]],
     ["named_architect", ["architect"]],
     ["lead_reviewer", ["architect"]],
     ["administrator", ["admin"]],
@@ -35,14 +37,16 @@ it("offers demo people the server has, who can open that portal's first page", (
     requester: "requester",
     sponsor: "sponsor",
     analyst: "analyst",
+    "project-manager": "project_manager",
     "project-team": "project_team",
     "named-architect": "named_architect",
+    "delivery-lead": "delivery_lead",
     "chief-architect": "lead_reviewer",
     administrator: "administrator",
   } as const;
   for (const id of PORTAL_IDS) {
     const { demo, page } = PORTALS[id];
-    expect(demo).toHaveLength({ requester: 4, architect: 2, admin: 1 }[id]);
+    expect(demo).toHaveLength({ requester: 6, architect: 2, admin: 1 }[id]);
     for (const key of demo) {
       expect(TEST_ACCOUNTS.map((account) => account.key)).toContain(key);
       const me = someone(people[key]);

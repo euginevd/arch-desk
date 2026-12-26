@@ -12,8 +12,8 @@ import "./features.css";
 
 /** The three columns. A phase's own switch is in its panel's head, and the last two have none. */
 const COLUMNS: readonly (readonly { group: Feature["group"]; title?: string }[])[] = [
-  [{ group: "initiate" }, { group: "business-case" }, { group: "design" }],
-  [{ group: "transition" }, { group: "operate" }],
+  [{ group: "initiate" }, { group: "business-case" }, { group: "mobilise" }, { group: "design" }],
+  [{ group: "build" }, { group: "transition" }, { group: "operate" }],
   [
     { group: "every-phase", title: "Every phase" },
     { group: "ai-and-testing", title: "AI and testing" },

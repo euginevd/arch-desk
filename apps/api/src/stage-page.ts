@@ -1,4 +1,5 @@
 import type { Approval } from "./approvals.ts";
+import type { SignedWords } from "./delivery.ts";
 import {
   chosenIn,
   COST,
@@ -12,14 +13,15 @@ import {
 } from "./requirements.ts";
 import type { WorkRequest } from "./requests.ts";
 
-// What each stage made, as a page to download: the request, the business case and the business
-// requirements. A design has its evidence pack. They're written from what's saved, as Markdown, and
+// What each stage made, as a page to download: the request, the business case, the business
+// requirements, and what a project manager and a delivery lead start from. A design has its evidence pack. They're written from what's saved, as Markdown, and
 // pdf-file.ts draws them.
 
-export const STAGE_PAGES = ["request", "case", "requirements"] as const;
+export const STAGE_PAGES = ["request", "case", "requirements", "starter", "build"] as const;
 export type StagePage = (typeof STAGE_PAGES)[number];
 export const STAGE_NAMES: Record<StagePage, string> = {
   ...{ request: "Request", case: "Business case", requirements: "Business requirements" },
+  ...{ starter: "Starter pack", build: "Build pack" },
 };
 const RESULT = { "go-ahead": "Go ahead", "use-existing": "Use what we have", "not-now": "Not now" };
 
@@ -36,7 +38,11 @@ const approved = (step: Approval | undefined) =>
   step && `${step.agreed ? "Agreed" : "Said no"}: ${step.who}, ${day(step.at)}`;
 
 /** Null when this person can't read it, or there isn't one yet. */
-export function stagePage(request: WorkRequest, which: StagePage): string | null {
+export function stagePage(
+  request: WorkRequest,
+  which: StagePage,
+  signed: SignedWords | null = null,
+): string | null {
   const { casePage, requirements, page, answers, decided, approvals } = request;
   const name = flat(request.title ?? request.words).slice(0, 160);
   const said = (step: Approval["step"]) => approved(approvals.find((each) => each.step === step));
@@ -121,6 +127,72 @@ export function stagePage(request: WorkRequest, which: StagePage): string | null
         ...part("How critical", linesOf(requirements.critical).map(flat).join("\n\n")),
         ...part("Limits", linesOf(requirements.limits).map(flat).join("\n\n")),
       ],
+    starter: () => {
+      if (!casePage || !requirements || !said("money")) return null;
+      const chosen = chosenIn(casePage);
+      return [
+        ...top([
+          ["Sponsor", request.sponsor],
+          ["Project manager", request.delivery?.manager ?? "Nobody yet"],
+          ["Review board", said("board") ?? null],
+          ["Money approved", said("money") ?? null],
+          ["Team named", said("team") ?? "Not yet"],
+          ["Plan signed", said("plan") ?? "Not yet"],
+          ["Money released", said("release") ?? "Not yet"],
+        ]),
+        ...part("Why we're doing it", linesOf(casePage.problem).map(flat).join("\n\n")),
+        ...part("What we're doing", `**${flat(chosen.name)}.** ${flat(chosen.about)}`),
+        ...part("What it must do", numbered(requirements.musts)),
+        ...part(
+          "What it costs",
+          `${money(chosen.once)} to set up, ${money(chosen.yearly)} a year to run, and it saves ${money(chosen.saves)} a year.`,
+        ),
+        ...part("How we'll know it worked", linesOf(casePage.measures).map(flat).join("\n\n")),
+        ...part("Risks to manage", flat(chosen.risks)),
+        ...part("Still to find out", casePage.gaps.map((each) => `- ${flat(each)}`).join("\n")),
+        ...part(
+          "People to have in the plan",
+          page.path?.steps.map(({ who, does }) => `- **${flat(who)}:** ${flat(does)}`).join("\n") ??
+            "",
+        ),
+      ];
+    },
+    build: () => {
+      const build = request.delivery?.build;
+      if (!build || !signed) return null;
+      return [
+        ...top([
+          ["Sponsor", request.sponsor],
+          ["Solution architect", request.architect],
+          ["Delivery lead", request.delivery?.lead ?? "Nobody yet"],
+          ["Signed design", `Version ${String(signed.version)}, decision ${signed.decision}`],
+        ]),
+        ...part(
+          "Conditions to meet",
+          build.conditions
+            .map((each) => `- ${flat(each.text)} Due ${day(each.dueOn)}.`)
+            .join("\n") || "None.",
+        ),
+        ...part(
+          "What it must do",
+          build.musts
+            .map(
+              ({ n, text, section }) =>
+                `${String(n)}. ${flat(text)}${section ? ` (see "${flat(section)}")` : ""}`,
+            )
+            .join("\n"),
+        ),
+        ...part(
+          "Standards it has to follow",
+          signed.standards
+            .map(({ id, name: title, owner }) => `- ${id}: ${flat(title)}. Ask ${flat(owner)}.`)
+            .join("\n"),
+        ),
+        "## The signed design",
+        // Its headings go one level down, under this one.
+        signed.text?.replaceAll(/^(#{1,4}) /gm, "#$1 ") ?? "Its words have been deleted.",
+      ];
+    },
   };
   return lines[which]()?.join("\n\n") ?? null;
 }

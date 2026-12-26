@@ -13,7 +13,7 @@ import {
   setFeature,
 } from "./features.ts";
 import { memoryStore } from "./files.ts";
-import { can, ROLES } from "./roles.ts";
+import { can, ROLES, ROLE_SWITCH } from "./roles.ts";
 import { testDb } from "./testing.ts";
 import { workApp } from "./testing-work.ts";
 import type { Method } from "./work.ts";
@@ -25,6 +25,8 @@ const PEOPLE = {
   requester: "p-maeve",
   sponsor: "p-ruth",
   analyst: "p-bridget",
+  project_manager: "p-petra",
+  delivery_lead: "p-ravi",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -96,7 +98,11 @@ describe("each feature on the server", () => {
       const other = FEATURES.filter((each) => each !== id && !needsIt.some((one) => one === each));
       await setFeature(db, { orgId: ORG, feature: id, on: false, byId: JORDAN });
       for (const { method, path, action } of own) {
-        expect(await ask(method, path, action), path).toMatchObject(refused);
+        // A role that has a switch of its own goes too, so that's what it's refused for.
+        const role = ROLES.find((each) => can([each], action));
+        const own = role && ROLE_SWITCH[role];
+        const gone = own && !other.includes(own) ? { status: 403 } : refused;
+        expect(await ask(method, path, action), path).toMatchObject(gone);
       }
       // Only this one went, and whatever can't work without it.
       expect(await featuresOn(db, ORG)).toEqual(other);
@@ -164,7 +170,10 @@ describe("the Features page's routes", () => {
     await flip(app, "requests", false);
     await flip(app, "threat-models", false);
     const before = await featuresOn(db, ORG);
-    const inDesign = FEATURE_LIST.filter(({ group }) => group === "design").map(({ id }) => id);
+    // Building needs a signed design, so it goes too.
+    const inDesign = FEATURE_LIST.filter(
+      ({ id, group }) => group === "design" || id === "delivery-lead",
+    ).map(({ id }) => id);
     expect((await flip(app, "design", false)).status).toBe(200);
     expect(await featuresOn(db, ORG)).toEqual(before.filter((each) => !inDesign.includes(each)));
     expect((await view(app)).find(({ id }) => id === "private-check")).toMatchObject({

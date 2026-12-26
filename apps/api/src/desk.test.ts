@@ -296,6 +296,8 @@ describe("what it can read", () => {
       requester: ["p-maeve", []],
       sponsor: ["p-ruth", []],
       analyst: ["p-bridget", []],
+      project_manager: ["p-petra", []],
+      delivery_lead: ["p-ravi", []],
     } satisfies Record<Role, [string, string[]]>;
     for (const [role, [person, can]] of Object.entries(roles)) {
       for (const tool of [

@@ -37,18 +37,58 @@ export function EarlyChecksPage(props: PageProps) {
   return id ? <RequestPage key={id} {...props} id={id} /> : <All {...props} />;
 }
 
+/** Each says where they come into the lifecycle, and what they do there. */
+const OPENERS = {
+  backs: {
+    asks: "What should go ahead",
+    says: "People have asked you to sponsor these. Decide which ones go ahead, then sign the business case for each, or write it yourself.",
+    none: "Each one shows here once someone sends it to you.",
+  },
+  writes: {
+    asks: "What's worth paying for",
+    says: "A sponsor has backed these. Pick one up, check Claude's draft, work out the numbers and send it to be signed.",
+    none: "Each one shows here once its sponsor backs it.",
+  },
+  runs: {
+    asks: "What's ready to start",
+    says: "The money for these is approved. Pick one up with its starter pack, then record the team, the signed plan and the money being released.",
+    none: "Each one shows here once its money is approved.",
+  },
+  builds: {
+    asks: "What's ready to build",
+    says: "The designs for these are signed. Pick one up with its build pack, show each condition is met, and put it live once it's all confirmed.",
+    none: "Each one shows here once its design is signed.",
+  },
+};
+
 function All({ api, me }: PageProps) {
   const { data: requests, error } = useLoaded(api.requests.list);
   const checks = me.can.includes("requests.check");
   const backs = me.can.includes("requests.back");
   const writes = me.can.includes("cases.queue");
+  const runs = me.can.includes("projects.run");
+  const builds = me.can.includes("builds.run");
   const reads = me.can.includes("audit.read");
+  /** What someone who came for other people's requests does with them. */
+  const opener = backs
+    ? OPENERS.backs
+    : writes
+      ? OPENERS.writes
+      : runs
+        ? OPENERS.runs
+        : builds
+          ? OPENERS.builds
+          : null;
   /** They came to do someone else's request, so raising their own is behind a button. */
   const [raising, setRaising] = useState(false);
   const titles: [Group, string][] = [
     ["waiting", "Waiting on you"],
     ["queue", "Ready to write up"],
     ["designs", "Ready to design"],
+    [
+      "takes",
+      builds && !runs ? "Ready to build" : runs && !builds ? "Ready to plan" : "Ready to pick up",
+    ],
     ["yours", "Your requests"],
     ["backs", "You sponsor"],
     ["writes", "Cases you wrote"],
@@ -56,19 +96,14 @@ function All({ api, me }: PageProps) {
   ];
   return (
     <div className="requests-all">
-      {checks && (raising || (!backs && !writes)) ? (
+      {checks && (raising || (!opener && !reads)) ? (
         <Start api={api.requests} name={me.name} />
-      ) : backs || writes ? (
+      ) : opener ? (
         <div className="ink-panel requests-start">
           <h1>
-            {backs ? "What should go ahead" : "What's worth paying for"},{" "}
-            <em>{me.name.split(" ")[0]}?</em>
+            {opener.asks}, <em>{me.name.split(" ")[0]}?</em>
           </h1>
-          <p>
-            {backs
-              ? "People have asked you to sponsor these. Decide which ones go ahead, then sign the business case for each, or write it yourself."
-              : "A sponsor has backed these. Pick one up, check Claude's draft, work out the numbers and send it to be signed."}
-          </p>
+          <p>{opener.says}</p>
           {checks && (
             <div>
               <Button
@@ -96,13 +131,11 @@ function All({ api, me }: PageProps) {
         </>
       ) : !requests.length ? (
         <EmptyState title="No requests yet.">
-          {backs
-            ? "Each one shows here once someone sends it to you."
-            : writes
-              ? "Each one shows here once its sponsor backs it."
-              : checks
-                ? "Each one you check shows here."
-                : "Each one shows here once it's with a sponsor."}
+          {opener
+            ? opener.none
+            : checks && !reads
+              ? "Each one you check shows here."
+              : "Each one shows here once it's with a sponsor."}
         </EmptyState>
       ) : (
         <>

@@ -22,10 +22,22 @@ import {
 import { emails } from "./emails.ts";
 import { inventory } from "./inventory.ts";
 import { enqueue } from "./jobs.ts";
-import { can, CAN, type Worker } from "./roles.ts";
+import { can, CAN, signs, type Worker } from "./roles.ts";
 import { requirements } from "./request-design.ts";
 import { type Requirements, startingWith, missingIn } from "./requirements.ts";
 import { rules } from "./rules.ts";
+import {
+  benefitsAreDue,
+  type Build,
+  buildsOf,
+  buildTurn,
+  couldBuild,
+  couldManage,
+  delivery,
+  deliveryOf,
+  type DeliveryView,
+  managesProjects,
+} from "./delivery.ts";
 import { trailOf, type TrailStep } from "./trail.ts";
 import { secret, secretJson } from "./vault.ts";
 
@@ -91,8 +103,10 @@ export interface WorkRequestSummary {
   asks: "you" | "them" | null;
   /** Every step, who has it and since when. Empty for one that closed without being sent. */
   trail: TrailStep[];
-  /** The money is approved, and this person could pick it up to design. */
+  /** What's before it is done, and this person could pick it up to design. */
   designs: boolean;
+  /** The same, to run the project or to build what was signed. */
+  takes: DeliveryView["takes"];
 }
 export interface RequestTurn {
   id: string;
@@ -137,6 +151,7 @@ export interface WorkRequest extends WorkRequestSummary {
   /** The draft or the design they started, for that architect alone. */
   draftId: string | null;
   designId: string | null;
+  delivery: DeliveryView | null;
   /** Only its sponsor gets it. */
   advice: Advice | null;
   advising: boolean;
@@ -190,6 +205,14 @@ export interface Row {
   design_status: string | null;
   design_at: Date | null;
   approvals: Approval[];
+  manager_id: string | null;
+  manager_name: string | null;
+  manager_at: Date | null;
+  lead_id: string | null;
+  lead_name: string | null;
+  lead_at: Date | null;
+  /** What's been shown so far. Null until its design is signed. */
+  build: Build | null;
   /** When anything last happened to it. */
   moved_at: Date | null;
 }
@@ -213,26 +236,39 @@ const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
     approvals: row.approvals,
     analysts: worker.features.includes("analyst"),
     designs: worker.features.includes("architecture-team"),
+    projects: managesProjects(row, worker),
+    builds: worker.features.includes("delivery-lead") || row.lead_id !== null,
   }),
   designs: couldDesign(row, worker),
+  takes: couldManage(row, worker) ? "project" : couldBuild(row, worker) ? "build" : null,
 });
 export const agreedTo = ({ approvals }: Row, step: ApprovalStep) =>
   approvals.some((each) => each.step === step && each.agreed);
 /** Solution architects pick up what's paid for. */
 export const couldDesign = (row: Row, worker: Worker): boolean =>
-  agreedTo(row, "money") &&
+  agreedTo(row, managesProjects(row, worker) ? "release" : "money") &&
   row.architect_id === null &&
   can(worker.roles, "designs.submit") &&
   worker.features.includes("architecture-team");
-/** Whoever writes the case or sponsors it can write down the next approval, or put the last one right. */
-export const couldRecord = (row: Row, worker: Worker): ApprovalStep | null =>
-  row.case_status !== "signed" ||
-  row.architect_id !== null ||
-  (row.writer_id !== worker.id && row.sponsor_id !== worker.id)
-    ? null
-    : agreedTo(row, "board")
-      ? "money"
-      : "board";
+/**
+ * What this person can write down now, or put right. The case's writer and its sponsor have the first
+ * two, the project manager the next three, and the last are the sponsor's and the delivery lead's own.
+ */
+export function couldRecord(row: Row, worker: Worker): ApprovalStep | null {
+  if (row.case_status !== "signed") return null;
+  const [sponsors, leads] = [row.sponsor_id === worker.id, row.lead_id === worker.id];
+  const turn = buildTurn(row);
+  if (turn === "benefits") return sponsors && benefitsAreDue(row) ? "benefits" : null;
+  if (turn === "live" && leads) return "live";
+  if (turn === "results" || turn === "live") return sponsors ? "results" : null;
+  if (row.build || row.architect_id !== null) return null;
+  if (row.manager_id !== null) {
+    if (row.manager_id !== worker.id) return null;
+    return !agreedTo(row, "team") ? "team" : agreedTo(row, "plan") ? "release" : "plan";
+  }
+  if (row.writer_id !== worker.id && !sponsors) return null;
+  return agreedTo(row, "board") ? "money" : "board";
+}
 /** Its writer has them from the start, and the architect once they've picked it up. */
 export const editsThem = (row: Row, worker: Worker): boolean =>
   row.finished_at === null && (row.writer_id === worker.id || row.architect_id === worker.id);
@@ -242,15 +278,40 @@ const waitsOn = (row: Row, worker: Worker): boolean =>
     : row.case_status === "signed"
       ? afterSigning(row, worker)
       : (row.status === "sent" || row.case_status === "sent") && row.sponsor_id === worker.id;
-/** The approvals to write down, then the requirements to finish and the design to start. */
+/** The approvals to write down, the requirements to finish, the design to start, then the build. */
 const afterSigning = (row: Row, worker: Worker): boolean =>
-  row.architect_id === null
-    ? row.writer_id === worker.id &&
-      !agreedTo(row, "money") &&
-      !row.approvals.some(({ agreed }) => !agreed)
-    : asksOf(row, worker) !== "them" &&
-      ((row.finished_at === null && row.writer_id === worker.id) ||
-        (row.design_id === null && row.architect_id === worker.id));
+  row.build !== null
+    ? buildWaits(row, worker)
+    : row.architect_id === null
+      ? !row.approvals.some(({ agreed }) => !agreed) &&
+        (row.manager_id === null
+          ? row.writer_id === worker.id && !agreedTo(row, "money")
+          : row.manager_id === worker.id && !agreedTo(row, "release"))
+      : asksOf(row, worker) !== "them" &&
+        ((row.finished_at === null && row.writer_id === worker.id) ||
+          (row.design_id === null && row.architect_id === worker.id));
+const buildWaits = (row: Row, worker: Worker): boolean => {
+  switch (buildTurn(row)) {
+    case "change":
+      // Once it's answered and the design doesn't cover it, the architect has a new version to send.
+      return (
+        row.lead_id !== worker.id &&
+        (row.architect_id === worker.id ||
+          (signs(worker) && row.build?.changes.some(({ answer }) => !answer) === true))
+      );
+    case "build":
+    case "live":
+      return row.lead_id === worker.id;
+    case "confirm":
+      return signs(worker);
+    case "results":
+      return row.sponsor_id === worker.id;
+    case "benefits":
+      return row.sponsor_id === worker.id && benefitsAreDue(row);
+    default:
+      return false;
+  }
+};
 /**
  * Who asks and who answers: the sponsor asks whoever raised it, then the case's writer does. The
  * architect asks the writer. So only a message from the one who asks waits on anyone.
@@ -277,6 +338,11 @@ const readsCase = (row: Row, worker: Worker): boolean =>
   (row.sponsor_id === worker.id ||
     row.writer_id === worker.id ||
     row.architect_id === worker.id ||
+    row.manager_id === worker.id ||
+    row.lead_id === worker.id ||
+    couldManage(row, worker) ||
+    couldBuild(row, worker) ||
+    (row.design_id !== null && signs(worker)) ||
     couldTake(row, worker) ||
     couldDesign(row, worker) ||
     can(worker.roles, "audit.read") ||
@@ -324,6 +390,7 @@ const afterCase = (row: Row, worker: Worker, reads: boolean) => {
     ...{ editsRequirements: edits, finishes: edits && row.architect_id !== null },
     ...{ architect: row.architect_name, designing: own },
     ...{ draftId: own ? row.draft_id : null, designId: own ? row.design_id : null },
+    delivery: reads ? { ...deliveryOf(row, worker), design: null } : null,
   };
 };
 
@@ -353,13 +420,16 @@ export function requests(db: Db) {
               c.returned AS case_returned, c.signed_at AS case_signed_at, c.writer_id,
               w.name AS writer_name, q.page AS requirements, q.architect_id, h.name AS architect_name,
               q.picked_at, q.finished_at, q.draft_id, q.design_id, d.status AS design_status,
-              d.at AS design_at,
+              d.at AS design_at, y.manager_id, m.name AS manager_name, y.manager_at,
+              y.lead_id, e.name AS lead_name, y.lead_at,
               GREATEST(r.asked_at, d.at, (SELECT max(l.at) FROM audit_log l
                 WHERE l.org_id = r.org_id AND l.detail ->> 'request' = r.id)) AS moved_at
          FROM requests r JOIN people a ON a.id = r.asked_by LEFT JOIN people s ON s.id = r.sponsor_id
          LEFT JOIN business_cases c ON c.request_id = r.id LEFT JOIN people w ON w.id = c.writer_id
          LEFT JOIN business_requirements q ON q.request_id = r.id
          LEFT JOIN people h ON h.id = q.architect_id
+         LEFT JOIN request_delivery y ON y.request_id = r.id
+         LEFT JOIN people m ON m.id = y.manager_id LEFT JOIN people e ON e.id = y.lead_id
          LEFT JOIN LATERAL (SELECT v.status, v.updated_at AS at
                               FROM design_reviews v WHERE v.design_id = q.design_id
                              ORDER BY v.design_version DESC LIMIT 1) d ON true
@@ -367,6 +437,8 @@ export function requests(db: Db) {
           AND (r.asked_by = $2 OR (r.sponsor_id = $2 AND r.status <> 'withdrawn')
             OR EXISTS (SELECT 1 FROM request_joins j WHERE j.request_id = r.id AND j.person_id = $2)
             OR c.writer_id = $2 OR ($5 AND c.status = 'open' AND c.writer_id IS NULL)
+            OR y.manager_id = $2 OR y.lead_id = $2 OR ($7 AND q.design_id IS NOT NULL)
+            OR ($8 AND d.status = 'signed' AND y.lead_id IS NULL)
             OR q.architect_id = $2 OR ($6 AND q.architect_id IS NULL AND (
                  SELECT p.agreed FROM request_approvals p WHERE p.request_id = r.id AND p.step = 'money'
                   ORDER BY p.id DESC LIMIT 1))
@@ -375,7 +447,10 @@ export function requests(db: Db) {
       [
         ...[worker.orgId, worker.id, id ?? null, can(worker.roles, "audit.read")],
         can(worker.roles, "cases.queue"),
-        can(worker.roles, "designs.submit") && worker.features.includes("architecture-team"),
+        (can(worker.roles, "designs.submit") && worker.features.includes("architecture-team")) ||
+          can(worker.roles, "projects.run"),
+        signs(worker),
+        can(worker.roles, "builds.run"),
       ],
     );
     if (!rows.length) return [];
@@ -386,8 +461,10 @@ export function requests(db: Db) {
         WHERE a.request_id = ANY($1::text[]) ORDER BY a.request_id, a.step, a.id DESC`,
       [rows.map((row) => row.id)],
     );
+    const builds = await buildsOf(from, worker.orgId, rows);
     return rows.map((row) => ({
       ...row,
+      build: builds.get(row.id) ?? null,
       approvals: given
         .filter(({ request }) => request === row.id)
         .map(({ step, agreed, who, note, by, at }) => ({
@@ -498,7 +575,12 @@ export function requests(db: Db) {
   return {
     ...cases({ db, take, audit }),
     ...requirements({ db, take, audit }),
+    ...delivery({ db, take, audit }),
     list: async (worker: Worker) => (await seen(db, worker)).map((row) => summary(row, worker)),
+    /** One request as it's saved, or null when this person can't see it. */
+    row: async (worker: Worker, id: string): Promise<Row | null> =>
+      (await seen(db, worker, id))[0] ?? null,
+
     async open(worker: Worker, id: string): Promise<WorkRequest | null> {
       const [row] = await seen(db, worker, id);
       if (!row) return null;
@@ -522,13 +604,20 @@ export function requests(db: Db) {
           [id],
         ),
       ]);
-      return whole(row, worker, {
+      const request = whole(row, worker, {
         talk: talk.rows,
         notes: notes.rows.map(({ by_id, at, ...each }) => ({
           ...{ ...each, own: by_id === worker.id, at: iso(at) },
         })),
         joined: joined.rows.map(({ name }) => name),
       });
+      if (request.delivery && row.build) {
+        request.delivery.design = await delivery({ db, take, audit }).signedDesign(
+          worker.orgId,
+          row.design_id,
+        );
+      }
+      return request;
     },
 
     /** What could fit this request, for the desk to pick from before it asks anything. */

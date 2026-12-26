@@ -156,6 +156,8 @@ export interface ExceptionView extends Exception {
   team: { id: string; name: string };
   decisionId: string;
   level: Finding["level"];
+  /** The security reviewer raised it, so it's an exception to a security rule. */
+  security: boolean;
   /**
    * "ending" is within 30 days, and "ended" is past its date with nothing decided since. "closed"
    * means a newer decision took the place of the one it belongs to, the design was sent back or
@@ -599,6 +601,7 @@ export function designs(db: Db) {
       decision_id: string;
       decision_status: DecisionRecord["status"];
       level: Finding["level"];
+      security: boolean;
       finding_id: string;
       rule: string;
       title: string;
@@ -621,6 +624,8 @@ export function designs(db: Db) {
       // An extension covers the same finding, so a request for the fix stays with it.
       `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name, e.ends_on - ${TODAY} AS days_left,
               d.name AS design_name, t.id AS team_id, t.name AS team_name, f.level,
+              EXISTS (SELECT 1 FROM jsonb_array_elements_text(f.body -> 'raisedBy') AS raised (by)
+                       WHERE raised.by LIKE 'security-architect@%') AS security,
               r.id AS decision_id, r.status AS decision_status,
               q.asked_by, q.asked_at, q.note AS asked_note, w.person_id AS owner_id,
               w.name AS owner_name, z.name AS closed_by, c.closed_at, c.reason AS closed_reason
@@ -668,6 +673,7 @@ export function designs(db: Db) {
         team: { id: row.team_id, name: row.team_name },
         decisionId: row.decision_id,
         level: row.level,
+        security: row.security,
         state:
           row.closed_at || ["superseded", "sent-back", "rejected"].includes(row.decision_status)
             ? "closed"

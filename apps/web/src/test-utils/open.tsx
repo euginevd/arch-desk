@@ -10,8 +10,10 @@ const NAMES: Record<Role, string> = {
   requester: "Maeve",
   sponsor: "Ruth",
   analyst: "Bridget",
+  project_manager: "Petra",
   project_team: "Sam",
   named_architect: "Alex",
+  delivery_lead: "Ravi",
   lead_reviewer: "Grace",
   administrator: "Jordan",
 };
@@ -26,6 +28,7 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     job: ROLE_WORDS[role].name,
     logo: null,
     roles: [role],
+    specialties: role === "named_architect" ? ["security"] : [],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
     // Everything but the team a new workspace starts without.
     features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),

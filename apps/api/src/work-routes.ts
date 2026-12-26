@@ -162,6 +162,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
                 {
                   key,
                   job: jobOf(personId, worker.roles, config),
+                  specialties: worker.specialties,
                   name: worker.name,
                   company: worker.orgName,
                 },
@@ -358,7 +359,20 @@ const jobOf = (id: string, roles: readonly Role[], config: Config) =>
 
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
 const me = (
-  { id, name, email, orgName, roles, teams, features, logo, named, workLogin, emails }: Worker,
+  {
+    id,
+    name,
+    email,
+    orgName,
+    roles,
+    teams,
+    features,
+    logo,
+    named,
+    workLogin,
+    emails,
+    specialties,
+  }: Worker,
   config: Config,
 ) => ({
   name,
@@ -368,6 +382,8 @@ const me = (
   named,
   logo: logo && `${WORK.prefix}/workspace/logo?v=${logo.slice(0, 12)}`,
   roles,
+  /** What they specialise in as a reviewer, such as security. */
+  specialties,
   teams,
   features,
   can: allowed(roles),

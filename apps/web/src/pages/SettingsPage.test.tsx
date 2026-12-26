@@ -26,6 +26,7 @@ beforeEach(() => {
         name: "Jordan",
         email: JORDAN.email,
         roles: ["administrator"],
+        specialties: [],
         teams: [],
         joined: true,
         ...{ lastActive: null, away: false },
@@ -36,6 +37,7 @@ beforeEach(() => {
         name: "Sam",
         email: "sam@financialgroup.example",
         roles: ["project_team"],
+        specialties: [],
         teams: ["claims"],
         joined: false,
         ...{ lastActive: null, away: false },
@@ -136,6 +138,7 @@ describe("Users and roles", () => {
         person: {
           ...{ id: "p-new", joined: false, workLogin: false, lastActive: null, away: false },
           ...person,
+          specialties: person.specialties ?? [],
         },
       }),
     );
@@ -153,6 +156,7 @@ describe("Users and roles", () => {
       name: "Noor Haddad",
       email: "noor@x.example",
       roles: ["project_team"],
+      specialties: [],
       teams: ["cards"],
     });
     const made = await screen.findByRole("dialog", { name: "A sign-in link for Noor Haddad" });
@@ -189,6 +193,7 @@ describe("Users and roles", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(changePerson).toHaveBeenCalledWith("p-kim", {
       roles: ["administrator", "project_team"],
+      specialties: [],
       teams: ["claims"],
     });
   });

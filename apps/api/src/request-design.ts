@@ -1,9 +1,10 @@
 import type { z } from "zod";
-import type { ApprovalSchema } from "./approvals.ts";
+import { type ApprovalSchema, APPROVALS, type ApprovalStep, OWN_WORD } from "./approvals.ts";
 import type { Db } from "./db.ts";
 import { sectionsFrom } from "./design-start.ts";
 import { DesignRefused, sha256 } from "./designs.ts";
 import { drafts } from "./drafts.ts";
+import { managesProjects, peopleWith } from "./delivery.ts";
 import { emails } from "./emails.ts";
 import {
   couldDesign,
@@ -20,6 +21,30 @@ import { secret, secretJson } from "./vault.ts";
 
 // From a signed business case to a design (docs/requests.md): the approvals people write down, the
 // business requirements, and the draft a solution architect starts from everything before it.
+
+/** The steps each person writes down, so one can only put right what's theirs. */
+const GROUPS: readonly (readonly ApprovalStep[])[] = [
+  ["board", "money"],
+  ["team", "plan", "release"],
+];
+const mayFix = (step: ApprovalStep, next: ApprovalStep) =>
+  APPROVALS.indexOf(step) < APPROVALS.indexOf(next) &&
+  GROUPS.some((group) => group.includes(step) && group.includes(next));
+
+/** An AI system also needs its own signed go, where that's switched on. */
+async function checkGoLive(tx: Db, worker: Worker, row: Row): Promise<void> {
+  if (!worker.features.includes("assurance-team") || !row.design_id) return;
+  const { rows } = await tx.query<{ ai: boolean; go: boolean }>(
+    `SELECT d.ai_system AS ai, EXISTS (
+              SELECT 1 FROM decision_records r WHERE r.design_id = d.id AND r.kind = 'go-live'
+                 AND r.status = 'signed' AND r.result IN ('go', 'go-with-conditions')) AS go
+       FROM designs d WHERE d.id = $1`,
+    [row.design_id],
+  );
+  if (rows[0]?.ai && !rows[0].go) {
+    throw new DesignRefused("not-ready", "It's an AI system, so its go-live decision comes first.");
+  }
+}
 
 export function requirements({
   db,
@@ -43,25 +68,50 @@ export function requirements({
         const row = await takeBacked(tx, worker, id);
         const next = couldRecord(row, worker);
         if (!next) throw new DesignRefused("not-yours", "You can't record this one.");
-        if (step === "money" && next !== "money") {
-          throw new DesignRefused("not-ready", "The review board comes first.");
+        // One that's been written down can be put right. The next ones wait for it.
+        if (step !== next && !mayFix(step, next)) {
+          throw new DesignRefused("not-ready", "Something else comes first.");
         }
+        // What's their own word is under their own name.
+        const said = OWN_WORD.has(step) ? worker.name : who;
+        if (!said) throw new DesignRefused("not-ready", "Say who agreed.");
+        if (step === "live" && !agreed) {
+          throw new DesignRefused("not-ready", "Say when it's live.");
+        }
+        if (step === "live") await checkGoLive(tx, worker, row);
         await tx.query(
           `INSERT INTO request_approvals (request_id, org_id, step, agreed, who, note, by_id)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [id, worker.orgId, step, agreed, secret(who), secret(note || null), worker.id],
+          [id, worker.orgId, step, agreed, secret(said), secret(note || null), worker.id],
         );
         await audit(tx, worker, "request.approval", { request: id, step, agreed });
-        if (step === "money" && agreed && worker.features.includes("architecture-team")) {
-          const { rows } = await tx.query<{ id: string }>(
-            `SELECT DISTINCT person_id AS id FROM person_roles
-              WHERE org_id = $1 AND role = 'project_team'`,
-            [worker.orgId],
-          );
-          await emails(tx).designReady(
-            worker.orgId,
+        if (!agreed) return;
+        const tell = emails(tx);
+        const { orgId } = worker;
+        if (step === "money" && managesProjects(row, worker)) {
+          await tell.projectReady(
+            orgId,
             id,
-            rows.map((each) => each.id),
+            await peopleWith(tx, orgId, "project_manager"),
+            worker.id,
+          );
+        } else if (
+          (step === "money" || step === "release") &&
+          worker.features.includes("architecture-team")
+        ) {
+          await tell.designReady(orgId, id, await peopleWith(tx, orgId, "project_team"), worker.id);
+        } else if (step === "live") {
+          const to = [
+            row.asked_by,
+            row.sponsor_id,
+            row.writer_id,
+            row.manager_id,
+            row.architect_id,
+          ];
+          await tell.wentLive(
+            orgId,
+            id,
+            to.flatMap((each) => each ?? []),
             worker.id,
           );
         }

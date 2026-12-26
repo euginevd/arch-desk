@@ -22,13 +22,20 @@ export const TEST_ACCOUNTS: readonly {
     personId: "p-bridget",
     needs: ["analyst"],
   },
-  { key: "project-team", label: "Solution architect", personId: "p-tom", needs: REVIEWS },
   {
-    ...{ key: "named-architect", label: "Enterprise security architect", personId: "p-alex" },
+    key: "project-manager",
+    label: "Project manager",
+    personId: "p-petra",
+    needs: ["project-manager"],
+  },
+  { key: "project-team", label: "Architect", personId: "p-tom", needs: REVIEWS },
+  {
+    ...{ key: "named-architect", label: "Reviewer", personId: "p-alex" },
     needs: [...REVIEWS, "portfolio-team"],
   },
+  { key: "delivery-lead", label: "Delivery lead", personId: "p-ravi", needs: ["delivery-lead"] },
   {
-    ...{ key: "chief-architect", label: "Enterprise architect", personId: "p-grace" },
+    ...{ key: "chief-architect", label: "Lead reviewer", personId: "p-grace" },
     needs: [...REVIEWS, "portfolio-team"],
   },
   { key: "administrator", label: "Application admin", personId: "p-jordan" },

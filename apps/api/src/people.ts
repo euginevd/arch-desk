@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Db } from "./db.ts";
 import { passkeyData } from "./passkeys.ts";
-import { type Role, ROLES } from "./roles.ts";
+import { type Role, ROLES, type Specialty } from "./roles.ts";
 
 // Who can use the workspace, their roles and their project teams. Every change is logged in the
 // same transaction that makes it.
@@ -11,6 +11,7 @@ export interface PersonRow {
   name: string;
   email: string;
   roles: Role[];
+  specialties: Specialty[];
   /** The ids of their project teams. */
   teams: string[];
   /** They can sign in: they've added a passkey, or used their work login. */
@@ -46,6 +47,8 @@ export interface TeamRow {
 export interface Access {
   roles: Role[];
   teams: string[];
+  /** Left out, they stay as they are. */
+  specialties?: Specialty[];
 }
 
 export type Refusal =
@@ -98,6 +101,9 @@ export function people(db: Db) {
     const { rows } = await from.query<PersonRow>(
       `SELECT p.id, p.name, p.email,
               jsonb_agg(r.role ORDER BY r.created_at, r.role) AS roles,
+              (SELECT coalesce(jsonb_agg(s.specialty ORDER BY s.specialty), '[]')
+                 FROM person_specialties s
+                WHERE s.person_id = p.id AND s.org_id = $1) AS specialties,
               (SELECT coalesce(jsonb_agg(t.id ORDER BY t.name), '[]')
                  FROM project_team_members m JOIN project_teams t ON t.id = m.team_id
                 WHERE m.person_id = p.id AND t.org_id = $1) AS teams,
@@ -200,6 +206,20 @@ export function people(db: Db) {
       `INSERT INTO project_team_members (team_id, person_id)
        SELECT unnest($2::text[]), $1 ON CONFLICT DO NOTHING`,
       [id, access.teams],
+    );
+    // Only a reviewer has one, so it goes with the role.
+    const reviews = access.roles.some((r) => r === "named_architect" || r === "lead_reviewer");
+    const special = reviews ? access.specialties : [];
+    if (!special) return;
+    await tx.query(
+      `DELETE FROM person_specialties
+        WHERE person_id = $1 AND org_id = $2 AND specialty <> ALL($3::text[])`,
+      [id, orgId, special],
+    );
+    await tx.query(
+      `INSERT INTO person_specialties (person_id, org_id, specialty)
+       SELECT $1, $2, unnest($3::text[]) ON CONFLICT DO NOTHING`,
+      [id, orgId, special],
     );
   }
 
@@ -378,6 +398,10 @@ export function people(db: Db) {
     async change(orgId: string, id: string, access: Access, byId: string): Promise<PersonRow> {
       return locked(orgId, async (tx) => {
         const before = await find(orgId, id, tx);
+        const special = access.specialties ?? before.specialties;
+        const changed =
+          special.length !== before.specialties.length ||
+          special.some((each) => !before.specialties.includes(each));
         const same =
           added(access.roles, before.roles).length + added(before.roles, access.roles).length === 0;
         if (before.workLogin && !same) {
@@ -389,7 +413,7 @@ export function people(db: Db) {
         if (before.roles.includes("administrator") && !access.roles.includes("administrator")) {
           await keepAdministrator(tx, orgId, id);
         }
-        if (!same) notTheirOwn(id, byId);
+        if (!same || changed) notTheirOwn(id, byId);
         await setAccess(tx, orgId, id, access);
         const given = added(access.roles, before.roles);
         const taken = added(before.roles, access.roles);
@@ -398,6 +422,9 @@ export function people(db: Db) {
         const who = { orgId, actorId: byId };
         if (given.length || taken.length) {
           await keys.audit(who, "person.roles", { person: id, given, taken }, tx);
+        }
+        if (changed) {
+          await keys.audit(who, "person.specialties", { person: id, now: special }, tx);
         }
         if (joined.length || left.length) {
           await keys.audit(who, "person.teams", { person: id, joined, left }, tx);

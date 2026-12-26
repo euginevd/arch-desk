@@ -14,6 +14,7 @@ export type EmailKind =
   | "decided"
   | "message"
   | "condition-due"
+  | "exception-due"
   | "request-sent"
   | "request-message"
   | "request-decided"
@@ -23,7 +24,14 @@ export type EmailKind =
   | "design-ready"
   | "case-sent"
   | "case-returned"
-  | "case-signed";
+  | "case-signed"
+  | "project-ready"
+  | "build-ready"
+  | "build-changed"
+  | "build-answered"
+  | "results-ready"
+  | "went-live"
+  | "benefits-due";
 
 export interface EmailDetail {
   /** Who did it, by id. */
@@ -31,7 +39,7 @@ export interface EmailDetail {
   result?: "approve" | "approve-with-conditions" | "reject";
   /** The sponsor's answer on a request. */
   answer?: "go-ahead" | "use-existing" | "not-now";
-  /** A condition's date. */
+  /** The day a condition is due, or an exception ends. */
   dueOn?: string;
 }
 
@@ -115,7 +123,8 @@ export function emails(tx: Db) {
     kind: EmailKind,
     to: readonly string[],
     detail: EmailDetail,
-  ) => queue(tx, { orgId, requestId, kind, detail }, to);
+    once?: string,
+  ) => queue(tx, { orgId, requestId, kind, detail, once }, to);
   return {
     requestSent: (orgId: string, id: string, sponsor: string, by: string) =>
       request(orgId, id, "request-sent", [sponsor], { by }),
@@ -145,6 +154,50 @@ export function emails(tx: Db) {
     /** The money is approved, so a solution architect can pick it up. */
     designReady: (orgId: string, id: string, architects: readonly string[], by: string) =>
       request(orgId, id, "design-ready", architects, { by }),
+    /** The money is approved, so a project manager can get it ready. */
+    projectReady: (orgId: string, id: string, managers: readonly string[], by: string) =>
+      request(orgId, id, "project-ready", managers, { by }),
+    /** The design is signed, so a delivery lead can build it. */
+    buildReady: (orgId: string, id: string, leads: readonly string[], by: string) =>
+      request(orgId, id, "build-ready", leads, { by }),
+    buildChanged: (orgId: string, id: string, to: readonly string[], by: string) =>
+      request(orgId, id, "build-changed", to.filter(Boolean), { by }),
+    buildAnswered: (orgId: string, id: string, lead: string, by: string) =>
+      request(orgId, id, "build-answered", [lead], { by }),
+    /** Everything is shown and confirmed, so the sponsor accepts the results. */
+    resultsReady: (
+      orgId: string,
+      id: string,
+      sponsor: string,
+      { by, round }: { by: string; round: number },
+    ) =>
+      request(
+        orgId,
+        id,
+        "results-ready",
+        [sponsor],
+        { by },
+        `results-ready/${id}/${String(round)}`,
+      ),
+    wentLive: (orgId: string, id: string, to: readonly string[], by: string) =>
+      request(orgId, id, "went-live", to, { by }),
+    benefitsDue: (orgId: string, id: string, sponsor: string) =>
+      request(orgId, id, "benefits-due", [sponsor], {}, `benefits-due/${id}`),
+    /** An exception is about to run out. `to` is whoever looks after them, and its owner. */
+    exceptionDue: (
+      orgId: string,
+      designId: string,
+      exception: { id: string; endsOn: string },
+      to: readonly string[],
+    ) =>
+      queue(
+        tx,
+        {
+          ...{ orgId, designId, kind: "exception-due" as const },
+          ...{ detail: { dueOn: exception.endsOn }, once: `exception-due/${exception.id}` },
+        },
+        to,
+      ),
     /** The AI reviewers have finished, so a person decides. */
     toDecide: async (orgId: string, designId: string, decision: string) => {
       const about: About = { orgId, designId, kind: "to-decide", once: `to-decide/${decision}` };
