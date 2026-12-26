@@ -531,6 +531,29 @@ describe("the decision", () => {
     expect(await screen.findByText("Requested changes to Case summaries")).toBeVisible();
   });
 
+  it("shows a high threat nothing answers, and makes it a condition", async () => {
+    const model = threatModel();
+    const [first] = model.threats;
+    if (!first) throw new Error("No threat");
+    const threat = { ...first, id: "T-01", level: "high" as const, missing: "Limit each order." };
+    await openPage(
+      alex,
+      design({
+        ...{ review: review({ findings: [] }), decision: decision({ blocks: [] }) },
+        threatModel: {
+          kept: { ...model, threats: [threat] },
+          ...{ asked: null, ask: null, edit: false },
+        },
+      }),
+      {},
+      SIGN,
+    );
+    press("Make it a condition, T-01");
+    expect(screen.getByRole("radio", { name: /Approve with conditions/ })).toBeChecked();
+    expect(screen.getByDisplayValue("T-01: Limit each order.")).toBeVisible();
+    expect(screen.getByText("Added as a condition")).toBeVisible();
+  });
+
   it("rejects one that shouldn't go ahead, with a reason, whatever is still open", async () => {
     const decide = ok();
     await openPage(

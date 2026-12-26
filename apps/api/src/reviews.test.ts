@@ -604,7 +604,12 @@ describe("the decision", () => {
       expect(pack.headers.get("x-pack-sha256")).toBe(hash);
       for (const part of [
         ...["Go with conditions", t.design.decisionId, record.id, "The design&#39;s threats"],
-        ...["Made by the requester", "Checked in code.", "Retest", "Name who owns the keys."],
+        ...[
+          "Made by the solution architect",
+          "Checked in code.",
+          "Retest",
+          "Name who owns the keys.",
+        ],
         "The signed design names no suppliers",
       ]) {
         expect(

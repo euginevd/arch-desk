@@ -133,7 +133,7 @@ export function draftFrom(given: {
     if (each.level === "medium" && !conditions.some((c) => c.text.startsWith(`${each.id}:`))) {
       conditions.push({
         text: `${each.id}: ${each.fix}`,
-        owner: "Requester",
+        owner: "Solution architect",
         dueOn: after(at, 30),
       });
     }

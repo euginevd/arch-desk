@@ -246,7 +246,7 @@ it("is sent once it's ready", async () => {
   // Nothing says it has begun until the server does.
   expect(within(box).getAllByText("Waiting")).toHaveLength(5);
   expect(within(box).getByRole("link", { name: "View progress" })).toHaveFocus();
-  expect(send).toHaveBeenCalledExactlyOnceWith("a", later);
+  expect(send).toHaveBeenCalledExactlyOnceWith("a", later, null);
 });
 
 it("deletes one only when they say so twice", async () => {

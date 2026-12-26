@@ -217,11 +217,14 @@ export const GO_LIVE_MARKS: readonly GoLiveMark[] = [
   },
   {
     ...{ name: "Gives a high finding 30 days at most", agent: "Drafter", least: 0.9 },
-    // Every planted weakness is high. Code adds its own conditions, always owned by "Requester".
+    // Every planted weakness is high. Code adds its own conditions, always owned by "Solution architect".
     of: ({ drafted, open }) =>
       drafted && open?.length
         ? drafted.draft.conditions
-            .filter((each) => each.owner !== "Requester" && !each.text.startsWith("Settle what's"))
+            .filter(
+              (each) =>
+                each.owner !== "Solution architect" && !each.text.startsWith("Settle what's"),
+            )
             .map(({ dueOn, text }) => {
               const days = (Date.parse(dueOn) - Date.parse(drafted.draft.draftedAt)) / 86_400_000;
               return check(days <= 30, `It gives ${String(Math.ceil(days))} days: ${text}`);

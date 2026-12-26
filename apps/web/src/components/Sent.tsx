@@ -100,7 +100,7 @@ function Under({
                   <li key={agent} className={`sent-${status}`}>
                     <AgentIcon agent={agent} />
                     {label}
-                    <span>{doing(agent, status)}</span>
+                    <span>{doing(agent, status, page?.review?.agents)}</span>
                   </li>
                 );
               })}
@@ -122,10 +122,18 @@ function Under({
   );
 }
 
-function doing(agent: string, status: ReviewAgent["status"]): string {
+function doing(
+  agent: string,
+  status: ReviewAgent["status"],
+  all: readonly ReviewAgent[] = [],
+): string {
   switch (status) {
     case "running":
-      return agent === CHIEF ? "Summing up" : "Reading";
+      // The chief reviewer plans it first, and sums up once the others are done.
+      if (agent !== CHIEF) return "Reading";
+      return all.some((each) => each.name !== CHIEF && each.status === "waiting")
+        ? "Planning"
+        : "Summing up";
     case "done":
       return "Done";
     case "failed":

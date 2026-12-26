@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import type { JobHandler } from "./loop.ts";
+import { theySaid, WorthSchema } from "./request-helper.ts";
 import { REQUEST_ADVICE, REQUEST_RESULTS, requests } from "./requests.ts";
 import { secretJson } from "./vault.ts";
 import { findWorker } from "./workers.ts";
@@ -29,14 +30,23 @@ const MEANS = {
 } as const;
 
 /** A number or a name has to be on the page already, or the sponsor would be reading a made-up one. */
-export const adviceSchema = (page: string) =>
+export const adviceSchema = (page: string, said: readonly string[] = []) =>
   z
     .strictObject({
       suggests: z.enum(REQUEST_RESULTS),
       why: z.string().trim().min(10).max(500),
       ask: z.string().trim().min(5).max(240).nullable(),
+      /** What they've since said about how often it comes up, when costs doesn't have it. */
+      worth: WorthSchema.nullish(),
     })
     .superRefine((advice, c) => {
+      for (const from of advice.worth?.from ?? []) {
+        if (theySaid(said, from)) continue;
+        c.addIssue({
+          ...{ code: "custom", path: ["worth"] },
+          message: `They never said "${from}". Copy their words exactly, or use null`,
+        });
+      }
       const made = madeUp(`${advice.why} ${advice.ask ?? ""}`, page);
       if (made.length) {
         c.addIssue({
@@ -72,9 +82,16 @@ export function requestAdvises(opts: { modelFor: (agent: Agent) => LanguageModel
         await failed("The request has moved on.");
         return;
       }
-      const { title, words, kind, answers, costs, page, notes } = request;
+      const { title, words, facts, kind, answers, costs, page, notes } = request;
       const input = {
-        request: { title, words, kind, from: request.by, alsoNeededBy: request.joined },
+        request: {
+          title,
+          words,
+          alsoSaid: facts,
+          kind,
+          from: request.by,
+          alsoNeededBy: request.joined,
+        },
         answers,
         // Written as a person would, so a figure it copies is one code finds on the page.
         costs:
@@ -94,7 +111,15 @@ export function requestAdvises(opts: { modelFor: (agent: Agent) => LanguageModel
       let run;
       try {
         run = await runAgent({
-          ...{ agent, input, output: adviceSchema(JSON.stringify(input)) },
+          ...{
+            agent,
+            input,
+            output: adviceSchema(
+              JSON.stringify(input),
+              // Only what whoever asked said. A figure in the sponsor's question isn't an answer.
+              notes.flatMap(({ by, words: said }) => (by === request.by ? [said] : [])),
+            ),
+          },
           model: context.meter(opts.modelFor(agent), agent.name),
           signal: context.signal,
         });
@@ -109,11 +134,17 @@ export function requestAdvises(opts: { modelFor: (agent: Agent) => LanguageModel
         return;
       }
       const { answer, agent: by, model } = run;
+      const { worth, ...advice } = answer;
+      const { times, per, minutes, hourly } = worth ?? {};
       await context.finish({ status: "done" }, async (tx) => {
         await tx.query(
-          `UPDATE requests SET advice = $2, advice_status = 'done'
+          `UPDATE requests SET advice = $2, advice_status = 'done', worth = COALESCE(worth, $3)
             WHERE id = $1 AND status = 'sent'`,
-          [job.ref, secretJson({ ...answer, by, model })],
+          [
+            job.ref,
+            secretJson({ ...advice, by, model }),
+            secretJson(worth ? { times, per, minutes, hourly } : undefined),
+          ],
         );
       });
     },

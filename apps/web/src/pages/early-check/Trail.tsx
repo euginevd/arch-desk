@@ -36,11 +36,12 @@ export function Trail({ request }: { request: WorkRequest }) {
         ) : (
           <>
             <b>
-              Now with {request.waits && !RECORDS.has(now.name) ? "you" : lower(now.who)}:{" "}
+              Now with{" "}
+              {now.you || (request.waits && !RECORDS.has(now.name)) ? "you" : lower(now.who)}:{" "}
               {lower(now.name)}
             </b>
             {now.at && `, since ${day(now.at)}`}.
-            {next && ` Then ${lower(next.who)}: ${lower(next.name)}.`}
+            {next && ` Then ${next.you ? "you" : lower(next.who)}: ${lower(next.name)}.`}
           </>
         )}
       </p>
@@ -55,14 +56,14 @@ export function Trail({ request }: { request: WorkRequest }) {
       <details>
         <summary>See every step</summary>
         <ol>
-          {trail.map(({ name, who, state, at }) => (
+          {trail.map(({ name, who, state, at, you }) => (
             <li key={name} className={`is-${state}`}>
               <i aria-hidden="true">{state === "done" && <Check size={11} strokeWidth={3.5} />}</i>
               <b>{name}</b>
               <span>
-                {who}
+                {you ? "You" : who}
                 {state === "done" && at && `, ${day(at)}`}
-                {state === "now" && " has it now"}
+                {state === "now" && (you ? " have it now" : " has it now")}
                 {state === "stopped" && " said no"}
                 {state === "next" && at && `, from ${day(at)}`}
               </span>

@@ -58,10 +58,12 @@ describe("Workspace", () => {
     const rename = vi.fn(() => Promise.resolve());
     const { user, onMe } = open("workspace", { rename });
     const box = screen.getByRole("textbox", { name: "Company name" });
+    const save = () =>
+      within(box.closest("form") ?? document.body).getByRole("button", { name: "Save" });
     await user.clear(box);
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(save()).toBeDisabled();
     await user.type(box, " Harbour Health ");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(save());
     expect(rename).toHaveBeenCalledWith("Harbour Health");
     expect(await screen.findByText("Name saved.")).toBeVisible();
     expect(onMe).toHaveBeenCalled();

@@ -69,6 +69,7 @@ export function stagePage(
         ],
       ]),
       ...part("The ask", flat(request.words)),
+      ...part("What else they said", request.facts.map((each) => `- ${flat(each)}`).join("\n")),
       ...part("What we already have", page.reuse.map((each) => `- ${flat(each.name)}`).join("\n")),
       ...part(
         "Rules likely to apply",

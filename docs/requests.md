@@ -104,7 +104,7 @@ What keeps them in line:
 - **Every answer rests on the person's own words.** It has to copy the words each answer came from, and code turns down one they never said. A number or a name in the title has to be theirs too.
 - **What they type goes through the [first gate](decisions/011-input-checks.md)** before the model reads it.
 - **A suggestion and a draft use only what's on the page.** Code turns down a number or a name that isn't there.
-- **Only its author sees the talk.** The sponsor gets their first message, the title, the answers and the page.
+- **Only its author sees the talk.** The sponsor gets their first message, the title, the answers, the page, and up to five short facts they told the desk after that. The person asking sees those facts before they send the request.
 - **It costs money to run.** Each reply is one short call, up to 60 an hour for each person and 30 for each request, and it counts towards the monthly budget as Talking through a request. A suggestion is one more call when it's sent, and one after each answer from whoever asked. A case is one call when it's backed.
 
 **With no model,** such as no key, a used-up budget or a demo on built-in answers, or when a reply fails, the person picks from the three questions instead. Code guesses the kind from their words, the page shows whatever matches on words, the sponsor gets no suggestion, and the business case starts empty. In a demo on built-in answers, `WRITING_HELP=true` turns the talk on.

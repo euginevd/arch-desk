@@ -154,7 +154,7 @@ export function headline(page: ReviewedDesign, may: May): Headline {
           ? "Your turn."
           : may.own
             ? "Changes requested."
-            : "Sent back to the requester for changes.",
+            : "Sent back to the solution architect for changes.",
         reason: decision?.decided?.reasons ?? "A new version starts again at intake.",
       };
     case "rejected":

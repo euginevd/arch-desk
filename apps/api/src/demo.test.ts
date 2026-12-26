@@ -84,7 +84,9 @@ describe("a real install", () => {
       { name: "Grace", roles: ["lead_reviewer"] },
       { name: "Jordan", roles: ["administrator"] },
       { name: "Maeve", roles: ["requester"] },
+      { name: "Petra", roles: ["project_manager"] },
       { name: "Priya", roles: ["named_architect"] },
+      { name: "Ravi", roles: ["delivery_lead"] },
       { name: "Ruth", roles: ["sponsor"] },
       { name: "Sam", roles: ["project_team"] },
       { name: "Tess", roles: ["sponsor"] },
@@ -195,6 +197,7 @@ describe("the one-click sign-in", () => {
       job: "Solution architect",
       name: "Sam",
       company: "Acme Bank",
+      specialties: [],
     });
     const signedIn = await signIn("project-team");
     expect(await signedIn.json()).toMatchObject({
@@ -629,7 +632,7 @@ describe("resetting the demo", () => {
     ]) {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
-    expect(await count("people")).toBe(9);
+    expect(await count("people")).toBe(11);
     const kept = await db.query("SELECT app_id, slug, owner, sealed_key, made_by FROM github_apps");
     expect(kept.rows).toEqual([
       {

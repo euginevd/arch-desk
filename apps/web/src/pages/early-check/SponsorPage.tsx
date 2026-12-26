@@ -4,7 +4,7 @@ import type { RequestResult, WorkRequest } from "../../api";
 import { day } from "../../when";
 import { Decide } from "./Decide";
 import { Notes } from "./Notes";
-import { Decided, WholeCheck } from "./parts";
+import { Decided, Facts, WholeCheck } from "./parts";
 import { answered, costWords, OUTCOMES, RESULTS } from "./words";
 
 /** How many of each the first screen shows. The rest is under the whole check. */
@@ -33,6 +33,7 @@ export function SponsorPage({
   const problem = costs && costWords(costs);
   const answers = answered(request);
   const price = answers.find(({ key }) => key === "cost")?.says ?? "Nobody has said";
+  const unknown = request.answers.cost === "unknown";
   const side = useRef<HTMLDivElement>(null);
   const stops = page.rules.filter(({ blocks }) => blocks);
   return (
@@ -51,6 +52,7 @@ export function SponsorPage({
       <Panel title="What you need to know" as="article">
         <Step title="The ask">
           <p className="request-words">{request.words}</p>
+          <Facts of={request.facts} />
           <p className="muted small">
             {request.by} asked on {day(request.at)}.
             {request.joined.length > 0 && ` ${request.joined.join(" and ")} needs it too.`}{" "}
@@ -70,8 +72,10 @@ export function SponsorPage({
             </div>
             <div>
               <small>The change, roughly</small>
-              <b>{price}</b>
-              <small>{request.by}&apos;s guess. The business case works it out.</small>
+              <b>{unknown ? "Not known yet" : price}</b>
+              <small>
+                {!unknown && <>{request.by}&apos;s guess. </>}The business case works it out.
+              </small>
             </div>
           </div>
         </Step>

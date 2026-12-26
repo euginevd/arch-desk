@@ -22,7 +22,7 @@ import "../design/design.css";
 import "../design/sign.css";
 import { BusinessCase } from "./BusinessCase";
 import { Notes } from "./Notes";
-import { Also, Decided, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
+import { Also, Decided, Facts, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
 import { SponsorPage } from "./SponsorPage";
 import { Talk } from "./Talk";
 import { Trail } from "./Trail";
@@ -152,6 +152,17 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
                   <dd>{each.says}</dd>
                 </div>
               ))}
+              {!!request.facts?.length && (
+                <div className="is-wide">
+                  <dt>{request.own ? "What else you said" : "What else they said"}</dt>
+                  <dd>
+                    <Facts of={request.facts} />
+                  </dd>
+                  {asking && (
+                    <small>Your sponsor reads this. If it&apos;s wrong, tell the desk.</small>
+                  )}
+                </div>
+              )}
               {costs && (
                 <div className="is-wide">
                   <dt>What does it cost today?</dt>
@@ -229,7 +240,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
                   past={each}
                   busy={change.busy || answering}
                   onJoin={
-                    asking
+                    asking && each.by !== request.by
                       ? () => {
                           void run(() => api.requests.join(id, each.id));
                         }

@@ -46,6 +46,11 @@ async function checkGoLive(tx: Db, worker: Worker, row: Row): Promise<void> {
   }
 }
 
+const chosenIn = ({ casePage: page }: WorkRequest): string | null => {
+  const option = page && page.pick !== null ? page.options[page.pick] : undefined;
+  return option && option.kind !== "nothing" && option.name ? option.name : null;
+};
+
 export function requirements({
   db,
   take,
@@ -199,7 +204,8 @@ export function requirements({
         const draft = await drafts(tx).start(
           worker,
           {
-            name: (request.title ?? request.words).slice(0, 120),
+            // It's named after what was chosen. The request's own name says what's wrong today.
+            name: (chosenIn(request) ?? request.title ?? request.words).slice(0, 120),
             teamId: team.id,
             aiSystem: /\b(ai|assistants?|chat ?bots?|copilot|machine learning)\b/i.test(
               words.join(" "),

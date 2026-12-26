@@ -155,7 +155,7 @@ export const RECORDS = new Set([
 /** Mid-sentence, unless it starts with someone's name. */
 export const lower = (words: string) =>
   words.replace(
-    /^(?:An?|The|Whoever|Someone|Raise|Back|Write|Sign|Agree|Approve|Pick|Finish|Design|Name|Release|Build|Confirm|Accept|Put|Check)\b/,
+    /^(?:An?|The|Decide|Whoever|Someone|Raise|Back|Write|Sign|Agree|Approve|Pick|Finish|Design|Name|Release|Build|Confirm|Accept|Put|Check)\b/,
     (first) => first.toLowerCase(),
   );
 
@@ -182,7 +182,7 @@ export const nextOf = (request: WorkRequestSummary): string => {
   if (status === "joined") return "Follow the one you joined";
   if (asks === "you") return `Answer ${sponsor ?? "the sponsor"}`;
   if (status === "open") return own ? "Finish it and pick a sponsor" : "Not sent yet";
-  return waits ? "Back it, or don't" : `Waiting on ${sponsor ?? "the sponsor"}`;
+  return waits ? "Decide whether to back it" : `Waiting on ${sponsor ?? "the sponsor"}`;
 };
 
 /** Which list a request goes under, for whoever is looking. */
@@ -332,3 +332,16 @@ export const answered = (request: WorkRequest) =>
     const says = choices.find(([id]) => id === request.answers[key])?.[1];
     return says ? [{ key, ask, says }] : [];
   });
+
+/** The most the server takes. */
+const MOST_DOLLARS = 9_999_999_999;
+const TIMES: Record<string, number> = { "": 1, k: 1e3, thousand: 1e3, m: 1e6, million: 1e6 };
+/** "$1,500", "22k" or "1.2 million" in whole dollars. Null when it isn't an amount. */
+export function dollarsIn(typed: string): number | null {
+  const found = /^\$?(\d+(?:\.\d*)?|\.\d+)(k|thousand|m|million)?$/i.exec(
+    typed.replaceAll(/[\s,]/g, ""),
+  );
+  if (!found) return null;
+  const amount = Math.round(Number(found[1]) * (TIMES[(found[2] ?? "").toLowerCase()] ?? 1));
+  return amount <= MOST_DOLLARS ? amount : null;
+}

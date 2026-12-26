@@ -13,10 +13,13 @@ interface AgentMapProps {
 
 /** Every agent by the phase its job comes up in, with the one that's open beside them. */
 export function AgentMap({ groups, open, picked }: AgentMapProps) {
+  // What helps everywhere comes first, so the phases stay in order beneath it.
+  const everywhere = groups.filter(({ id }) => id === "every-phase");
+  const inOrder = [...everywhere, ...groups.filter(({ id }) => id !== "every-phase")];
   return (
     <div className="ag-team">
       <div className="ag-phases">
-        {groups.map(({ id, name, agents }) => (
+        {inOrder.map(({ id, name, agents }) => (
           <Panel key={id} title={name}>
             <ul className="ag-jobs">
               {agents.map((agent) => (

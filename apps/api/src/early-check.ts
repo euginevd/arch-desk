@@ -155,6 +155,14 @@ const stem = (word: string) =>
         .replace(/(ing|ed)$/, "")
         .replace(/([^s])s$/, "$1");
 
+/** How work gets done, by stem. Two problems aren't the same because both are done by hand in email. */
+const HOW = new Set(
+  (
+    "copy detail email form hand hour lose lost manual manually miss number out paper people person problem process " +
+    "record retyp retype send sent spreadsheet staff team track typ type"
+  ).split(" "),
+);
+
 /** Each word that means something, by its stem, with how it was written. */
 function wordsOf(text: string): Map<string, string> {
   const found = new Map<string, string>();
@@ -219,10 +227,15 @@ const brief = (text: string) => {
   const first = plain(text)
     .replace(/^\d+\. /, "")
     .replace(/ (?:\d+\.|Meets:|See also:) .*$/, "");
-  return first
-    .split(/(?<=[.!?]) /)
-    .slice(0, 2)
-    .join(" ");
+  return (
+    first
+      .split(/(?<=[.!?]) /)
+      .slice(0, 2)
+      // "Each time someone opens it:" starts a list that isn't here.
+      .filter((each, at) => at === 0 || !each.endsWith(":"))
+      .join(" ")
+      .replace(/:$/, ".")
+  );
 };
 
 const AI = /\b(ai|assistants?|chat ?bots?|agents?|copilot|language models?|machine learning)\b/i;
@@ -235,6 +248,10 @@ export interface Known {
   rules: readonly Rule[];
 }
 
+/** What a request is about, without how the work is done today. */
+const topicOf = (words: ReadonlyMap<string, string>) =>
+  [...words.keys()].filter((word) => !HOW.has(word));
+
 /**
  * Earlier requests for much the same thing. Two shared words can be chance, so they have to be a good
  * part of the shorter one too.
@@ -242,9 +259,10 @@ export interface Known {
 function duplicatesOf(request: Map<string, string>, past: Known["past"]): Past[] {
   return past
     .map(({ words, ...each }) => {
-      const theirs = wordsOf(words);
-      const shared = [...request.keys()].filter((word) => theirs.has(word));
-      const part = shared.length / Math.max(1, Math.min(request.size, theirs.size));
+      const theirs = new Set(topicOf(wordsOf(words)));
+      const mine = topicOf(request);
+      const shared = mine.filter((word) => theirs.has(word));
+      const part = shared.length / Math.max(1, Math.min(mine.length, theirs.size));
       const because = shared.slice(0, 4).map((word) => request.get(word) ?? word);
       return { each: { ...each, because }, part: shared.length > 1 ? part : 0 };
     })

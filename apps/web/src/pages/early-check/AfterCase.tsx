@@ -1,6 +1,6 @@
 import { Button, ButtonLink, ErrorNotice, Field, Input, LinkButton } from "@arch-desk/ui";
 import { useState } from "react";
-import type { ApprovalStep, RequestsApi, WorkRequest } from "../../api";
+import { type ApprovalStep, type RequestsApi, stagePageUrl, type WorkRequest } from "../../api";
 import { go, href } from "../../route";
 import { useChange } from "../../use-loaded";
 import { day } from "../../when";
@@ -18,7 +18,7 @@ const STEPS: Record<
   money: { ask: "Was the money approved?", who: "", says: "approved the money" },
   team: {
     ask: "Who's on the team?",
-    ...{ who: "", says: "named as the team", yes: "Record the team", no: null },
+    ...{ who: "", says: "", yes: "Record the team", no: null },
   },
   plan: { ask: "Has the sponsor signed the plan?", who: "", says: "signed the plan" },
   release: { ask: "Has the money been released?", who: "", says: "released the money" },
@@ -37,6 +37,8 @@ const STEPS: Record<
     note: "What changed, against what the case said",
   },
 };
+
+const STEP_ORDER = Object.keys(STEPS) as ApprovalStep[];
 
 /** What's left once the case is signed: the approvals, the requirements, then the design. */
 export function AfterCase({
@@ -59,35 +61,15 @@ export function AfterCase({
     });
   const now = stepNow(request);
   const last = approvals.find(({ step }) => step === records);
+  // In the order they happen, whatever order they were saved in.
+  const inOrder = STEP_ORDER.flatMap((each) => approvals.filter(({ step }) => step === each));
   return (
     <div className="request-next">
-      <ul className="approvals">
-        <li>
-          <b>{request.sponsor} signed the case</b>
-          <small>{request.caseSignedAt && day(request.caseSignedAt)}</small>
-        </li>
-        {approvals.map(({ step, agreed, who, note, by, at }) => (
-          <li key={step}>
-            <b>
-              {who}{" "}
-              {agreed
-                ? STEPS[step].says
-                : step === "benefits"
-                  ? "said it didn't deliver"
-                  : "said no"}
-            </b>
-            {note && <span>{note}</span>}
-            <small>
-              {day(at)}
-              {STEPS[step].who !== undefined && `, written down by ${by}`}
-            </small>
-          </li>
-        ))}
-      </ul>
       {records && (!last || again) ? (
         <Record
           key={records}
           step={records}
+          likely={likely(request, records)}
           busy={busy}
           onRecord={(said) => {
             act(() => api.recordApproval(id, { step: records, ...said }));
@@ -98,7 +80,10 @@ export function AfterCase({
           <p>
             {request.takes === "build"
               ? "The design is signed. The build pack has it, with its conditions and the standards it has to follow."
-              : "The money is approved. The starter pack has what it's for, what it costs and the risks to manage."}
+              : "The money is approved. The starter pack has what it's for, what it costs and the risks to manage."}{" "}
+            <a href={stagePageUrl(id, request.takes === "build" ? "build" : "starter")} download>
+              Download it
+            </a>
           </p>
           <Button
             disabled={busy}
@@ -172,12 +157,17 @@ export function AfterCase({
           </Button>
         </>
       ) : (
-        now?.state === "now" &&
-        !request.waits && (
-          <p>
-            Next, {lower(now.who)}: {lower(now.name)}. There&apos;s nothing for you to do.
-          </p>
-        )
+        (now?.state !== "now" && request.delivery?.liveAt && (
+          <p>It&apos;s live. There&apos;s nothing left to do for now.</p>
+        )) ||
+        (now?.state === "now" &&
+          (request.waits ? (
+            <p>It&apos;s with you: {lower(now.name)}. Fill in your part beside this.</p>
+          ) : (
+            <p>
+              Next, {lower(now.who)}: {lower(now.name)}. There&apos;s nothing for you to do.
+            </p>
+          )))
       )}
       {records && last && !again && (
         <LinkButton
@@ -189,23 +179,62 @@ export function AfterCase({
         </LinkButton>
       )}
       {error && <ErrorNotice>{error}</ErrorNotice>}
+      <details className="agreed-so-far">
+        <summary>What&apos;s been agreed so far ({inOrder.length + 1})</summary>
+        <ul className="approvals">
+          <li>
+            <b>{request.sponsor} signed the case</b>
+            <small>{request.caseSignedAt && day(request.caseSignedAt)}</small>
+          </li>
+          {inOrder.map(({ step, agreed, who, note, by, at }) => (
+            <li key={step}>
+              <b>
+                {step === "team"
+                  ? `The team: ${who}`
+                  : `${who} ${
+                      agreed
+                        ? STEPS[step].says
+                        : step === "benefits"
+                          ? "said it didn't deliver"
+                          : "said no"
+                    }`}
+              </b>
+              {note && <span>{note}</span>}
+              <small>
+                {day(at)}
+                {STEPS[step].who !== undefined && `, written down by ${by}`}
+              </small>
+            </li>
+          ))}
+        </ul>
+      </details>
     </div>
   );
 }
 
+/** Whoever most likely decided it, to start with. The sponsor signs the plan, and whoever approved the money releases it. */
+const likely = ({ sponsor, approvals }: WorkRequest, step: ApprovalStep): string | undefined =>
+  step === "plan"
+    ? (sponsor ?? undefined)
+    : step === "release"
+      ? approvals.find((each) => each.step === "money")?.who
+      : undefined;
+
 /** Someone outside arch-desk decides this. Here, it's only written down. */
 function Record({
   step,
+  likely: first,
   busy,
   onRecord,
 }: {
   step: ApprovalStep;
+  likely: string | undefined;
   busy: boolean;
   onRecord: (said: { agreed: boolean; who?: string; note: string }) => void;
 }) {
   const { ask, who: usual, yes, no, note: noting } = STEPS[step];
   const theirs = usual === undefined;
-  const [who, setWho] = useState(usual ?? "");
+  const [who, setWho] = useState(first ?? usual ?? "");
   const [note, setNote] = useState("");
   const record = (agreed: boolean) => () => {
     onRecord({ agreed, note: note.trim(), ...(!theirs && { who: who.trim() }) });

@@ -104,6 +104,9 @@ describe("what the desk can make of a request", () => {
     const worth = { times: 500, per: "day", minutes: 30, hourly: null };
     expect(takes({ worth: { ...worth, from: ["500 alerts a day"] } })).toBe(true);
     expect(takes({ worth: { ...worth, from: ["half an hour each"] } })).toBe(false);
+    // Facts for the sponsor hold no number they didn't give.
+    expect(takes({ facts: ["500 alerts come in a day"] })).toBe(true);
+    expect(takes({ facts: ["900 alerts come in a day"] })).toBe(false);
     // It picks only from what code found.
     expect(takes({ fits: [{ id: "PAT-1", why: "It holds the alerts" }] })).toBe(true);
     expect(takes({ fits: [{ id: "PAT-9", why: "It holds the alerts" }] })).toBe(false);

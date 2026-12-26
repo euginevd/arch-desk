@@ -123,6 +123,8 @@ export interface WorkRequest extends WorkRequestSummary {
   answers: Answers;
   /** What the problem costs in a year, once they've said how often it comes up. */
   costs: Costs | null;
+  /** What they told the desk after their first message, one short fact each. */
+  facts: string[];
   page: CheckPage;
   rulesVersion: number;
   /** The case itself, for whoever writes, signs or could pick it up, and a lead reviewer. */
@@ -172,6 +174,7 @@ export interface Row {
   named_sponsor: string | null;
   answers: Answers;
   worth: Worth | null;
+  facts: string[] | null;
   picks: Picked[] | null;
   advice: Advice | null;
   advice_status: "waiting" | "done" | "failed" | null;
@@ -232,13 +235,17 @@ const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
     ...{ takes: couldTake(row, worker), drafting: row.case_draft === "waiting" },
     returned: row.case_returned === true,
   },
-  trail: trailOf(row, {
-    approvals: row.approvals,
-    analysts: worker.features.includes("analyst"),
-    designs: worker.features.includes("architecture-team"),
-    projects: managesProjects(row, worker),
-    builds: worker.features.includes("delivery-lead") || row.lead_id !== null,
-  }),
+  trail: trailOf(
+    row,
+    {
+      approvals: row.approvals,
+      analysts: worker.features.includes("analyst"),
+      designs: worker.features.includes("architecture-team"),
+      projects: managesProjects(row, worker),
+      builds: worker.features.includes("delivery-lead") || row.lead_id !== null,
+    },
+    worker.name,
+  ),
   designs: couldDesign(row, worker),
   takes: couldManage(row, worker) ? "project" : couldBuild(row, worker) ? "build" : null,
 });
@@ -355,7 +362,7 @@ const whole = (
   ...summary(row, worker),
   ...{ talk, namedSponsor: row.named_sponsor },
   ...{ answers: row.answers, page: row.page, rulesVersion: row.rules_version },
-  costs: row.worth && costsOf(row.worth),
+  ...{ costs: row.worth && costsOf(row.worth), facts: row.facts ?? [] },
   ...{ notes, joined, joinedTo: row.joined_to },
   ...caseOf(row, worker),
   advice: row.sponsor_id === worker.id ? row.advice : null,
@@ -490,7 +497,7 @@ export function requests(db: Db) {
     tx: Db,
     worker: Worker,
     row: Row,
-    now: Pick<Row, "kind" | "title" | "named_sponsor" | "answers" | "worth" | "picks">,
+    now: Pick<Row, "kind" | "title" | "named_sponsor" | "answers" | "worth" | "facts" | "picks">,
   ): Promise<void> {
     // Another kind can ask for other things, so what it doesn't ask for goes.
     const answers = Object.fromEntries(
@@ -500,12 +507,13 @@ export function requests(db: Db) {
     const page = await look(tx, worker.orgId, row.rules_version, asked, answers, now.picks);
     await tx.query(
       `UPDATE requests SET kind = $2, title = $3, named_sponsor = $4, answers = $5::jsonb, page = $6,
-              worth = $7, picks = $8
+              worth = $7, picks = $8, facts = $9
         WHERE id = $1`,
       [
         ...[row.id, now.kind, secret(now.title), now.named_sponsor],
         ...[JSON.stringify(answers), secretJson(page)],
         ...[secretJson(now.worth ?? undefined), secretJson(now.picks ?? undefined)],
+        secretJson(now.facts ?? undefined),
       ],
     );
   }
@@ -687,6 +695,7 @@ export function requests(db: Db) {
         sponsor: string | null;
         answers: Answers;
         worth: Worth | null;
+        facts: string[] | null;
         picks: Picked[];
       },
     ): Promise<boolean> {
@@ -700,7 +709,7 @@ export function requests(db: Db) {
         ...{ kind: got.kind, title: got.title },
         named_sponsor: got.sponsor ?? row.named_sponsor,
         answers: { ...row.answers, ...got.answers },
-        ...{ worth: got.worth ?? row.worth, picks: got.picks },
+        ...{ worth: got.worth ?? row.worth, facts: got.facts ?? row.facts, picks: got.picks },
       });
       return true;
     },
@@ -864,6 +873,7 @@ export function requests(db: Db) {
             title: row.title,
             words: row.words,
             answers: row.answers,
+            facts: row.facts ?? [],
             costs: row.worth && costsOf(row.worth),
             rulesVersion: row.rules_version,
           },

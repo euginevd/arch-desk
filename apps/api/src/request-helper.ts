@@ -94,9 +94,24 @@ const MEANS: {
 
 /** The most it can put on the page. */
 const FITS = 9;
+/** The most it keeps of what they said. */
+const FACTS = 5;
 const KEYS = Object.keys(ANSWERS) as (keyof Answers)[];
 const plain = (text: string) =>
   text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+
+/** How often a problem comes up and how long it takes, with their own words for each number. */
+export const WorthSchema = z.strictObject({
+  times: z.number().positive().max(10_000_000),
+  per: z.enum(["day", "week", "month", "year"]),
+  minutes: z.number().positive().max(100_000),
+  hourly: z.number().positive().max(10_000).nullable(),
+  /** Copied exactly. */
+  from: z.array(z.string().trim().min(1).max(500)).min(1).max(4),
+});
+/** They said this, whatever the quotes and the spacing. */
+export const theySaid = (said: readonly string[], words: string): boolean =>
+  said.some((each) => plain(each).includes(plain(words)));
 
 /** What it hands over. An answer the person never gave is turned down, and so is a made-up name. */
 export const talkSchema = (given: {
@@ -106,7 +121,6 @@ export const talkSchema = (given: {
   /** What code found, by id. It can pick from these and nothing else. */
   found?: readonly { id: string }[];
 }) => {
-  const all = given.said.map(plain);
   return z
     .strictObject({
       kind: z.enum(KINDS),
@@ -121,19 +135,12 @@ export const talkSchema = (given: {
           }),
         )
         .max(KEYS.length),
-      worth: z
-        .strictObject({
-          times: z.number().positive().max(10_000_000),
-          per: z.enum(["day", "week", "month", "year"]),
-          minutes: z.number().positive().max(100_000),
-          hourly: z.number().positive().max(10_000).nullable(),
-          /** Their own words for each number, copied exactly. */
-          from: z.array(z.string().trim().min(1).max(500)).min(1).max(4),
-        })
-        .nullable(),
+      worth: WorthSchema.nullable(),
       fits: z
         .array(z.strictObject({ id: z.string(), why: z.string().trim().min(3).max(220) }))
         .max(FITS),
+      /** What they've said since their first message. Left out, the last list stays. */
+      facts: z.array(z.string().trim().min(3).max(200)).max(FACTS).optional(),
       sponsor: z.string().nullable(),
       asks: z.enum(["sponsor", "worth", ...KEYS]).nullable(),
       say: z.string().trim().min(1).max(600),
@@ -146,12 +153,12 @@ export const talkSchema = (given: {
         if (!(ANSWERS[about] as readonly string[]).includes(is)) {
           no("answers", `${about} can only be ${ANSWERS[about].join(", ")}`);
         }
-        if (!all.some((each) => each.includes(plain(from)))) {
+        if (!theySaid(given.said, from)) {
           no("answers", `They never said "${from}". Copy their words exactly, or leave it out`);
         }
       }
       for (const from of talk.worth?.from ?? []) {
-        if (!all.some((each) => each.includes(plain(from)))) {
+        if (!theySaid(given.said, from)) {
           no("worth", `They never said "${from}". Copy their words exactly, or use null`);
         }
       }
@@ -160,6 +167,8 @@ export const talkSchema = (given: {
       }
       const made = madeUp(talk.title, given.said.join("\n"));
       if (made.length) no("title", `Nobody gave ${made.join(" or ")}. Use their words`);
+      const added = madeUp((talk.facts ?? []).join("\n"), given.said.join("\n"));
+      if (added.length) no("facts", `Nobody gave ${added.join(" or ")}. Keep to what they said`);
       if (talk.sponsor && !given.sponsors.some(({ id }) => id === talk.sponsor)) {
         no("sponsor", "That isn't one of the sponsors");
       }
@@ -221,7 +230,7 @@ export function requestTalker(opts: { modelFor: (agent: Agent) => LanguageModel 
         store.sponsors(worker),
         store.couldFit(worker, request.id),
       ]);
-      const { kind, title, answers, namedSponsor, costs } = request;
+      const { kind, title, answers, facts, namedSponsor, costs } = request;
       const agent = requestHelper();
       let run;
       try {
@@ -234,14 +243,18 @@ export function requestTalker(opts: { modelFor: (agent: Agent) => LanguageModel 
             earlier: rows
               .filter((each) => each !== turn)
               .map(({ said, reply }) => ({ said, youSaid: reply })),
-            known: title ? { kind, title, answers, costs, sponsor: namedSponsor } : "Nothing yet.",
+            known: title
+              ? { kind, title, answers, facts, costs, sponsor: namedSponsor }
+              : "Nothing yet.",
             kinds: KINDS.map((id) => ({ id, means: KIND_MEANS[id], hasToSay: ASKS[id] })),
             questions: MEANS,
             sponsors,
             found,
             // Who asked and how it went. What they wrote is theirs, so the agent isn't given it.
             past: request.page.duplicates.map(({ id, by, at, outcome }) => ({
-              ...{ id, by, on: at.slice(0, 10), outcome },
+              // Their own is theirs to open, not someone else's to join.
+              ...{ id, by: by === request.by ? "The person asking" : by },
+              ...{ on: at.slice(0, 10), outcome },
             })),
           },
           output: talkSchema({ said: rows.map(({ said }) => said), answers, sponsors, found }),
@@ -270,6 +283,7 @@ export function requestTalker(opts: { modelFor: (agent: Agent) => LanguageModel 
             ...{ times: talk.worth.times, per: talk.worth.per },
             ...{ minutes: talk.worth.minutes, hourly: talk.worth.hourly },
           },
+          facts: talk.facts ?? null,
           // A reason that names something nobody gave goes. What it's about stays.
           picks: talk.fits.map(({ id, why }) => {
             const from = JSON.stringify([rows.map(({ said }) => said), found]);

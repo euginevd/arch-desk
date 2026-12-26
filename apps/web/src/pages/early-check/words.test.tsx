@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import type { WorkRequestSummary } from "../../api";
 import { StageLine } from "../../components/Stages";
-import { overThree, phasesOf } from "./words";
+import { dollarsIn, overThree, phasesOf } from "./words";
 
 /** One step in each phase, with this one under way. */
 const trail = (now: number, state: "now" | "stopped" = "now") =>
@@ -44,4 +44,14 @@ it("works out an option over three years, only once every number is there", () =
   expect(overThree({ ...option, once: 100, yearly: null, saves: 60 })).toEqual({
     ...{ says: "Not yet", means: null },
   });
+});
+
+it.each([
+  ["22k", 22_000],
+  ["$1,500.50", 1501],
+  ["1.2 million", 1_200_000],
+  ["about 5", null],
+  ["", null],
+])("reads %s as dollars", (typed, amount) => {
+  expect(dollarsIn(typed)).toBe(amount);
 });

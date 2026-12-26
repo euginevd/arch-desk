@@ -723,7 +723,7 @@ export function designs(db: Db) {
       `UPDATE decision_records
           SET status = 'sent-back', decided_by = $2, decided_at = now(), reasons = $3
         WHERE id = $1`,
-      [draft.id, byId, secret("Taken back by the requester, to answer the findings.")],
+      [draft.id, byId, secret("Taken back by the solution architect, to answer the findings.")],
     );
     await tx.query(
       "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
@@ -1373,7 +1373,7 @@ export function designs(db: Db) {
                   ...body.conditions,
                   {
                     text: `${finding.id}: ${finding.fix}`.slice(0, 4000),
-                    owner: "Requester",
+                    owner: "Solution architect",
                     dueOn: today(30),
                   },
                 ]

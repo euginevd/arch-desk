@@ -16,9 +16,9 @@ import { day } from "../../when";
 import { AfterCase } from "./AfterCase";
 import { Build } from "./Build";
 import { Notes } from "./Notes";
-import { WholeCheck } from "./parts";
+import { Facts, WholeCheck } from "./parts";
 import { Requirements } from "./Requirements";
-import { answered, costWords, dollars, OPTIONS, overThree } from "./words";
+import { answered, costWords, dollars, dollarsIn, OPTIONS, overThree } from "./words";
 
 const EMPTY: CaseOption = {
   ...{ kind: "buy", name: "", about: "", risks: "" },
@@ -200,15 +200,11 @@ export function BusinessCase({
                   {NUMBERS.map(([key, says]) => (
                     <td key={key} data-label={says}>
                       {writes && each.kind !== "nothing" ? (
-                        <Input
-                          inputMode="numeric"
-                          placeholder="$"
-                          aria-label={`${each.name || "New option"}: ${says.toLowerCase()}, in dollars`}
-                          value={each[key]?.toLocaleString("en-AU") ?? ""}
-                          onChange={({ target }) => {
-                            // Ten digits is the most the server takes.
-                            const digits = target.value.replaceAll(/\D/g, "").slice(0, 10);
-                            option(n, { [key]: digits ? Number(digits) : null });
+                        <Money
+                          label={`${each.name || "New option"}: ${says.toLowerCase()}, in dollars`}
+                          value={each[key]}
+                          onChange={(amount) => {
+                            option(n, { [key]: amount });
                           }}
                         />
                       ) : (
@@ -359,6 +355,7 @@ export function BusinessCase({
       <details className="request-whole">
         <summary>See the request and its early architecture check</summary>
         <p className="request-words">{request.words}</p>
+        <Facts of={request.facts} />
         <p className="muted small">
           {request.by} asked on {day(request.at)}.{" "}
           {answered(request)
@@ -385,19 +382,27 @@ export function BusinessCase({
       {signed ? (
         <div className="request-side">
           <Build api={api} request={request} onChange={onChange} confirms={confirms} />
-          <Panel
-            title="Business requirements"
-            note={
-              request.requirementsDoneAt
-                ? `Finished ${day(request.requirementsDoneAt)}`
-                : request.editsRequirements
-                  ? "Saves itself"
-                  : "Draft"
-            }
-            as="article"
-          >
-            {needed}
-          </Panel>
+          {request.delivery?.build ? (
+            // The build has each must-have already, so the rest is there when someone wants it.
+            <details className="panel request-folded">
+              <summary>See the business requirements</summary>
+              {needed}
+            </details>
+          ) : (
+            <Panel
+              title="Business requirements"
+              note={
+                request.requirementsDoneAt
+                  ? `Finished ${day(request.requirementsDoneAt)}`
+                  : request.editsRequirements
+                    ? "Saves itself"
+                    : "Draft"
+              }
+              as="article"
+            >
+              {needed}
+            </Panel>
+          )}
           <details className="panel request-folded">
             <summary>See the signed business case</summary>
             {theCase}
@@ -581,6 +586,37 @@ export function BusinessCase({
 }
 
 /** A heading and what's under it: a box for its writer, and plain words for everyone else. */
+/** Dollars as someone types them. It's tidied once they leave it, so "22k" can be finished first. */
+function Money({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (amount: number | null) => void;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const unclear = typed !== null && typed.trim() !== "" && dollarsIn(typed) === null;
+  return (
+    <Input
+      inputMode="text"
+      placeholder="$"
+      aria-label={label}
+      aria-invalid={unclear || undefined}
+      title={unclear ? "Type an amount, such as 22,000 or 22k" : undefined}
+      value={typed ?? value?.toLocaleString("en-AU") ?? ""}
+      onChange={({ target }) => {
+        setTyped(target.value);
+        onChange(dollarsIn(target.value));
+      }}
+      onBlur={() => {
+        if (!unclear) setTyped(null);
+      }}
+    />
+  );
+}
+
 function Words({
   label,
   hint,

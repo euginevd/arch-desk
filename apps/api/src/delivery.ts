@@ -156,8 +156,10 @@ function leftIn(row: Row): string[] {
   ].filter((each) => typeof each === "string");
 }
 
+/** One an architect picked up while there was no project manager carries on without one. */
 export const managesProjects = (row: Row, worker: Worker): boolean =>
-  worker.features.includes("project-manager") || row.manager_id !== null;
+  row.manager_id !== null ||
+  (worker.features.includes("project-manager") && row.architect_id === null);
 /** A project manager picks up what's paid for, before anyone designs it. */
 export const couldManage = (row: Row, worker: Worker): boolean =>
   agreedOn(row, "money") !== null &&
@@ -509,7 +511,10 @@ export function delivery({
         decision: record.id,
         sections:
           at && !at.textDeletedAt
-            ? designSections(at.text, at.parts, at.source.files).map(({ heading }) => heading)
+            ? designSections(at.text, at.parts, at.source.files)
+                .map(({ heading }) => heading)
+                // Its title is a heading too, and nothing is done there.
+                .filter((heading) => !heading.includes(record.designName))
             : [],
       };
     },

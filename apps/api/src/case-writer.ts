@@ -115,9 +115,16 @@ export function caseWrites(opts: { modelFor: (agent: Agent) => LanguageModel }):
         await failed("The case has moved on.");
         return;
       }
-      const { title, words, kind, answers, costs, page, notes, decided } = request;
+      const { title, words, facts, kind, answers, costs, page, notes, decided } = request;
       const input = {
-        request: { title, words, kind, from: request.by, alsoNeededBy: request.joined },
+        request: {
+          title,
+          words,
+          alsoSaid: facts,
+          kind,
+          from: request.by,
+          alsoNeededBy: request.joined,
+        },
         answers,
         // Written as a person would, so a figure it copies is one code finds here.
         costs:

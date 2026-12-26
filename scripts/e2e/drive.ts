@@ -192,7 +192,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
 
   for (const { id: finding } of now.findings) {
     const body = {
-      ...{ status: "confirmed", fix: "Check who's asking, in code.", owner: "Requester" },
+      ...{ status: "confirmed", fix: "Check who's asking, in code.", owner: "Solution architect" },
     };
     const path = `/reviews/${id}/findings/${finding}`;
     await must(await as(path, { method: "PUT", body }), 200, `confirm ${finding}`);

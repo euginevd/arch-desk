@@ -632,8 +632,13 @@ function Confirm({
       )}
       {fast && (
         <Field
-          label="Low risk, and follows an approved pattern?"
-          hint="One AI reviewer then checks it instead of four. If it finds a problem, it gets the full review. A person still signs."
+          className="draft-fast"
+          label="Is it low risk, and does it follow an approved pattern?"
+          hint={
+            follows
+              ? "One AI reviewer checks it instead of four. If it finds a problem, it gets the full review. A person still signs."
+              : "Pick the pattern for a shorter review, with one AI reviewer instead of four."
+          }
         >
           <Select
             value={follows}

@@ -15,6 +15,8 @@ export interface TrailStep {
   state: "done" | "now" | "next" | "stopped";
   /** When it was done, since when they've had it, or the day it's due. */
   at: string | null;
+  /** It's the person who's reading it. */
+  you: boolean;
 }
 
 /** What the trail needs to know beyond the request itself. */
@@ -39,7 +41,7 @@ const HAS_DESIGN: Record<string, string> = {
 };
 
 /** Null once it closed without being backed. */
-export function trailOf(row: Row, facts: TrailFacts): TrailStep[] {
+export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[] {
   const { approvals, analysts, designs, projects, builds } = facts;
   const iso = (at: Date | null) => at && new Date(at).toISOString();
   const agreed = (step: Approval["step"]) => approvals.find((each) => each.step === step);
@@ -58,13 +60,13 @@ export function trailOf(row: Row, facts: TrailFacts): TrailStep[] {
   const sponsor = row.sponsor_name ?? "A sponsor";
   const signed = row.case_status === "signed";
   const shut = !["open", "sent", "decided"].includes(row.status);
-  const steps: (Omit<TrailStep, "state"> & { done: boolean; stopped?: boolean })[] = [
+  const steps: (Omit<TrailStep, "state" | "you"> & { done: boolean; stopped?: boolean })[] = [
     {
       ...{ phase: 0, name: "Raise the request", who: row.asked_by_name },
       ...{ done: row.status !== "open" && !shut, stopped: shut, at: iso(row.asked_at) },
     },
     {
-      ...{ phase: 0, name: "Back it", who: sponsor, at: iso(row.decided_at) },
+      ...{ phase: 0, name: "Decide whether to back it", who: sponsor, at: iso(row.decided_at) },
       ...{ done: row.result === "go-ahead" },
       stopped: row.status === "decided" && row.result !== "go-ahead",
     },
@@ -107,7 +109,9 @@ export function trailOf(row: Row, facts: TrailFacts): TrailStep[] {
     ...(designs && builds
       ? [
           {
-            ...{ phase: 4, name: "Build it and show it works", at: iso(row.lead_at) },
+            phase: 4,
+            name: turn === "change" ? "Answer what changed" : "Build it and show it works",
+            at: iso(row.lead_at),
             // A change waits for whoever answers it, and the build goes on after that.
             who:
               turn === "change" ? `${row.architect_name ?? "The architect"} or a reviewer` : lead,
@@ -136,7 +140,7 @@ export function trailOf(row: Row, facts: TrailFacts): TrailStep[] {
   return steps.map(({ done, stopped, ...each }, n) => {
     const now = n === at && !early;
     return {
-      ...each,
+      ...{ ...each, you: each.who === reader },
       state: done && (at < 0 || n < at) ? "done" : now ? (stopped ? "stopped" : "now") : "next",
       // Whoever has it now has had it since the last thing that happened.
       at:

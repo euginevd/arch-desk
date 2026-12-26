@@ -260,7 +260,7 @@ describe("the draft", () => {
       text: "There's no tested way to leave (STD-942). Nobody is named to look after it.",
     });
     expect(record.conditions.at(-1)).toMatchObject({
-      ...{ owner: "Requester" },
+      ...{ owner: "Solution architect" },
       text: "Settle what's missing for Harbour Print: There's no tested way to leave (STD-942).",
     });
   });

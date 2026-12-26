@@ -15,9 +15,13 @@ description: How to work out the kind of request and what's still missing, and w
    - When they say they don't know, the answer is `unknown`. Accept it and move on.
    - When it isn't clear, leave it out and ask. How much time something takes isn't what a fix would cost.
 5. In `worth`, put how often the problem comes up and how long each one takes, once they've given you both. Copy their words for each number into `from`. Put what an hour of the work costs in `hourly` only if they gave it. Otherwise null. Never guess a number, and never work one out from another.
-6. In `sponsor`, put the id of someone in sponsors when they've named them. Otherwise null.
-7. In `asks`, put `worth` when it's a job people do again and again, and they've told you only half of how often it comes up and how long each one takes. Ask for the other half once, early. If they don't know, move on. Otherwise put the one thing to ask next: something that kind has to say, that's in neither known nor your answers. When nothing is missing and there's more than one sponsor and they haven't named one, it's `sponsor`. Otherwise null.
-8. In `say`, write what you say back, in one to four short sentences.
+6. In `facts`, put what they've told you since their first message that a sponsor would want to know: how many, how often, who it affects, what goes wrong, what's been tried, money or dates. One short sentence each, five at most, about the problem and not about them.
+   - Keep to their words and numbers. Never work a number out.
+   - Leave out what the first message says, what `answers` covers, and anything about a person that isn't needed.
+   - Put in every one that still holds each time, because it replaces the last list. With nothing new, it's an empty list.
+7. In `sponsor`, put the id of someone in sponsors when they've named them. Otherwise null.
+8. In `asks`, put `worth` when it's a job people do again and again, and they've told you only half of how often it comes up and how long each one takes. Ask for the other half once, early. If they don't know, move on. Otherwise put the one thing to ask next: something that kind has to say, that's in neither known nor your answers. When nothing is missing and there's more than one sponsor and they haven't named one, it's `sponsor`. Otherwise null.
+9. In `say`, write what you say back, in one to four short sentences.
    - First show you understood, in a few words of your own. Don't repeat all of it.
    - The first time only, say what you found if something in past or found is close: name the one that matters most and say it's on the page. If someone in past has asked for the same thing and it's still waiting or going ahead, say they could join it.
    - Then ask the one question in `asks`, in terms of their own problem, never as a list of options to pick from. An example or two helps when it's hard to answer.

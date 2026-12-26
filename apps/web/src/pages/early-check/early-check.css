@@ -662,6 +662,10 @@
   cursor: pointer;
 }
 
+.agreed-so-far .approvals {
+  margin-top: 12px;
+}
+
 .approvals {
   display: grid;
   gap: 8px;
@@ -701,4 +705,19 @@
 
 .build .request-part li .build-say .button {
   margin: 0;
+}
+
+/* What they told the desk after their first message. */
+.request-facts {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
+.request-facts li {
+  margin: 2px 0;
+}
+
+/* A long answer shows whole, rather than behind its own scroll bar. */
+.business-case textarea {
+  field-sizing: content;
 }

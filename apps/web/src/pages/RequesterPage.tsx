@@ -54,12 +54,12 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
   const [sending, setSending] = useState<File[] | null>(null);
   const start = useChange();
   const sees = seesRequests(me);
-  const { data: ready } = useLoaded(
-    useCallback(
-      async () => (sees ? await api.requests.list() : []).filter(({ designs }) => designs),
-      [api, sees],
-    ),
+  const { data: requests } = useLoaded(
+    useCallback(async () => (sees ? await api.requests.list() : []), [api, sees]),
   );
+  const ready = requests?.filter(({ designs }) => designs);
+  // Their own unfinished ones are on Requests. These are the ones someone else is waiting on.
+  const held = requests?.filter(({ waits, own, designs }) => waits && !own && !designs);
   const work = home?.projectTeam;
   usePoll(reload, work?.designs.some(isMoving) ?? false);
   const latest = work?.designs[0];
@@ -126,6 +126,18 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             </b>{" "}
             <a href={ready.length === 1 ? href("early-checks", ready[0].id) : href("early-checks")}>
               {ready.length === 1 ? `Open ${ready[0].title ?? ready[0].id}` : "See them"}
+            </a>
+          </p>
+        )}
+        {held?.[0] && (
+          <p className="request-advice hello-ready">
+            <b>
+              {held.length === 1
+                ? "One request is waiting on you."
+                : `${String(held.length)} requests are waiting on you.`}
+            </b>{" "}
+            <a href={held.length === 1 ? href("early-checks", held[0].id) : href("early-checks")}>
+              {held.length === 1 ? `Open ${held[0].title ?? held[0].id}` : "See them"}
             </a>
           </p>
         )}

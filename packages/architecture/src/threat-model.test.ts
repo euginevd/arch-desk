@@ -164,7 +164,7 @@ describe("the threat model", () => {
   it("numbers the threats from the highest level, and says where each one is in words", async () => {
     const run = await model(threatModelFor);
     if (!run.ok) throw new Error(run.problem);
-    expect(run.agent).toBe(architect("security-architect").ref);
+    expect(run.agent).toBe(threatModeller().ref);
     expect(run.answer.threats.map(({ id, level, where }) => [id, level, where])).toEqual([
       ["T-01", "high", "The edge of the model; Summary step to Model"],
       ["T-02", "low", "Customer names"],

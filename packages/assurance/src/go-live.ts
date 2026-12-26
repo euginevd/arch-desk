@@ -125,7 +125,7 @@ const dayAfter = (from: string, days: number) =>
 /** The conditions the evidence asks for by itself, whatever the drafter wrote. */
 function neededConditions(facts: GoLiveFacts, at: string): Condition[] {
   const month = dayAfter(at, 30);
-  const owner = "Requester";
+  const owner = "Solution architect";
   const blocked = blockedIn(facts);
   return [
     ...(facts.tested ? [] : [{ text: NOT_TESTED_CONDITION, owner, dueOn: month }]),

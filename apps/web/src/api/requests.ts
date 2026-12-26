@@ -49,6 +49,8 @@ const TrailSchema = z.object({
   state: z.enum(["done", "now", "next", "stopped"]),
   /** When it was done, or since when they've had it. */
   at: z.string().nullable(),
+  /** It's the person who's reading it. */
+  you: z.boolean().optional(),
 });
 export type TrailStep = z.infer<typeof TrailSchema>;
 const ApprovalStepSchema = z.enum([
@@ -259,6 +261,8 @@ export const RequestSchema = SummarySchema.extend({
   }),
   rulesVersion: z.number(),
   costs: CostsSchema.nullable(),
+  /** What they told the desk after their first message, one short fact each. */
+  facts: z.array(z.string()).optional(),
   /** Null for anyone who can't read the case yet. */
   casePage: CasePageSchema.nullable(),
   /** What it needs before it can be signed. */

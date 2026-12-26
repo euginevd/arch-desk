@@ -31,8 +31,8 @@ export function Notices({
       )}
       {notKnown > 0 && (
         <Notice tone="info">
-          The requester has marked {count(notKnown, "thing")} as not known yet. A condition with a
-          date is one way to follow {notKnown === 1 ? "it" : "them"} up.
+          The solution architect has marked {count(notKnown, "thing")} as not known yet. A condition
+          with a date is one way to follow {notKnown === 1 ? "it" : "them"} up.
         </Notice>
       )}
       {pdf && <Notice tone="info">{pdf}</Notice>}

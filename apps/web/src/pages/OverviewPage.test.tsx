@@ -200,10 +200,10 @@ describe("Overview", () => {
         expect.stringMatching(/^The web address isn't encrypted/),
         expect.stringMatching(/^Designs are kept for good/),
         expect.stringMatching(/^There's no monthly spending limit/),
-        expect.stringMatching(/^Only 11 of 24 new attacks were stopped/),
       ]);
-      await userEvent.click(screen.getByText("2 more"));
+      await userEvent.click(screen.getByText("3 more"));
       expect(await needs("More that needs you")).toEqual([
+        expect.stringMatching(/^Only 11 of 24 new attacks were stopped/),
         expect.stringMatching(/^The Domain reviewer misses its quality threshold.*85%/),
         expect.stringMatching(/^1 model not evaluated/),
       ]);

@@ -259,7 +259,7 @@ function Must({
           </Select>
         </Field>
       ) : (
-        <small>{section ? `In the design: ${section}` : "Not matched to the design yet"}</small>
+        section && <small>In the design: {section}</small>
       )}
       {test && <p>Test: {test}</p>}
       {onTest &&

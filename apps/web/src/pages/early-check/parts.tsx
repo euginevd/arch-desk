@@ -236,3 +236,13 @@ export const WholeCheck = ({ page }: { page: WorkRequest["page"] }) => (
     <Path path={page.path} />
   </>
 );
+
+/** What they told the desk after their first message. */
+export const Facts = ({ of }: { of: readonly string[] | undefined }) =>
+  of?.length ? (
+    <ul className="request-facts">
+      {of.map((each) => (
+        <li key={each}>{each}</li>
+      ))}
+    </ul>
+  ) : null;
