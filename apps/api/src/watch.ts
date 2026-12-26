@@ -2,7 +2,13 @@ import { checkAlerts } from "./alerts.ts";
 import type { Db } from "./db.ts";
 import { failureOf, type Log } from "./log.ts";
 import type { Mail, Unsent } from "./mail.ts";
-import { forgetOldEmails, remindOfConditions, sendWaiting } from "./send-emails.ts";
+import {
+  forgetOldEmails,
+  remindOfBenefits,
+  remindOfConditions,
+  remindOfExceptions,
+  sendWaiting,
+} from "./send-emails.ts";
 import { forgetOldFailures } from "./sign-in-failures.ts";
 import { beat } from "./uptime.ts";
 
@@ -60,6 +66,8 @@ export function startWatch(db: Db, log: Log, post: Post): () => Promise<void> {
     every(SEND_MS, "emails-unsent", () => sendWaiting(db, post.mail, post.origin, log)),
     every(REMIND_MS, "conditions-unchecked", async () => {
       await remindOfConditions(db);
+      await remindOfExceptions(db);
+      await remindOfBenefits(db);
       await forgetOldEmails(db);
     }),
   ];

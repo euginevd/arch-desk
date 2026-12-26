@@ -396,10 +396,12 @@ export interface Started {
   buried: string[];
   marking: Marking | null;
   returned?: Returned;
+  /** What earlier phases already say. Each part is marked to check. */
+  sections?: Partial<Record<SectionId, string>>;
 }
 export const startedFrom = (
   read: readonly DesignFile[],
-): Omit<Started, "files" | "marking" | "returned"> => ({
+): Omit<Started, "files" | "marking" | "returned" | "sections"> => ({
   body: joined(read),
   pictures: read.some((each) => each.pictures),
   unseen: read.flatMap((each) => each.unseen ?? []),
@@ -911,8 +913,9 @@ export function drafts(
         const { rows } = await tx.query<{ id: string }>(
           `INSERT INTO solution_drafts
              (org_id, person_id, team_id, design_id, name, ai_system, body, files, pictures, unseen, buried,
-              marking, returned)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12, $13::jsonb)
+              marking, returned, sections)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12, $13::jsonb,
+                   $14::jsonb)
            RETURNING id`,
           [
             who.orgId,
@@ -930,6 +933,14 @@ export function drafts(
             secretJson(from.buried),
             from.marking,
             from.returned ? secretJson(from.returned) : null,
+            secretJson(
+              Object.fromEntries(
+                Object.entries(from.sections ?? {}).map(([id, text]): [string, Written] => [
+                  id,
+                  { text, from: null, by: "desk", ok: false },
+                ]),
+              ),
+            ),
           ],
         );
         const id = rows[0]?.id;

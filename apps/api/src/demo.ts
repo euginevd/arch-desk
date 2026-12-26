@@ -1,3 +1,4 @@
+import { agentCalled } from "@arch-desk/engine";
 import {
   architect,
   ARCHITECTS,
@@ -171,7 +172,7 @@ export async function loadDemoThreats(db: Db, again = false): Promise<boolean> {
         ...{ id: asked.rows[0]?.id ?? "", orgId: ORG, reviewId: review, askedBy: by },
         design: { id: design, name, version, sha256: fingerprint },
         model: toThreatModel(threats),
-        ...{ writtenBy: architect(MODELLER).ref, ranOn: NO_MODEL },
+        ...{ writtenBy: agentCalled(MODELLER).ref, ranOn: NO_MODEL },
       });
       return true;
     }

@@ -165,13 +165,20 @@ describe("the workspace", () => {
   });
 });
 
-describe("people and roles", () => {
+describe("users and roles", () => {
   const LEE = {
     name: "Lee Park",
     email: "Lee@Example.org",
     roles: ["project_team"],
     teams: ["claims"],
   };
+
+  it("lists them in the order work goes through them, first portal to last", async () => {
+    const all = (await everyone()).people.map(({ name }) => name);
+    const order = ["Maeve", "Ruth", "Bridget", "Sam", "Alex", "Grace", "Jordan"];
+    expect(all.filter((name) => order.includes(name))).toEqual(order);
+    expect(all.at(-1)).toBe("Casey");
+  });
 
   it("adds a person with a one-time link, which lets them in once", async () => {
     const added = await call("POST", "/settings/people", LEE);
@@ -204,7 +211,7 @@ describe("people and roles", () => {
     expect(words[0]?.[1]).toMatch(/^Added a passkey/);
     expect(words.slice(1)).toEqual([
       ["Jordan", "Made a one-time sign-in link for Lee Park"],
-      ["Jordan", "Added Lee Park with the requester role"],
+      ["Jordan", "Added Lee Park with the solution architect role"],
     ]);
     const again = await call("POST", "/settings/people", LEE);
     expect(again).toMatchObject({ status: 409, body: { reason: "taken" } });
@@ -230,10 +237,20 @@ describe("people and roles", () => {
     expect(one("p-alex")).toMatchObject({ lastActive: null, away: true });
   });
 
-  it("has only the four roles, and still names the old ones in the log", async () => {
+  it("has only these nine roles, and still names the old ones in the log", async () => {
     const { roles } = (await call("GET", "/settings/people")).body as { roles: { name: string }[] };
     expect(roles.map((each) => each.name)).toEqual([
-      ...["Requester", "Reviewer", "Lead reviewer", "Admin"],
+      ...[
+        "Business requester",
+        "Executive sponsor",
+        "Business analyst",
+        "Project manager",
+        "Solution architect",
+        "Delivery lead",
+        "Reviewer",
+        "Lead reviewer",
+        "Admin",
+      ],
     ]);
     const old = { roles: ["chief_architect"] };
     expect((await call("PUT", "/settings/people/p-tom", old)).status).toBe(400);
@@ -294,7 +311,7 @@ describe("people and roles", () => {
     ]);
     await call("PUT", "/settings/people/p-tom", { roles: ["administrator"], teams: [id] });
     expect(await latest()).toMatchObject({
-      what: "Gave Sam the admin role and took away their requester and reviewer roles",
+      what: "Gave Sam the admin role and took away their solution architect and reviewer roles",
     });
 
     expect((await call("PUT", "/settings/people/p-tom", { roles: [] })).status).toBe(400);

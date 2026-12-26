@@ -498,7 +498,7 @@ describe("the calls it makes", () => {
 
 describe("the questions it suggests", () => {
   it("gives every role three on every page, and none a role can't get answered", () => {
-    for (const role of ROLES) {
+    for (const role of ROLES.filter((each) => someone(each).can.includes("desk.ask"))) {
       for (const page of ["home", "designs", "decisions", "standards", "settings"]) {
         expect(starters(someone(role), { page, path: [] }), `${role} ${page}`).toHaveLength(3);
       }

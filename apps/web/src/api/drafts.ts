@@ -340,9 +340,12 @@ export function createDrafts(call: Call) {
         await call(at(BASE, id, "people", person), { method: on ? "PUT" : "DELETE" }),
       ),
     /** They've said it's correct. `read` is when the draft they read was last changed. */
-    send: async (id: string, read: string) =>
+    send: async (id: string, read: string, follows: string | null = null) =>
       ReceivedSchema.parse(
-        await call(at(BASE, id, "send"), { method: "POST", json: { correct: true, read } }),
+        await call(at(BASE, id, "send"), {
+          method: "POST",
+          json: { correct: true, read, follows },
+        }),
       ),
     remove: async (id: string) => {
       await call(at(BASE, id), { method: "DELETE" });

@@ -7,8 +7,13 @@ import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
 
 const NAMES: Record<Role, string> = {
+  requester: "Maeve",
+  sponsor: "Ruth",
+  analyst: "Bridget",
+  project_manager: "Petra",
   project_team: "Sam",
   named_architect: "Alex",
+  delivery_lead: "Ravi",
   lead_reviewer: "Grace",
   administrator: "Jordan",
 };
@@ -23,6 +28,7 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     job: ROLE_WORDS[role].name,
     logo: null,
     roles: [role],
+    specialties: role === "named_architect" ? ["security"] : [],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
     // Everything but the team a new workspace starts without.
     features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),
@@ -74,6 +80,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     redTeam: { get: loading },
     home: { get: loading },
     messages: { list: loading },
+    requests: { list: loading, open: loading, sponsors: loading },
     templates: { list: loading },
     designs: { list: loading },
     review: { open: loading },
@@ -106,9 +113,9 @@ export function openApp(me: Me, fakes: Fakes = {}) {
         ...fakes.review,
       },
     }),
-    agents: { teams: loading, comparison: loading, ...fakes.agents },
+    agents: { groups: loading, comparison: loading, ...fakes.agents },
     settings: {
-      emails: loading,
+      ...{ emails: loading, aiInventory: loading },
       ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
       ...fakes.settings,
     },

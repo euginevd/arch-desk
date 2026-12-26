@@ -52,7 +52,7 @@ export async function unreadFrom(
     comment: null,
     at: new Date(row.written_at).toISOString(),
   }));
-  const said = (who.features.includes("comments") ? await comments(db).unread(who, MOST) : []).map(
+  const said = (await comments(db).unread(who, MOST)).map(
     ({ id, design, by, words, comment, at }): Unread => ({
       ...{ id, design, by, words, finding: null, comment, at },
     }),

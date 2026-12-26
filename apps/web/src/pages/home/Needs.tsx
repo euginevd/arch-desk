@@ -93,7 +93,7 @@ const nameOf = ({ title, to, onOpen }: Need): ReactNode =>
   );
 
 /** How many show before the rest fold away. */
-const SHOWN = 5;
+const SHOWN = 4;
 
 const Rows = ({ needs, label }: { needs: readonly Need[]; label: string }) => (
   <ul className="rows" aria-label={label}>

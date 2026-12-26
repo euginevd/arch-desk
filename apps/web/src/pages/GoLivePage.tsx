@@ -41,7 +41,10 @@ function Board({ api }: PageProps) {
   const others = board?.rows.filter(({ stage }) => stage.waitingOn !== "architect") ?? [];
   return (
     <>
-      <PageHeader title="Go-live" line="What was built, tested against its signed design." />
+      <PageHeader
+        title="AI testing"
+        line="A light first test of what was built. It doesn't replace penetration testing, vulnerability management or cloud security tools."
+      />
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !board ? (
@@ -74,7 +77,7 @@ function Board({ api }: PageProps) {
   );
 }
 
-const HAS_IT = { architect: "Reviewer", agents: "Assurance Team" };
+const HAS_IT = { architect: "Reviewer", agents: "AI agents" };
 
 /** One system as a row. Home shows the same one. */
 export function goLiveRow({ design, stage, since, decision }: GoLiveRow): Work {

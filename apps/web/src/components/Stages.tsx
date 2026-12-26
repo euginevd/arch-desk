@@ -23,10 +23,14 @@ export function Stages({ stages }: { stages: readonly Stage[] }) {
   );
 }
 
-/** The same on one short line, for a row: "Step 3 of 5: Your response". */
+/**
+ * The same on one short line, for a row: "Step 3 of 5: Your response". Between two of them, it says
+ * which is next.
+ */
 export function StageLine({ stages }: { stages: readonly Stage[] }) {
   const at = stages.findIndex(({ state }) => state === "now" || state === "stopped");
   const now = stages[at];
+  const next = stages.find(({ state }) => state === "next");
   return (
     <span className="stage-line">
       <span aria-hidden="true">
@@ -35,7 +39,11 @@ export function StageLine({ stages }: { stages: readonly Stage[] }) {
         ))}
       </span>
       <small>
-        {now ? `Step ${String(at + 1)} of ${String(stages.length)}: ${now.name}` : "All steps done"}
+        {now
+          ? `Step ${String(at + 1)} of ${String(stages.length)}: ${now.name}`
+          : next
+            ? `Next: ${next.name}`
+            : "All steps done"}
       </small>
     </span>
   );

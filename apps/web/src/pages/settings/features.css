@@ -1,4 +1,4 @@
-/* Platform, Features: every switch, in three columns. */
+/* Platform, Features: every switch, by phase, in three columns. */
 
 .features {
   display: grid;
@@ -26,6 +26,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 11px 0;
+}
+
+.feature-list > li {
   border-top: 1px solid var(--line-2);
 }
 
@@ -59,19 +62,18 @@
 }
 
 .panel-head + .feature-list > :first-child {
-  padding-top: 4px;
   border-top: 0;
 }
 
-.feature-team + .feature-list {
-  margin-top: 14px;
+.feature-team {
+  padding-bottom: 14px;
 }
 
 .feature-team > p {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 10px 0 8px;
+  margin: 0 0 8px;
 }
 
 .feature-team summary {

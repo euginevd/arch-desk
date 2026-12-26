@@ -22,7 +22,7 @@ export interface DemoReview {
   endpoint: string;
   threats: DemoThreat[];
   untested?: { from: string; why: string };
-  /** What the test analyst said once the tests had run. */
+  /** What the tester said once the tests had run. */
   summary: string;
   /** What the system answered, where it did more than say no. The same code judges it. */
   answers: Partial<Record<TestId, Answer>>;

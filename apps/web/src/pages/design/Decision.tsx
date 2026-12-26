@@ -269,10 +269,10 @@ export function Decision({
         {goLive &&
           (may.pack ? (
             <a className="small" href={goLive}>
-              See its go-live
+              See its AI testing
             </a>
           ) : (
-            <ButtonLink href={goLive}>See its go-live</ButtonLink>
+            <ButtonLink href={goLive}>See its AI testing</ButtonLink>
           ))}
         {/* Once a person has decided, the agents can't say why. */}
         {onAsk &&

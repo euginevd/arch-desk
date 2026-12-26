@@ -5,6 +5,7 @@ import { createDrafts } from "./drafts";
 import { createDesigns } from "./designs";
 import { createGate } from "./gate";
 import { createHome } from "./home";
+import { createRequests } from "./requests";
 import { createMessages } from "./messages";
 import { createPortfolio } from "./portfolio";
 import { createPictures } from "./pictures";
@@ -16,6 +17,7 @@ import { createDecisions } from "./decisions";
 import { createDesk } from "./desk";
 import { createSession } from "./session";
 import { createSettings } from "./settings";
+import { createSystems } from "./systems";
 import { createTemplates } from "./templates";
 import { createTesting } from "./testing";
 
@@ -25,6 +27,7 @@ export type * from "./designs";
 export * from "./drafts";
 export * from "./gate";
 export type * from "./home";
+export * from "./requests";
 export type * from "./messages";
 export type * from "./portfolio";
 export type * from "./pictures";
@@ -38,6 +41,8 @@ export type * from "./desk";
 export type * from "./session";
 export type * from "./settings";
 export { auditExport } from "./settings";
+export type * from "./systems";
+export { AI_SYSTEMS_URL } from "./systems";
 export * from "./templates";
 export * from "./testing";
 
@@ -48,6 +53,7 @@ export function createApi(hooks?: Hooks) {
     drafts: createDrafts(call),
     gate: createGate(call),
     home: createHome(call),
+    requests: createRequests(call),
     messages: createMessages(call),
     portfolio: createPortfolio(call),
     pictures: createPictures(call),
@@ -60,6 +66,7 @@ export function createApi(hooks?: Hooks) {
     desk: createDesk(call),
     session: createSession(call),
     settings: createSettings(call),
+    systems: createSystems(call),
     templates: createTemplates(call),
     testing: createTesting(call),
   };

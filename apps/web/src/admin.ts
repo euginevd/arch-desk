@@ -36,7 +36,7 @@ const SECTIONS: readonly AdminSection[] = [
     icon: Building2,
     pages: [
       { label: "Features", at: ["settings", "features"], needs: "teams.manage", switches: true },
-      { label: "People and roles", at: ["settings", "people"], needs: "people.manage" },
+      { label: "Users and roles", at: ["settings", "people"], needs: "people.manage" },
       { label: "Connections", at: ["connections"], needs: "connections.read" },
       { label: "Workspace", at: ["settings", "workspace"], needs: "workspace.manage" },
     ],

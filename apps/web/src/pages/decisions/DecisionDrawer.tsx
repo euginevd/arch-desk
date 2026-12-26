@@ -32,7 +32,7 @@ function steps(trail: Trail) {
       detail: `Version ${String(design.version)}${design.submittedBy ? `, by ${design.submittedBy}` : ""}. ${when(design.submittedAt)}`,
     },
     {
-      title: trail.origin ? "Reviewed in a coding agent" : `${trail.reviewedBy} reviewed it`,
+      title: trail.origin ? "Reviewed in a coding agent" : `Reviewed by ${trail.reviewedBy}`,
       detail: `${count(agents.length, "agent")}, on rules version ${String(rules.version ?? "unknown")}`,
     },
     {

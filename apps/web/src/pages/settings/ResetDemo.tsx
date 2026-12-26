@@ -74,7 +74,7 @@ export function ResetDemo({ api, refresh }: PageProps) {
             </li>
             <li>
               <b>Back to the start:</b> features, AI model, budget, company name and logo, and the
-              five people it opens with.
+              seven people it opens with.
             </li>
           </ul>
           <p>You can&apos;t undo this here.</p>

@@ -52,6 +52,7 @@ describe("one system file", () => {
         recoveryTier: "3",
         yearlyCost: 120_000,
         endOfLife: "2027-06-30",
+        ...{ planned: null, live: null, phaseOut: null, plan: null },
         about: "Says when each boat can leave.",
         design: null,
         path: PATH,

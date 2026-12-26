@@ -17,6 +17,7 @@ import {
   type DesignDraft,
   type DesignFinding,
   type DesignResult,
+  type ModelledThreat,
   problem,
   type ReviewApi,
   type ReviewedDesign,
@@ -205,6 +206,48 @@ function Exceptions({
             >
               Accept until a date
             </LinkButton>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** High threats nothing in the design answers. They don't stop a decision, but nobody should miss them. */
+function OpenThreats({
+  threats,
+  written,
+  onCondition,
+}: {
+  threats: readonly ModelledThreat[];
+  /** The conditions so far, so one isn't added twice. */
+  written: readonly Row[];
+  onCondition: (threat: ModelledThreat) => void;
+}) {
+  if (!threats.length) return null;
+  return (
+    <section className="sign-exceptions" aria-labelledby="sign-threats">
+      <h2 id="sign-threats">
+        High threats still open
+        <small>The reviewers&apos; suggestion doesn&apos;t count these</small>
+      </h2>
+      <ul>
+        {threats.map((each) => (
+          <li key={each.id}>
+            <LevelBadge level={each.level} />
+            <span>{each.title}</span>
+            {written.some(({ text }) => text.startsWith(`${each.id}:`)) ? (
+              <small>Added as a condition</small>
+            ) : (
+              <LinkButton
+                aria-label={`Make it a condition, ${each.id}`}
+                onClick={() => {
+                  onCondition(each);
+                }}
+              >
+                Make it a condition
+              </LinkButton>
+            )}
           </li>
         ))}
       </ul>
@@ -459,6 +502,26 @@ function Form({
               owner={page.submittedBy.name}
               onChange={(conditions) => {
                 change({ conditions });
+              }}
+            />
+          )}
+          {result !== "reject" && (
+            <OpenThreats
+              threats={(page.threatModel?.kept?.threats ?? []).filter(
+                (each) => each.level === "high" && each.missing,
+              )}
+              written={result === "approve-with-conditions" ? words.conditions : []}
+              onCondition={(threat) => {
+                const rows = words.conditions.filter((row) => row.text.trim());
+                const key = Math.max(-1, ...rows.map((row) => row.key)) + 1;
+                const text = `${threat.id}: ${threat.missing ?? threat.title}`;
+                change({
+                  conditions: [
+                    ...rows,
+                    { key, text, owner: page.submittedBy.name, dueOn: dateBox(30) },
+                  ],
+                });
+                setResult("approve-with-conditions");
               }}
             />
           )}

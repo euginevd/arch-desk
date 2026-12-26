@@ -6,11 +6,25 @@ export const FeatureSchema = z.object({
   id: z.string(),
   name: z.string(),
   does: z.string(),
-  group: z.enum(["architecture", "assurance", "portfolio", "shared", "ai", "testing"]),
+  /** The phase of delivery it belongs to. The last two aren't phases. */
+  group: z.enum([
+    ...([
+      "initiate",
+      "business-case",
+      "mobilise",
+      "design",
+      "build",
+      "transition",
+      "operate",
+    ] as const),
+    ...(["every-phase", "ai-and-testing"] as const),
+  ]),
   on: z.boolean(),
   /** Fixed in the install's settings file, so nobody can change it here. */
   locked: z.boolean(),
-  /** One it needs that's off, so this is off too. */
+  /** Its phase is off, so this is off too, whatever its own switch says. */
+  phaseOff: z.boolean(),
+  /** One it can't work without is off: that one's name. */
   waitsFor: z.string().nullable(),
   /** Why it can't be switched on yet. */
   cant: z.string().nullable(),
@@ -18,8 +32,7 @@ export const FeatureSchema = z.object({
   team: z
     .object({
       note: z.string().nullable(),
-      agents: z.array(z.object({ name: z.string(), does: z.string(), planned: z.boolean() })),
-      built: z.object({ got: z.number(), of: z.number() }),
+      agents: z.array(z.object({ name: z.string(), title: z.string(), does: z.string() })),
       evaluated: z.object({ got: z.number(), of: z.number() }),
       /** Its work that's waiting or running now. */
       active: z.number(),
@@ -28,12 +41,21 @@ export const FeatureSchema = z.object({
 });
 export type Feature = z.infer<typeof FeatureSchema>;
 export type Team = NonNullable<Feature["team"]>;
+export const FeaturesSchema = z.object({
+  /** The phases with something to switch, in order. Each has a switch over all its features. */
+  phases: z.array(z.object({ id: FeatureSchema.shape.group, name: z.string(), on: z.boolean() })),
+  features: z.array(FeatureSchema),
+});
+export type Features = z.infer<typeof FeaturesSchema>;
+export type Phase = Features["phases"][number];
 
 export const PersonSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
   roles: z.array(z.string()),
+  /** What they specialise in as a reviewer, such as security. */
+  specialties: z.array(z.string()).default([]),
   /** The ids of the project teams they're on. */
   teams: z.array(z.string()),
   /** Whether they can sign in yet. */
@@ -149,7 +171,7 @@ export const SecuritySchema = z.object({
 });
 export type Security = z.infer<typeof SecuritySchema>;
 
-/** The newest emails about designs, for an admin. */
+/** The newest emails about designs and requests, for an admin. */
 export const EmailsSchema = z.object({
   /** Why nothing leaves this server, or null when it does. */
   unsent: z.enum(["demo", "no-server"]).nullable(),
@@ -162,8 +184,20 @@ export const EmailsSchema = z.object({
       kind: z.enum([
         ...(["to-decide", "handed-over", "changes", "decided", "message"] as const),
         "condition-due",
+        "exception-due",
+        "request-sent",
+        "request-message",
+        "request-decided",
+        "request-joined",
+        "request-withdrawn",
+        "case-ready",
+        "case-sent",
+        "case-returned",
+        "case-signed",
+        ...(["project-ready", "design-ready", "build-ready", "build-changed"] as const),
+        ...(["build-answered", "results-ready", "went-live", "benefits-due"] as const),
       ]),
-      /** Its id. An admin sees no designs, so never its name. */
+      /** The design's id, or the request's. An admin sees neither, so never its name. */
       design: z.string(),
       at: z.string(),
       status: z.enum(["waiting", "sent", "not-sent", "failed"]),
@@ -179,10 +213,10 @@ export type Email = Emails["emails"][number];
 export interface Access {
   roles: string[];
   teams: string[];
+  specialties?: string[];
 }
 
 export function createSettings(call: Call) {
-  const features = z.array(FeatureSchema);
   return {
     /** Clears everything in a demo. */
     resetDemo: async () => {
@@ -198,6 +232,13 @@ export function createSettings(call: Call) {
       await call("/settings/workspace/logo", { method: "DELETE" });
     },
 
+    /** Where the organisation keeps its own list of AI systems, or null. */
+    aiInventory: async () =>
+      z.object({ url: z.string().nullable() }).parse(await call("/settings/ai-inventory")).url,
+    linkAiInventory: async (url: string | null) => {
+      await call("/settings/ai-inventory", { method: "PUT", json: { url } });
+    },
+
     /** With days, `due` is how many would go if that were the limit. */
     retention: async (days?: number) =>
       RetentionSchema.parse(
@@ -206,9 +247,12 @@ export function createSettings(call: Call) {
     keepFor: async (days: number | null) =>
       RetentionSchema.parse(await call("/settings/retention", { method: "PUT", json: { days } })),
 
-    features: async () => features.parse(await call("/settings/features")),
+    features: async () => FeaturesSchema.parse(await call("/settings/features")),
+    /** A feature or a whole phase, by its id. */
     switchFeature: async (id: string, on: boolean) =>
-      features.parse(await call(at("/settings/features", id), { method: "PUT", json: { on } })),
+      FeaturesSchema.parse(
+        await call(at("/settings/features", id), { method: "PUT", json: { on } }),
+      ),
 
     people: async () => PeopleSchema.parse(await call("/settings/people")),
     addPerson: async (person: Access & { name: string; email: string }) =>

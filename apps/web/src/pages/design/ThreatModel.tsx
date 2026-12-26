@@ -15,6 +15,7 @@ import type { ModelledThreat, ReviewApi, ReviewedDesign, ThreatModel } from "../
 import { threatModelUrl } from "../../api/review";
 import { AgentIcon } from "../../components/AgentIcon";
 import { useChange } from "../../use-loaded";
+import { ThreatForm } from "./ThreatForm";
 import { ThreatPicture } from "./ThreatPicture";
 import "./threats.css";
 import { agentLabel, at } from "./words";
@@ -43,7 +44,7 @@ export function hasThreats(page: ReviewedDesign): boolean {
   );
 }
 
-function Threat({ threat, open, onToggle }: ThreatProps) {
+function Threat({ threat, open, onToggle, onChange }: ThreatProps) {
   const { id, title, level, stops, missing, rule, findings, owasp, maestro } = threat;
   return (
     <li id={id} tabIndex={-1} className={missing ? `fcard fcard-${level}` : "fcard fcard-shut"}>
@@ -51,6 +52,11 @@ function Threat({ threat, open, onToggle }: ThreatProps) {
         <LevelBadge level={level} />
         <h3>{title}</h3>
         <Badge tone={missing ? "warn" : "good"}>{missing ? "Still open" : "Answered"}</Badge>
+        {onChange && (
+          <LinkButton aria-label={`Change ${id}`} onClick={onChange}>
+            Change
+          </LinkButton>
+        )}
         <span className="mono fcard-id">{id}</span>
       </div>
       <p className="fcard-evidence">
@@ -144,6 +150,8 @@ interface ThreatProps {
   threat: ModelledThreat;
   open: boolean;
   onToggle: (open: boolean) => void;
+  /** Only for the security reviewer, until it's signed. */
+  onChange?: () => void;
 }
 
 /** What's worth protecting, and the design's own words behind each part of the picture. */
@@ -184,7 +192,17 @@ function Parts({ model: { assets, boundaries, flows } }: { model: ThreatModel })
   );
 }
 
-function Kept({ model, page }: { model: ThreatModel; page: ReviewedDesign }) {
+interface KeptProps {
+  api: ReviewApi;
+  model: ThreatModel;
+  page: ReviewedDesign;
+  onDone: (says: string) => Promise<void>;
+}
+
+function Kept({ api, model, page, onDone }: KeptProps) {
+  const change = useChange();
+  const [form, setForm] = useState<ModelledThreat | "new" | null>(null);
+  const edits = page.threatModel?.edit === true && page.shown === page.version;
   const [open, setOpen] = useState<readonly string[]>([]);
   const [lit, setLit] = useState<string | null>(null);
   const { threats, lockedWith, own } = model;
@@ -201,10 +219,13 @@ function Kept({ model, page }: { model: ThreatModel; page: ReviewedDesign }) {
       <header className="tm-head">
         <AgentIcon agent={AGENT} />
         <p>
-          <b>{agentLabel(model.writtenBy)}</b>, {at(model.writtenAt)}, for {model.askedBy}
+          <b>{agentLabel(model.writtenBy)}</b>, {at(model.writtenAt)},{" "}
+          {model.edits ? "changed by" : "for"} {model.askedBy}
           <small>
             {model.ranOn.startsWith("No AI model") && `${model.ranOn}. `}
-            Threat models haven&apos;t been evaluated yet, so check it yourself.
+            {model.signed
+              ? `Checked and signed by ${model.signed.by}, ${at(model.signed.at)}.`
+              : "Threat models haven't been evaluated yet, so a person checks it."}
           </small>
         </p>
         <ButtonLink
@@ -217,6 +238,43 @@ function Kept({ model, page }: { model: ThreatModel; page: ReviewedDesign }) {
           Download
         </ButtonLink>
       </header>
+      {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
+      {edits && (
+        <div className="actions tm-sign">
+          <Button
+            disabled={change.busy}
+            onClick={() =>
+              void change.run(async () => {
+                await api.signThreatModel(page.id, model.id);
+                await onDone("Signed the threat model");
+              })
+            }
+          >
+            Sign the threat model
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setForm("new");
+            }}
+          >
+            Add a threat
+          </Button>
+          <span className="muted small">
+            Signing says you&apos;ve checked it. Nobody can change it after that.
+          </span>
+        </div>
+      )}
+      {form && (
+        <ThreatForm
+          {...{ api, model, onDone }}
+          design={page.id}
+          threat={form === "new" ? null : form}
+          onClose={() => {
+            setForm(null);
+          }}
+        />
+      )}
       <p className="tm-summary">{model.summary}</p>
       <p className="tm-counts">
         {LEVELS.map((level) => {
@@ -244,6 +302,13 @@ function Kept({ model, page }: { model: ThreatModel; page: ReviewedDesign }) {
             key={each.id}
             threat={each}
             open={open.includes(each.id)}
+            onChange={
+              edits
+                ? () => {
+                    setForm(each);
+                  }
+                : undefined
+            }
             onToggle={(now) => {
               // What's open lights up in the picture.
               setLit((id) => (now ? each.id : id === each.id ? null : id));
@@ -305,7 +370,7 @@ export function Threats({ api, page, onAsked }: ThreatsProps) {
   if (!threatModel) return null;
   const { kept, asked } = threatModel;
   const status = writing(page);
-  const fixed = kept !== null && (kept.lockedWith !== null || kept.own);
+  const fixed = kept !== null && (kept.signed !== null || kept.lockedWith !== null || kept.own);
   const ask = status || fixed ? null : askOf(page);
   const start = () =>
     void change.run(async () => {
@@ -333,7 +398,7 @@ export function Threats({ api, page, onAsked }: ThreatsProps) {
           {ask.says && <p className="muted small">{ask.says}</p>}
         </div>
       )}
-      {kept && <Kept model={kept} page={page} />}
+      {kept && <Kept api={api} model={kept} page={page} onDone={onAsked} />}
       {kept && ask?.open && (
         <p className="tm-foot small">
           Has something changed?{" "}

@@ -187,7 +187,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     return now(c, review.id);
   });
 
-  // The remediation analyst drafts a fix and a guardrail for each confirmed finding.
+  // The drafter drafts a fix and a guardrail for each confirmed finding.
   run("POST", "/reviews/:id/fix", async (c, review) => {
     const down = await noEngine(review.orgId);
     if (down) return c.json({ error: down }, 503);
@@ -241,7 +241,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     return now(c, review.id, 202);
   });
 
-  // The lead analyst drafts the decision from the evidence, once the controls are matched and
+  // The drafter drafts the decision from the evidence, once the controls are matched and
   // the suppliers checked. When the evidence changes after that, it has to be drafted again before
   // anyone can sign.
   run("POST", "/reviews/:id/draft", async (c, review) => {
@@ -303,7 +303,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
       call: `${status === "approved" ? "approve" : "reject"}("${proposal.id}")`,
       result:
         reason === null
-          ? `Approved by ${by}. The requester makes the change.`
+          ? `Approved by ${by}. The solution architect makes the change.`
           : `Rejected by ${by}: ${reason}`,
       ...{ outcome: "info", tags: finding?.asi ? [`OWASP ${finding.asi}`] : [], ms: 0 },
     });
@@ -384,7 +384,11 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     const done = [];
     for (const each of approved) {
       const name = each.kind === "fix" ? gap.fix : gap.guardrail;
-      const closed = await closeGap(target, name, "The requester made the approved change.");
+      const closed = await closeGap(
+        target,
+        name,
+        "The solution architect made the approved change.",
+      );
       done.push({ proposal: each.id, applied: { gap: name, ...closed } });
     }
     return done;

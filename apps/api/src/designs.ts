@@ -56,6 +56,8 @@ export interface Submission {
   byId: string;
   /** Words in it that seem meant for the AI reading it. */
   steering?: Steering[];
+  /** The approved pattern it follows, for one that's low risk. One AI reviewer then checks it. */
+  follows?: string | null;
   /** The draft it came from, which goes as this is saved. */
   draftId?: string;
 }
@@ -122,6 +124,8 @@ export interface DesignVersion {
   sha256: string;
   submittedBy: { id: string; name: string };
   submittedAt: string;
+  /** The approved pattern it says it follows. */
+  follows: string | null;
 }
 
 export interface DesignReview {
@@ -156,6 +160,8 @@ export interface ExceptionView extends Exception {
   team: { id: string; name: string };
   decisionId: string;
   level: Finding["level"];
+  /** The security reviewer raised it, so it's an exception to a security rule. */
+  security: boolean;
   /**
    * "ending" is within 30 days, and "ended" is past its date with nothing decided since. "closed"
    * means a newer decision took the place of the one it belongs to, the design was sent back or
@@ -276,6 +282,7 @@ interface VersionRow {
   submitted_by: string;
   by_name: string;
   submitted_at: Date;
+  follows: string | null;
 }
 
 const toVersion = (row: VersionRow): DesignVersion => ({
@@ -296,6 +303,7 @@ const toVersion = (row: VersionRow): DesignVersion => ({
   sha256: row.sha256,
   submittedBy: { id: row.submitted_by, name: row.by_name },
   submittedAt: iso(row.submitted_at),
+  follows: row.follows,
 });
 
 interface ReviewRow {
@@ -406,8 +414,8 @@ export function designs(db: Db) {
   ) {
     await tx.query(
       `INSERT INTO design_versions
-         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by, steering)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb)`,
+         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by, steering, follows)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb, $12)`,
       [
         designId,
         version,
@@ -420,6 +428,7 @@ export function designs(db: Db) {
         sha256(s.text),
         s.byId,
         secretJson(s.steering ?? []),
+        s.follows ?? null,
       ],
     );
     if (s.draftId) {
@@ -599,6 +608,7 @@ export function designs(db: Db) {
       decision_id: string;
       decision_status: DecisionRecord["status"];
       level: Finding["level"];
+      security: boolean;
       finding_id: string;
       rule: string;
       title: string;
@@ -621,6 +631,8 @@ export function designs(db: Db) {
       // An extension covers the same finding, so a request for the fix stays with it.
       `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name, e.ends_on - ${TODAY} AS days_left,
               d.name AS design_name, t.id AS team_id, t.name AS team_name, f.level,
+              EXISTS (SELECT 1 FROM jsonb_array_elements_text(f.body -> 'raisedBy') AS raised (by)
+                       WHERE raised.by LIKE 'security-architect@%') AS security,
               r.id AS decision_id, r.status AS decision_status,
               q.asked_by, q.asked_at, q.note AS asked_note, w.person_id AS owner_id,
               w.name AS owner_name, z.name AS closed_by, c.closed_at, c.reason AS closed_reason
@@ -668,6 +680,7 @@ export function designs(db: Db) {
         team: { id: row.team_id, name: row.team_name },
         decisionId: row.decision_id,
         level: row.level,
+        security: row.security,
         state:
           row.closed_at || ["superseded", "sent-back", "rejected"].includes(row.decision_status)
             ? "closed"
@@ -710,7 +723,7 @@ export function designs(db: Db) {
       `UPDATE decision_records
           SET status = 'sent-back', decided_by = $2, decided_at = now(), reasons = $3
         WHERE id = $1`,
-      [draft.id, byId, secret("Taken back by the requester, to answer the findings.")],
+      [draft.id, byId, secret("Taken back by the solution architect, to answer the findings.")],
     );
     await tx.query(
       "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
@@ -771,6 +784,13 @@ export function designs(db: Db) {
         );
         const id = rows[0]?.id;
         if (!id) throw new Error("The design wasn't saved");
+        // The request it came from follows the design from here (request-design.ts).
+        if (s.draftId) {
+          await tx.query("UPDATE business_requirements SET design_id = $1 WHERE draft_id = $2", [
+            id,
+            s.draftId,
+          ]);
+        }
         await addVersion(tx, orgId, id, 1, s);
         return { id, version: 1 };
       }),
@@ -1353,7 +1373,7 @@ export function designs(db: Db) {
                   ...body.conditions,
                   {
                     text: `${finding.id}: ${finding.fix}`.slice(0, 4000),
-                    owner: "Requester",
+                    owner: "Solution architect",
                     dueOn: today(30),
                   },
                 ]

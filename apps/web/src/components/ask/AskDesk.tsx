@@ -526,8 +526,8 @@ function cardWords(action: DeskAction, name: string) {
         title: `Request changes to ${system}?`,
         body: (
           <>
-            This records <strong>Changes requested</strong> in your name. The requester changes the
-            design and submits it again.
+            This records <strong>Changes requested</strong> in your name. The solution architect
+            changes the design and submits it again.
           </>
         ),
         label: "What the team will read",

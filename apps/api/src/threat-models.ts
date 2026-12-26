@@ -27,6 +27,10 @@ export interface KeptThreatModel {
   writtenAt: string;
   /** The decision that locked it, or null. */
   decision: string | null;
+  /** The one a security reviewer changed to make this one. Then `askedBy` is who changed it. */
+  edits: string | null;
+  /** The security reviewer who checked it. */
+  signed: { by: string; at: string } | null;
 }
 
 /** One that was asked for, whether or not it's finished. */
@@ -52,16 +56,20 @@ interface Row {
   sha256: string | null;
   problem: string | null;
   decision_id: string | null;
+  edits: string | null;
+  signed_by: string | null;
+  signed_at: Date | null;
   running: boolean;
 }
 
 const iso = (value: Date) => new Date(value).toISOString();
 const SELECT = `
   SELECT t.id, t.design_id, t.design_version, t.status, t.asked_at, t.ended_at, t.agent, t.model,
-         t.body, t.sha256, t.problem, t.decision_id, p.name AS by,
+         t.body, t.sha256, t.problem, t.decision_id, t.edits, t.signed_at, s.name AS signed_by, p.name AS by,
          EXISTS (SELECT 1 FROM jobs j WHERE j.kind = '${THREAT_MODEL}' AND j.ref = t.id
                     AND j.status = 'running') AS running
-    FROM threat_models t JOIN people p ON p.id = t.asked_by`;
+    FROM threat_models t JOIN people p ON p.id = t.asked_by
+    LEFT JOIN people s ON s.id = t.signed_by`;
 
 function toKept(row: Row): KeptThreatModel | null {
   const { body, sha256, agent, model, ended_at } = row;
@@ -77,6 +85,8 @@ function toKept(row: Row): KeptThreatModel | null {
     askedBy: row.by,
     writtenAt: iso(ended_at),
     decision: row.decision_id,
+    edits: row.edits,
+    signed: row.signed_by && row.signed_at ? { by: row.signed_by, at: iso(row.signed_at) } : null,
   };
 }
 
@@ -183,7 +193,7 @@ export const workedOn = (db: Db, decisionId: string, agent: string) =>
   );
 
 /**
- * The threats of one version of a design, for Assurance Team's test plan: each with its id, title,
+ * The threats of one version of a design, for go-live testing's test plan: each with its id, title,
  * place, level, how to test it, and its OWASP and MAESTRO ids. The highest level comes first. Null
  * when that version has no finished threat model. The caller checks who may open the design.
  */

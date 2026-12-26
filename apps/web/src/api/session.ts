@@ -20,6 +20,8 @@ export const MeSchema = z.object({
   /** Where its logo is, if it has one. */
   logo: z.string().nullable(),
   roles: z.array(z.string()),
+  /** What they specialise in as a reviewer, such as security. */
+  specialties: z.array(z.string()).default([]),
   teams: z.array(z.object({ id: z.string(), name: z.string() })),
   /** Every feature that's on, by the ids in apps/api/src/features.ts. */
   features: z.array(z.string()),
@@ -46,8 +48,9 @@ export type Me = z.infer<typeof MeSchema>;
 
 export const TestAccountSchema = z.object({
   key: z.string(),
-  /** What they can do here, such as "Lead reviewer". */
-  role: z.string(),
+  /** The work they do, such as "Solution architect". */
+  job: z.string(),
+  specialties: z.array(z.string()).default([]),
   name: z.string(),
   /** The company they work for. */
   company: z.string(),

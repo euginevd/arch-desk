@@ -1,5 +1,5 @@
 import { Button, Dialog } from "@arch-desk/ui";
-import type { Feature, Team } from "../../api";
+import type { Team } from "../../api";
 import { readinessOf } from "./readiness";
 
 const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
@@ -27,23 +27,40 @@ const RECORDS: Record<string, string> = {
 };
 const KEPT = "Everything is kept. Its pages can't be opened until this is on again.";
 
-/** Asks before a team goes on or off, and says what changes. The audit log keeps who did it. */
+/** Asks before a team goes on or off, alone or with its phase, and says what changes. The audit log keeps who did it. */
 export function SwitchDialog({
-  feature,
+  name,
+  on,
+  phase,
+  id,
   team,
   busy,
   onSwitch,
   onClose,
 }: {
-  feature: Feature;
+  /** What's switched: the team, or its phase. */
+  name: string;
+  on: boolean;
+  /** The whole phase goes, with every feature in it. */
+  phase: boolean;
+  /** The team's id. */
+  id: string;
   team: Team;
   busy: boolean;
   onSwitch: () => void;
   onClose: () => void;
 }) {
-  const facts = feature.on
+  const facts = on
     ? [
-        { label: "Work under way", says: WORK[feature.id]?.(team.active) ?? "" },
+        ...(phase
+          ? [
+              {
+                label: "Its features",
+                says: "All of them go off. Each goes back to its own setting when this is on again.",
+              },
+            ]
+          : []),
+        { label: "Work under way", says: WORK[id]?.(team.active) ?? "" },
         {
           label: "New work",
           says: "The server refuses it. It isn't only taken off the menus.",
@@ -56,7 +73,7 @@ export function SwitchDialog({
           label: "Permissions",
           says: "Nobody's roles change. What they allow here is refused while this is off.",
         },
-        { label: "Records", says: RECORDS[feature.id] ?? KEPT },
+        { label: "Records", says: RECORDS[id] ?? KEPT },
       ]
     : [
         {
@@ -71,12 +88,12 @@ export function SwitchDialog({
       ];
   return (
     <Dialog
-      title={`${feature.on ? "Disable" : "Enable"} ${feature.name}?`}
+      title={`${on ? "Disable" : "Enable"} ${name}?`}
       onClose={onClose}
       actions={
         <>
           <Button onClick={onSwitch} disabled={busy}>
-            {feature.on ? "Disable it" : "Enable it"}
+            {on ? "Disable it" : "Enable it"}
           </Button>
           <Button variant="secondary" onClick={onClose} data-autofocus>
             Cancel

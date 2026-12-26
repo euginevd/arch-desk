@@ -1,8 +1,15 @@
-import type { AgentDetails, AgentTeam, Score } from "../api";
+import type { AgentDetails, AgentGroup, Score } from "../api";
 import { aScore } from "./rules-and-models";
 
 export const anAgent = (name: string, title: string, score: Score | null): AgentDetails => ({
-  ...{ name, title, does: `What the ${name} does.`, version: "1.1.0", score },
+  ...{
+    name,
+    title,
+    does: `What the ${name} does.`,
+    helps: "The reviewer",
+    version: "1.1.0",
+    score,
+  },
   released: { on: "2026-12-23", why: "Fewer false alarms." },
   earlier: [{ version: "1.0.0", on: "2026-12-01", why: "The first version." }],
   model: { id: "a-model", name: "A model" },
@@ -17,9 +24,9 @@ export const anAgent = (name: string, title: string, score: Score | null): Agent
     limits: { steps: 4, outputTokens: 1000, totalTokens: 90_000, minutes: 5 },
   },
 });
-export const theTeams = (): AgentTeam[] => [
+export const theGroups = (): AgentGroup[] => [
   {
-    ...{ id: "architecture", name: "Architecture Team", does: "Reviews the design", state: "on" },
+    ...{ id: "design", name: "Design" },
     agents: [
       anAgent("chief-architect", "Chief reviewer", aScore()),
       anAgent("security-architect", "Security reviewer", null),
@@ -38,11 +45,5 @@ export const theTeams = (): AgentTeam[] => [
         }),
       ),
     ],
-  },
-  {
-    ...{ id: "assurance", name: "Assurance Team", does: "Tests it", state: "off", agents: [] },
-  },
-  {
-    ...{ id: "portfolio", name: "Portfolio Team", does: "Plans", state: "not-built", agents: [] },
   },
 ];

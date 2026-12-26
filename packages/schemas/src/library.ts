@@ -4,7 +4,7 @@ import { z } from "zod";
 export const LibraryPageSchema = z.strictObject({
   /** From its file's name, such as blueprint-web-app. */
   id: z.string().min(1).max(300),
-  kind: z.enum(["blueprint", "roadmap"]),
+  kind: z.enum(["blueprint", "roadmap", "capabilities"]),
   name: z.string().min(1).max(120),
   /** The first thing it says. */
   about: z.string().max(300),

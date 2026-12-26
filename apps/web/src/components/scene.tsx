@@ -1,6 +1,6 @@
 import { AssistantMark, classes } from "@arch-desk/ui";
 import type { CSSProperties, ReactNode } from "react";
-import { TEAMS } from "../teams";
+import { REVIEWERS } from "../reviewers";
 import { AgentIcon } from "./AgentIcon";
 import { PersonIcon } from "./PersonIcon";
 import { fade } from "./scene-clock";
@@ -8,8 +8,8 @@ import { fade } from "./scene-clock";
 // What the sign-in pictures are made of. They're only pictures, so screen readers skip them.
 // Nothing in one shows as done before it is: each part is worked out from where the story is up to.
 
-/** The AI reviewers, in the order every picture has them. A person is always shown as a light circle with their role. */
-export const REVIEWERS = TEAMS.architecture.agents;
+/** A person is always shown as a light circle with their role. */
+export { REVIEWERS };
 export type Reviewer = (typeof REVIEWERS)[number][0];
 
 /** A place in a picture, across and down. */
@@ -66,6 +66,22 @@ export function SceneAgent({ agent, at, lit, asks }: SceneAgentProps) {
     <span className={classes("journey-agent", lit && "lit", asks && "asks")} style={place(at)}>
       <AgentIcon agent={agent} />
       {NAMES.get(agent)}
+    </span>
+  );
+}
+
+/** Something that's looked at along the way, drawn like a reviewer. */
+export function SceneCheck({
+  icon,
+  at,
+  lit,
+  asks,
+  children,
+}: Omit<SceneAgentProps, "agent"> & { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className={classes("journey-agent", lit && "lit", asks && "asks")} style={place(at)}>
+      <span className="agent-icon">{icon}</span>
+      {children}
     </span>
   );
 }

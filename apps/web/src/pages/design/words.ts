@@ -5,9 +5,17 @@ import { day, when } from "../../when";
 // What the review page says and lets this person do, worked out from what the server sent. The
 // server checks every one of these again.
 
+/** The two in AI testing. Signed records keep their first names. */
+const CALLED: Partial<Record<string, string>> = {
+  "lead-analyst": "drafter",
+  "test-analyst": "tester",
+};
+
 /** "security-architect@1.0.0" as people say it: "security reviewer". "Architect" is for people. */
-export const agentWords = (ref: string): string =>
-  (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+export const agentWords = (ref: string): string => {
+  const name = ref.split("@")[0] ?? ref;
+  return CALLED[name] ?? name.replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+};
 export const agentLabel = (ref: string): string => {
   const words = agentWords(ref);
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -54,8 +62,6 @@ export interface May {
   ask: boolean;
   /** Write to whoever is on the other side of the design. Signed or not. */
   write: boolean;
-  /** Comments on the design's words are switched on. */
-  comments: boolean;
   pack: boolean;
 }
 
@@ -90,7 +96,6 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
     mark: latest && can("findings.mark"),
     ask: latest && can("findings.ask"),
     write: latest && can("conversation.write"),
-    comments: me.features.includes("comments"),
     pack: can("decisions.read"),
   };
 }
@@ -149,7 +154,7 @@ export function headline(page: ReviewedDesign, may: May): Headline {
           ? "Your turn."
           : may.own
             ? "Changes requested."
-            : "Sent back to the requester for changes.",
+            : "Sent back to the solution architect for changes.",
         reason: decision?.decided?.reasons ?? "A new version starts again at intake.",
       };
     case "rejected":

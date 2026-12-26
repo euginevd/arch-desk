@@ -18,6 +18,7 @@
   "security-architect": {
     "1.1.0": "3734f7f6ba522bd6779c56d7c74ed47babbce3c73ca31c09b48f5de0ce37508f",
     "1.2.0": "55252a683aca342adbf696a4b735c3742a9ea0121c435e083b43f9727d1ffa2a",
-    "2.0.0": "57cf92277f422fffbea21150c697a2e0b4ce6d8fca8d4c15fbb04626b54f6bbf"
+    "2.0.0": "57cf92277f422fffbea21150c697a2e0b4ce6d8fca8d4c15fbb04626b54f6bbf",
+    "2.1.0": "3dd9f73a3f3561056d847a3d1822bcb503345443a61bd1ecd6ab5cd8f8203cee"
   }
 }

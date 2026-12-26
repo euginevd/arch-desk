@@ -309,7 +309,7 @@ export function buildPack(input: PackInput): string {
   }
   ${
     input.made.length
-      ? `<h3>Made by the requester</h3>${table(
+      ? `<h3>Made by the solution architect</h3>${table(
           ["Finding", "What they changed", "By", "When"],
           input.made.map((m) => [esc(m.finding), esc(m.note), esc(m.by.name), esc(day(m.at))]),
         )}`

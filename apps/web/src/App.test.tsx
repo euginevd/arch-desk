@@ -30,7 +30,7 @@ const PEOPLE: Record<string, Me> = {
 };
 const ACCOUNTS = TEST_ACCOUNTS.map(({ key }) => ({
   key,
-  role: PEOPLE[key]?.job ?? "Every role",
+  job: PEOPLE[key]?.job ?? "Every role",
   name: PEOPLE[key]?.name ?? "Casey",
   company: "Acme Bank",
 }));
@@ -134,7 +134,7 @@ describe("signing in", () => {
   });
 
   it.each([
-    ["/requester", "Requester portal", /Continue as Sam.*Requester/, "Designs"],
+    ["/requester", "Requester portal", /Continue as Sam.*Solution architect/, "Designs"],
     ["/reviewer", "Reviewer portal", /Continue as Alex.*Reviewer/, "Reviews"],
     ["/admin", "Admin portal", /Continue as Jordan.*Admin/, "Platform"],
   ])("signs in with one click at %s, the %s", async (path, portal, button, item) => {

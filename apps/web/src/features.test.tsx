@@ -28,8 +28,13 @@ const press = (name: string, role = "button") => {
 const SHOWS: Record<Feature, Shows | "the server decides"> = {
   // Its pages stay, to read what's there. The server refuses the changes.
   "architecture-team": "the server decides",
-  "assurance-team": ["named_architect", "home", link("Go-live")],
+  requests: ["project_team", "requester", button("Check a request")],
+  analyst: "the server decides",
+  "project-manager": "the server decides",
+  "delivery-lead": "the server decides",
+  "assurance-team": ["named_architect", "home", link("AI testing")],
   "portfolio-team": ["named_architect", "home", link("Portfolio")],
+  systems: ["named_architect", "home", link("Systems")],
   "threat-models": [
     "named_architect",
     "designs/D-1",
@@ -43,19 +48,9 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
       press("More");
     },
   ],
-  comments: [
-    "named_architect",
-    "designs/D-1",
-    () => screen.queryByText(/Select any words to comment/),
-    () => {
-      press("Full design", "tab");
-    },
-  ],
-  templates: ["project_team", "requester", () => screen.queryByText(/template/i)],
   // GET /templates leaves the prompt out.
   "copy-prompt": "the server decides",
   "saved-reviews": ["named_architect", "designs", button("Import a completed review")],
-  "auditor-pack": ["lead_reviewer", "governance", () => screen.queryByText(/auditor/i)],
   "ask-the-desk": ["named_architect", "home", button(/^Ask/)],
   emails: [
     "named_architect",
@@ -64,13 +59,6 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
     () => {
       fireEvent.click(screen.getByRole("button", { name: /^Alex/ }));
     },
-  ],
-  "design-search": "the server decides",
-  "model-evaluations": ["administrator", "settings/model", button(/^(Test|Evaluate|Run)/)],
-  "model-choice": [
-    "administrator",
-    "agents/scores",
-    () => screen.queryByText("Loading the results…"),
   ],
   "tests-on-plan": "the server decides",
 };
@@ -81,7 +69,7 @@ beforeEach(() => {
 
 function show(role: Role, page: string, features: readonly string[]) {
   at(page);
-  const kept = { kept: threatModel(), asked: null, ask: null };
+  const kept = { kept: threatModel(), asked: null, edit: false, ask: null };
   const model = aModel("sonnet", "Sonnet");
   return openApp(someone(role, { features: [...features] }), {
     home: { get: () => Promise.resolve(aHome()) },
@@ -92,7 +80,7 @@ function show(role: Role, page: string, features: readonly string[]) {
       open: () => Promise.resolve(aDraft()),
     },
     designs: { list: () => Promise.resolve([aDesign()]) },
-    agents: { teams: () => Promise.resolve([]) },
+    agents: { groups: () => Promise.resolve([]) },
     templates: { list: () => Promise.resolve(templates) },
     decisions: fakeDecisions(),
     models: {

@@ -33,7 +33,7 @@ import {
 import { today } from "./today.ts";
 
 // The Portfolio page: every system the organisation runs, and the plan for what changes next. It's
-// Portfolio Team's work, so with the team off nothing here answers.
+// the planners' work, so with the team off nothing here answers.
 
 const DecideSchema = z.strictObject({
   result: z.enum(["sign", "send-back"]),

@@ -1,6 +1,6 @@
 # Email
 
-arch-desk can email people when a design needs them. It's a feature, **Email notifications**, and it starts on ([Features](features.md)). Nothing is sent until you give it a mail server.
+arch-desk can email people when a design or a request needs them. It's a feature, **Email notifications**, and it starts on ([Features](features.md)). Nothing is sent until you give it a mail server.
 
 ## Who gets one
 
@@ -12,14 +12,27 @@ arch-desk can email people when a design needs them. It's a feature, **Email not
 | A design is approved or rejected | Whoever submitted the design |
 | Someone writes a message or a comment | The other side: the reviewer or whoever submitted it. At most one an hour for each design |
 | A condition is due within 14 days, with no evidence yet | The person accountable for it, or whoever submitted the design. Once |
+| A request is sent to a sponsor | That sponsor |
+| The sponsor or whoever asked writes to the other | The other one, each time |
+| A sponsor answers a request | Whoever asked, and anyone who joined it |
+| Someone joins a request | Whoever asked first |
+| A request is taken back | Its sponsor, and anyone who joined it |
+| A sponsor backs a request | Also every analyst, to write its case |
+| A business case is sent to its sponsor | That sponsor |
+| A sponsor sends a business case back | Whoever wrote it |
+| The money for a request is approved | Every solution architect |
+| An exception is about to end | Whoever looks after exceptions, and its owner. Once |
+| A system goes live | Whoever asked for it, wrote its case, sponsored it, ran it or designed it |
+| It's time to check the benefits | The sponsor. Once |
+| A business case is signed | Whoever wrote it, whoever raised the request, and anyone who joined it |
 
-A team's designs go first to the reviewer set for it, under **Platform**, then **People and roles**. If no reviewer has the design, the lead reviewers get it, or every reviewer when there's no lead. If whoever submitted it has left the team, the rest of the team gets it. Nobody is emailed about something they did.
+A team's designs go first to the reviewer set for it, under **Platform**, then **Users and roles**. If no reviewer has the design, the lead reviewers get it, or every reviewer when there's no lead. If whoever submitted it has left the team, the rest of the team gets it. Nobody is emailed about something they did.
 
-Each person can turn theirs off, under their name: **Email me about designs**.
+Each person can turn theirs off, under their name: **Email me about designs**, or **Email me about requests** for someone who only sees those.
 
 ## What it says
 
-The design's name, what happened, who did it and a link. The design itself, its findings and what people wrote stay in arch-desk. To read them, the person signs in.
+The name of the design or the request, what happened, who did it and a link. The design itself, its findings and what people wrote stay in arch-desk. To read them, the person signs in.
 
 ## Set it up
 

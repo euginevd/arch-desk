@@ -39,21 +39,28 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 ### 3. Roles
 
-- **Requester** (Requester portal): sees their own team's designs. Submits them, answers questions and shows that conditions are met.
-- **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
+- **Business requester** (Requester portal): raises a request before a project starts, and sends it to a sponsor. Sees only their own requests, and never a design ([Early architecture check](../requests.md)).
+- **Executive sponsor** (Requester portal): does all a requester does. Also backs the requests sent to them, or doesn't, and signs each one's business case or writes it. Never sees a design.
+- **Business analyst** (Requester portal): does all a requester does. Also writes the business case for a request its sponsor backed. It's for whoever writes one, whatever their job title. Never sees a design.
+- **Project manager** (Requester portal): does all a requester does. Also gets a project ready once its money is approved, and records the team, the signed plan and the money being released. Never sees a design.
+- **Solution architect** (Requester portal): can raise requests too, and sees their own team's designs. Submits them, answers questions and shows that conditions are met.
+- **Delivery lead** (Requester portal): does all a requester does. Also picks up a signed design's build pack, shows that conditions are met and puts it live.
+- **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes. One who specialises in security also changes and signs threat models.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
 - **Admin** (Admin portal): runs people, connections, AI models, budget and safety settings. Publishes only the first version of the rules, at setup. Sees no designs or decisions.
 
 These always hold:
 
 - Nobody signs their own design.
+- Nobody backs their own request. A sponsor's goes to another sponsor.
+- Only a request's sponsor signs its business case. They can sign one they wrote, because the review board and whoever approves the money still have to agree.
 - Nobody changes their own roles.
 - No role means no access. The server checks on every request.
 
 ### 4. Joining and leaving
 
 - **Joining:** with a work login, roles come from Entra. With a passkey, an admin sets them and sends a one-time link that lasts 24 hours.
-- **Teams:** an admin puts each requester on a project team. Until then they see no designs.
+- **Teams:** an admin puts each solution architect on a project team. Until then they see no designs.
 - **Leaving:** take their role away in Entra, then remove them in arch-desk, which cuts them off straight away. Removed only in arch-desk, they could sign back in. Changed only in Entra, it counts from their next sign-in, up to 8 hours later.
 - **More devices:** people add a passkey for each one, after a fresh sign-in. They can't remove their last one.
 - **Lost device:** an admin sends a new link. The old passkeys and any open sessions stop working.
@@ -77,13 +84,13 @@ These always hold:
 
 ## Rationale
 
-Staff use a login they already have, so access follows the company's own joining and leaving process. Passkeys give small installs strong sign-in without Entra. Four roles are quick to explain, and they keep the people who run the platform away from the decisions.
+Staff use a login they already have, so access follows the company's own joining and leaving process. Passkeys give small installs strong sign-in without Entra. Seven roles in three portals are quick to explain, and they keep the people who run the platform away from the decisions.
 
 ## Alternatives
 
 - **Passwords, even with a texted code:** both can be stolen by a fake site.
 - **Our own MFA on top of Entra:** staff would be asked twice, and Entra already does it.
-- **Five roles, with a separate architect and operator:** more to set up and test.
+- **More roles, with a separate architect and operator:** more to set up and test.
 - **One reviewer role for everyone:** any reviewer could change the rules they're judged against.
 - **Syncing people from Entra (SCIM):** more to run, and arch-desk already reads roles at each sign-in. Without it, someone who leaves can keep a session for up to 8 hours.
 
@@ -101,12 +108,17 @@ Setup is in [Single sign-on](../single-sign-on.md). The exact permissions are in
 
 ## Demo users
 
-These aren't part of the decision. A demo has one made-up person for each role, signed in with one click.
+These aren't part of the decision. A demo has one made-up person for each role, signed in with one click. Tess is a second sponsor, for the requests Ruth raises, and isn't on the sign-in page.
 
 | Demo user | Role |
 | --- | --- |
-| Sam | Requester |
-| Alex | Reviewer |
+| Maeve | Business requester |
+| Ruth | Executive sponsor |
+| Bridget | Business analyst |
+| Petra | Project manager |
+| Sam | Solution architect |
+| Alex | Security reviewer: a reviewer who specialises in security |
+| Ravi | Delivery lead |
 | Grace | Lead Reviewer |
 | Jordan | Admin |
 

@@ -486,14 +486,14 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
       ({ design }) => (design ? "one system's go-live review" : "the systems going live"),
       async ({ design: id }, worker) => {
         if (!worker.features.includes("assurance-team")) {
-          return { nothing: "Assurance Team is switched off." };
+          return { nothing: "AI testing is switched off." };
         }
         // The same two reads as the pages, so it never tells anyone more than they'd see there.
         const pages = goLivePages(db);
         if (id === undefined) {
           const rows = await pages.rows(worker);
           return {
-            source: seen.source("Go-live", page("go-live")),
+            source: seen.source("AI testing", page("go-live")),
             rows: rows.map(({ design, stage, decision, since }) => ({
               ...{ design: design.id, system: design.name, team: design.team },
               ...{ stage: stage.says, waitingOn: stage.waitingOn, since, decision },

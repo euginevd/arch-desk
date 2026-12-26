@@ -1,5 +1,5 @@
 import { AssistantMark, Button, classes } from "@arch-desk/ui";
-import { ArrowUp, FileUp, FolderGit2, Paperclip, PenLine } from "lucide-react";
+import { ArrowUp, FileUp, FolderGit2, Lightbulb, Paperclip, PenLine } from "lucide-react";
 import { type DragEvent, useId, useRef, useState } from "react";
 import "./AskBox.css";
 
@@ -11,6 +11,8 @@ interface AskBoxProps {
   /** The two ways to start a solution design. They take the place of the two below. */
   onUpload?: (() => void) | undefined;
   onDraft?: (() => void) | undefined;
+  /** Before there's a design: checks whether a request is worth taking further. */
+  onRequest?: (() => void) | undefined;
   /** For someone who can send a design in: with files that were dropped, or none yet. */
   onFiles?: ((files: File[]) => void) | undefined;
   onRepo?: (() => void) | undefined;
@@ -18,7 +20,16 @@ interface AskBoxProps {
   large?: boolean;
 }
 
-export function AskBox({ onAsk, prompt, onUpload, onDraft, onFiles, onRepo, large }: AskBoxProps) {
+export function AskBox({
+  onAsk,
+  prompt,
+  onUpload,
+  onDraft,
+  onRequest,
+  onFiles,
+  onRepo,
+  large,
+}: AskBoxProps) {
   const id = useId();
   const [question, setQuestion] = useState("");
   const [over, setOver] = useState(false);
@@ -102,6 +113,12 @@ export function AskBox({ onAsk, prompt, onUpload, onDraft, onFiles, onRepo, larg
             <Button variant="secondary" className="ask-new" onClick={onDraft}>
               <PenLine size={16} strokeWidth={1.75} aria-hidden="true" />
               Draft solution design
+            </Button>
+          )}
+          {onRequest && (
+            <Button variant="secondary" className="ask-new" onClick={onRequest}>
+              <Lightbulb size={16} strokeWidth={1.75} aria-hidden="true" />
+              Check a request
             </Button>
           )}
           {onFiles && !onUpload && (

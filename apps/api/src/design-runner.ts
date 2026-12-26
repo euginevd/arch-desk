@@ -25,7 +25,7 @@ import { hasFeature } from "./features.ts";
 import { inventory } from "./inventory.ts";
 import { rules } from "./rules.ts";
 
-// Runs a design's review as a job: the Architecture Team's workflow, with each agent's progress
+// Runs a design's review as a job: the design review's workflow, with each agent's progress
 // saved as it happens and the draft saved in the same transaction that ends the job.
 
 /** What one design's review may use. Each agent has its own limits as well, in its agent.yaml. */
@@ -121,7 +121,7 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
         pdfs,
       };
       await store.progress(review.id, { status: "running", gaps: [], pdfNote: note });
-      // Only with Portfolio Team on. Off, the agent gets exactly what it was scored on.
+      // Only with Portfolio on. Off, the agent gets exactly what it was scored on.
       const version = review.rules.version ?? 0;
       const known = (await hasFeature(context.db, job.orgId, "portfolio-team"))
         ? othersThan(design.id, (await inventory(context.db).load(job.orgId, version)).systems)
@@ -144,7 +144,7 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
       }, limits.minutes * 60_000);
       let tasksNow: Task[] = review.tasks;
       const outcome = await reviewDesign(
-        { design, rules: ruleSet.rules, earlier, systems: known },
+        { design, rules: ruleSet.rules, earlier, systems: known, follows: at.follows },
         {
           modelFor: (agent) => metered(context.meter(modelFor(agent), agent.name), count),
           store: context.store,

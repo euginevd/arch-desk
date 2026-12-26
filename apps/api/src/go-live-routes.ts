@@ -28,7 +28,7 @@ import type { System, Systems } from "./systems.ts";
 import { type Method, type On, param, type WorkContext } from "./work.ts";
 
 // Go-live: the systems built from signed designs, and the reviews that decide whether each one goes
-// live. It's Assurance Team's work, so with the team off nothing here answers. A reviewer
+// live. It's go-live testing's work, so with the team off nothing here answers. A reviewer
 // sees every system in the organisation, and a project team only what's built from its own designs.
 // Anything else gets the same answer as something that isn't there.
 

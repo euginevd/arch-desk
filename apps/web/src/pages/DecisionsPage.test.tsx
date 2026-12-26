@@ -73,7 +73,7 @@ describe("the register", () => {
     expect(screen.getByRole("button", { name: /^Signed/ })).toHaveAttribute("aria-pressed", "true");
     for (const [label, name] of [
       ["Design", "Policy search"],
-      ["AI team", "Architecture Team"],
+      ["Reviewed by", "AI reviewers"],
       ["Business domain", "Claims"],
       ["Signatory", "Alex"],
       ["Agent version", "chief-architect@1.1.0"],
@@ -363,7 +363,7 @@ describe("one record's trail", () => {
     });
     const drawer = within(await screen.findByRole("dialog", { name: "Decision record" }));
     expect(await drawer.findByText("Signed by Alex")).toBeInTheDocument();
-    expect(drawer.getByText("Architecture Team reviewed it")).toBeInTheDocument();
+    expect(drawer.getByText("Reviewed by AI reviewers")).toBeInTheDocument();
     expect(drawer.getByText("Draft edited by Alex")).toBeInTheDocument();
     expect(drawer.getByText("The design does its job.")).toBeInTheDocument();
     expect(drawer.getByRole("link", { name: /evidence pack/ })).toHaveAttribute(

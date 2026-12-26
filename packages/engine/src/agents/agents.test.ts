@@ -1,21 +1,12 @@
 // Made-up agents in a temporary folder: loading them, upgrading one and putting it back, and
-// the check that a released version never changes. Then the same check on the real teams.
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+// the check that a released version never changes. Then the same check on the real agents.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   AgentFilesError,
+  AGENTS_FOLDER,
   checkReleases,
   forJob,
   mustForJob,
@@ -331,6 +322,18 @@ describe("another job for the same agent", () => {
     );
   });
 
+  it("lets a job use the agent's own tools by name, and no others", () => {
+    addJob();
+    change(
+      "agent.yaml",
+      "  chart-the-moon:\n",
+      "  chart-the-moon:\n    tools:\n      - read_chart\n",
+    );
+    expect(forJob(loadAgent(at("")), "chart-the-moon")?.tools).toEqual(["read_chart"]);
+    change("agent.yaml", "    tools:\n      - read_chart", "    tools:\n      - send_mail");
+    expect(() => loadAgent(at(""))).toThrow("which isn't one of the agent's tools");
+  });
+
   it("gives the main work a new mark when anything it runs on changes", () => {
     const marks = [loadAgent(at("")).mainHash];
     for (const [from, to] of [
@@ -387,12 +390,6 @@ describe("the check for a change with no new version", () => {
   });
 });
 
-describe("the real teams", () => {
-  const teams = fileURLToPath(new URL("../../../../teams/", import.meta.url));
-  it.each(readdirSync(teams).filter((name) => existsSync(join(teams, name, "package.json"))))(
-    "%s has no agent that changed without a new version",
-    (name) => {
-      expect(checkReleases(join(teams, name))).toEqual([]);
-    },
-  );
+it("has no real agent that changed without a new version", () => {
+  expect(checkReleases(AGENTS_FOLDER)).toEqual([]);
 });

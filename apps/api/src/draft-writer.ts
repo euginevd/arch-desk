@@ -10,19 +10,14 @@ import {
 } from "@arch-desk/checks";
 import {
   type Agent,
+  agentCalled,
   type LanguageModel,
-  loadTeam,
   ModelRefused,
-  mustForJob,
-  resolveAgent,
   runAgent,
-  type Team,
-  withPicks,
 } from "@arch-desk/engine";
 import { type Finding, Line, Paragraph, type Rule } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { Db } from "./db.ts";
-import { APP_AGENTS } from "./desk-agent.ts";
 import {
   type Checked,
   type DraftRow,
@@ -51,14 +46,12 @@ export const REWRITE_COULD_NOT =
   "The desk couldn't write your document into the template. Try again, or send it as it is.";
 export const DRAFT_COULD_NOT = "The desk couldn't write that. Try again, or write it yourself.";
 
-let agents: Team | null = null;
-const own = (name: string): Agent =>
-  resolveAgent((agents ??= withPicks(loadTeam(APP_AGENTS))), name);
+const own = (name: string): Agent => agentCalled(name);
 export const designWriter = () => own(DESIGN_WRITER);
-/** The design writer's other jobs. Each one gets only its own parts of the work. */
-export type WriterJob =
-  "sort-a-document" | "rewrite-a-section" | "answer-a-finding" | "redraw-a-diagram";
-export const writerSetTo = (job: WriterJob): Agent => mustForJob(designWriter(), job);
+/** The four that help with one part of a design each. */
+export type WritingJob =
+  "document-sorter" | "section-rewriter" | "finding-answerer" | "diagram-redrawer";
+export const writerCalled = (name: WritingJob): Agent => agentCalled(name);
 
 /** What the agent hands over. A section with no real quote behind it is turned down. */
 export const writtenSchema = (given: {
@@ -214,7 +207,7 @@ export function askToFix(
   const { finding, rule, document, said } = given;
   const { title, why, where, evidence, fix } = finding;
   return runAgent({
-    ...{ agent: writerSetTo("answer-a-finding"), model, signal },
+    ...{ agent: writerCalled("finding-answerer"), model, signal },
     input: {
       finding: { title, why, where, evidence, suggested: fix },
       standard: rule
@@ -270,7 +263,7 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
     let out;
     try {
       out = await rewriteDesign(draft.body, {
-        agent: writerSetTo,
+        agent: writerCalled,
         model: (agent) => context.meter(opts.modelFor(agent), agent.name),
         ...{ store: context.store, signal: context.signal },
         onProgress: async (done, of) => {
@@ -329,7 +322,7 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
       return;
     }
     const { finding, rule, under } = about;
-    const agent = writerSetTo("answer-a-finding");
+    const agent = writerCalled("finding-answerer");
     const said = turn.said ?? "";
     let run;
     try {

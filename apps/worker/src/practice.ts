@@ -461,22 +461,21 @@ export const practicePlanners = () => standInPlanners({}, { model: PRACTICE, tok
 export function practiceModel(agent: Agent): LanguageModel {
   const answer = (from: (given: Given) => unknown) =>
     playing((given) => submit(from(given)), PRACTICE, FREE);
-  // The design writer has more than one job, and each has its own answer.
-  switch (agent.name === DESIGN_WRITER ? (agent.job ?? DESIGN_WRITER) : agent.name) {
+  switch (agent.name) {
     case "desk-assistant":
       return playing(desk, PRACTICE, FREE);
     case DESIGN_WRITER:
       return answer(written);
-    case "answer-a-finding":
+    case "finding-answerer":
       return answer(fixed);
-    case "sort-a-document":
+    case "document-sorter":
       return answer(sorted);
-    case "rewrite-a-section":
+    case "section-rewriter":
       return answer(rewritten);
     case DESIGN_CHECKER:
       return answer(checked);
     // It can't look at a picture, so it says so, and shows how a drawing is checked.
-    case "redraw-a-diagram":
+    case "diagram-redrawer":
       return answer(() => ({
         is: "diagram",
         code: 'flowchart LR\n  a["Your picture"] -->|no AI model is on| b["Change this to match your picture"]',

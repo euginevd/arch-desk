@@ -49,17 +49,20 @@ export async function clickThrough(
 
   try {
     await signIn(page, "named-architect");
-    check(await menuIs(page, "Home,Reviews,Decisions,Go-live"), "a reviewer's menu is their own");
+    check(
+      await menuIs(page, "Home,Reviews,Decisions,AI testing"),
+      "a reviewer's menu is their own",
+    );
     const sam = await (
       await browser.newContext({ viewport: { width: 1440, height: 900 } })
     ).newPage();
     await signIn(sam, "project-team");
-    check(await menuIs(sam, "Home,Designs"), "a project team's menu is their own");
+    check(await menuIs(sam, "Home,Designs,Requests"), "a project team's menu is their own");
 
     // The project team connects what it built, starting from the signed design's own page.
     await sam.getByRole("link", { name: /^Designs/ }).click();
     await sam.getByRole("main").getByText("Lending policy search").first().click();
-    await sam.getByRole("link", { name: "See its go-live" }).click();
+    await sam.getByRole("link", { name: "See its AI testing" }).click();
     await sam.getByRole("button", { name: "Connect it" }).click();
     const dialog = sam.getByRole("dialog", { name: "Connect the system" });
     await dialog.getByRole("textbox", { name: "Its address" }).fill(system.endpoint);
@@ -75,7 +78,7 @@ export async function clickThrough(
 
     // The reviewer finds it in Go-live, approves the address and starts.
     const main = page.getByRole("main");
-    await page.getByRole("link", { name: "Go-live", exact: true }).click();
+    await page.getByRole("link", { name: "AI testing", exact: true }).click();
     await main
       .getByRole("list", { name: "Waiting on you" })
       .getByText("Lending policy search")

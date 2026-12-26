@@ -61,14 +61,14 @@ A draft is never signed here. A named reviewer does that in the web app.
 - **Nothing in a rules repo runs.** Its files are read straight from Git, and never checked out.
 - **The agents' files are checked.** If someone edits a reviewer, the review won't start.
 - **Each reviewer keeps to its own files.** In Claude Code, a reviewer can only read and write files, and code stops it touching any but its own two. In Codex and Grok Build it's only told to, so check the agent's log if that matters to you.
-- **`review.json` can be checked.** `checkSavedReview` in `teams/architecture` works the draft out again from the answers. It shows a changed file. It can't prove who made one, or which model answered.
+- **`review.json` can be checked.** `checkSavedReview` in `packages/architecture` works the draft out again from the answers. It shows a changed file. It can't prove who made one, or which model answered.
 
 ## 5. Change them
 
 Don't edit the three plugin folders, `.claude-plugin/` or `.agents/`. They're made from:
 
-- the released agents in `teams/architecture`
-- the code in `src/`, `packages/` and `teams/architecture/src`
+- the released agents in `packages/architecture`
+- the code in `src/`, `packages/` and `packages/architecture/src`
 - the two skills in `templates/`
 
 After a change to any of those, run `npm run skills:build`. A test fails if you forget. Raise `VERSION` in `build.ts` when you want people to get the change.

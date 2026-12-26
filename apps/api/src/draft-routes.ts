@@ -23,6 +23,7 @@ import { openPictures, pictureRoutes } from "./picture-routes.ts";
 import { spend } from "./limits.ts";
 import { rewrittenByCode } from "./rewrite.ts";
 import type { Worker } from "./roles.ts";
+import { rules } from "./rules.ts";
 import { brandOf } from "./brand.ts";
 import { WORD_TYPE } from "./template-routes.ts";
 import {
@@ -440,8 +441,13 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
   on("POST", "/drafts/:id/send", "designs.submit", async (c) => {
     const worker = c.get("worker");
     // Nothing goes without their word that it's right. The audit log keeps it, with what they read.
-    const { read } = check(
-      z.strictObject({ correct: z.literal(true), read: z.string().max(40).optional() }),
+    const { read, follows } = check(
+      z.strictObject({
+        correct: z.literal(true),
+        read: z.string().max(40).optional(),
+        /** The approved pattern a low-risk design follows. */
+        follows: z.string().max(100).nullish(),
+      }),
       await json(c),
     );
     const { draft, text, template, steering } = await store.submission(
@@ -459,6 +465,12 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     if (found.text.length > DESIGN_LIMITS.text) {
       throw new BadBody(tooLong("It", found.text.length));
     }
+    if (follows) {
+      const inUse = await rules(deps.db).inUse(worker.orgId);
+      const pattern = inUse?.rules.find((each) => each.id === follows && each.type === "pattern");
+      if (!pattern) throw new BadBody("That isn't one of your approved patterns.");
+      if (draft.ai_system) throw new BadBody("A design with AI in it always gets the full review.");
+    }
     await countReview(c, []);
     await store.claimFixes(worker, draft);
     const submission = {
@@ -475,6 +487,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       stage: "design" as const,
       byId: worker.id,
       steering,
+      follows,
       draftId: draft.id,
     };
     return received(

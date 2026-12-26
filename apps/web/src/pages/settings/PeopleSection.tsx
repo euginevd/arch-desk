@@ -28,7 +28,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
     <>
       <div className="people-page">
         <Panel
-          title="People"
+          title="Users"
           actions={
             <Button
               variant="secondary"
@@ -37,7 +37,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                 setEditing("new");
               }}
             >
-              Add a person
+              Add a user
             </Button>
           }
         >
@@ -75,6 +75,11 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                   {person.away && <Badge tone="warn">Not active for 90 days</Badge>}
                   {person.roles.map((role) => (
                     <Badge key={role}>{roleName(role)}</Badge>
+                  ))}
+                  {person.specialties.map((each) => (
+                    <Badge key={each} tone="info">
+                      {each}
+                    </Badge>
                   ))}
                   <LinkButton
                     aria-label={`Change ${person.name}`}

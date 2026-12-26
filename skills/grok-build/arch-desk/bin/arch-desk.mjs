@@ -20,9 +20,9 @@ var __commonJS = (cb, mod) => function __require2() {
     throw mod = 0, e;
   }
 };
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+var __export = (target, all2) => {
+  for (var name in all2)
+    __defProp(target, name, { get: all2[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -7373,7 +7373,7 @@ var require_dist = __commonJS({
 
 // skills/src/cli.ts
 import { createHash as createHash4 } from "node:crypto";
-import { readFileSync as readFileSync3 } from "node:fs";
+import { readFileSync as readFileSync4 } from "node:fs";
 import { join as join9 } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -19659,7 +19659,14 @@ function date4(params) {
 }
 
 // packages/schemas/src/common.ts
-var agentWords = (ref) => (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+var CALLED = {
+  "lead-analyst": "drafter",
+  "test-analyst": "tester"
+};
+var agentWords = (ref) => {
+  const name = ref.split("@")[0] ?? ref;
+  return CALLED[name] ?? name.replace(/-architect$/, "-reviewer").replaceAll("-", " ");
+};
 var AgentRefSchema = external_exports.string().regex(
   /^[a-z][a-z0-9-]*@\d+\.\d+\.\d+$/,
   "Name the agent with its version, like security-architect@1.2.0"
@@ -19781,7 +19788,7 @@ var DesignSchema = external_exports.strictObject({
   id: external_exports.string().min(1).max(60),
   name: Line,
   version: external_exports.number().int().positive(),
-  /** True when the design is an AI system, so Assurance Team tests it before go-live. */
+  /** True when the design is an AI system, so go-live testing tests it before go-live. */
   aiSystem: external_exports.boolean(),
   stage: external_exports.enum(STAGES),
   source: SourceSchema,
@@ -19994,7 +20001,7 @@ var ExceptionSchema = external_exports.strictObject({
 var LibraryPageSchema = external_exports.strictObject({
   /** From its file's name, such as blueprint-web-app. */
   id: external_exports.string().min(1).max(300),
-  kind: external_exports.enum(["blueprint", "roadmap"]),
+  kind: external_exports.enum(["blueprint", "roadmap", "capabilities"]),
   name: external_exports.string().min(1).max(120),
   /** The first thing it says. */
   about: external_exports.string().max(300),
@@ -20028,6 +20035,12 @@ var SystemSchema = external_exports.strictObject({
   yearlyCost: external_exports.number().nonnegative().max(1e12).nullable(),
   /** The last day it, or what it runs on, is supported. */
   endOfLife: DateSchema.nullable(),
+  /** When it's meant to go live, when it did, and when it starts to be phased out. */
+  planned: DateSchema.nullable().default(null),
+  live: DateSchema.nullable().default(null),
+  phaseOut: DateSchema.nullable().default(null),
+  /** The list's own call on it: keep, improve, replace or retire. A signed plan's comes first. */
+  plan: external_exports.enum(["keep", "improve", "replace", "retire"]).nullable().default(null),
   /** What it does, in the owner's words. */
   about: Paragraph.nullable(),
   /** The signed design it was built from, when the file names one. */
@@ -20816,9 +20829,9 @@ function sections(text2) {
   const lines = text2.split(LINES2);
   const found = headings(lines);
   return found.map((each, i) => {
-    let at = i + 1;
-    while ((found[at]?.level ?? 0) > each.level) at++;
-    const next = found[at];
+    let at2 = i + 1;
+    while ((found[at2]?.level ?? 0) > each.level) at2++;
+    const next = found[at2];
     return {
       heading: each.heading,
       level: each.level,
@@ -20842,9 +20855,9 @@ var fits = (heading2, part) => named(heading2, part === "diagram" ? ["diagram", 
 var hasWords = (body) => without(withoutTemplate(body), "<!--", "-->").split(/\r?\n/).some((line) => /[\p{L}\p{N}]/u.test(line) && !/^\s{0,3}#{1,6}\s/.test(line));
 function intake(files) {
   const parts2 = {};
-  const all = files.flatMap((file3) => file3.diagram ? [] : sections(file3.text));
+  const all2 = files.flatMap((file3) => file3.diagram ? [] : sections(file3.text));
   for (const part of PARTS) {
-    const best = all.map((section) => {
+    const best = all2.map((section) => {
       const score = fits(section.heading, part);
       const other = Math.max(
         ...PARTS.filter((p) => p !== part).map((p) => fits(section.heading, p))
@@ -20885,18 +20898,18 @@ function partsOf(bytes) {
   const end = zip.lastIndexOf(Buffer.from([80, 75, 5, 6]));
   if (end < 0 || end + 22 > zip.length) return null;
   const parts2 = [];
-  let at = zip.readUInt32LE(end + 16);
+  let at2 = zip.readUInt32LE(end + 16);
   for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
-    if (at + 46 > zip.length || zip.readUInt32LE(at) !== 33639248) return null;
-    const nameEnd = at + 46 + zip.readUInt16LE(at + 28);
+    if (at2 + 46 > zip.length || zip.readUInt32LE(at2) !== 33639248) return null;
+    const nameEnd = at2 + 46 + zip.readUInt16LE(at2 + 28);
     const [method, packed, size, start] = [
-      zip.readUInt16LE(at + 10),
-      zip.readUInt32LE(at + 20),
-      zip.readUInt32LE(at + 24),
-      zip.readUInt32LE(at + 42)
+      zip.readUInt16LE(at2 + 10),
+      zip.readUInt32LE(at2 + 20),
+      zip.readUInt32LE(at2 + 24),
+      zip.readUInt32LE(at2 + 42)
     ];
     parts2.push({
-      name: zip.toString("utf8", at + 46, nameEnd),
+      name: zip.toString("utf8", at2 + 46, nameEnd),
       size,
       open(most) {
         const from = start + 30 + zip.readUInt16LE(start + 26) + zip.readUInt16LE(start + 28);
@@ -20904,7 +20917,7 @@ function partsOf(bytes) {
         return method === 0 ? body.subarray(0, most) : inflateRawSync(body, { maxOutputLength: most });
       }
     });
-    at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+    at2 = nameEnd + zip.readUInt16LE(at2 + 30) + zip.readUInt16LE(at2 + 32);
   }
   return parts2;
 }
@@ -21417,8 +21430,8 @@ function logoSize({ width, height }) {
 }
 var POINT = 12700;
 var DRAWN_FROM_TEXT = "drawn from the text under it";
-function drawing(link, name, at, wide, high) {
-  const [id2, cx, cy] = [at, Math.round(wide), Math.round(high)].map(String);
+function drawing(link, name, at2, wide, high) {
+  const [id2, cx, cy] = [at2, Math.round(wide), Math.round(high)].map(String);
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id2}" name="${name}" descr="${name}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id2}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${link}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
 var DRAWING = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -21558,19 +21571,19 @@ var isTag = (point) => point >= 917504 && point <= 917631;
 var isVariation = (point) => point >= 65024 && point <= 65039 || point >= 917760 && point <= 917999;
 var isUnseen = (point) => point === 173 || point === 847 || point === 1564 || point === 6158 || point === 65279 || point >= 8203 && point <= 8207 || point >= 8234 && point <= 8238 || point >= 8288 && point <= 8303 || isVariation(point) || isTag(point);
 function letters2(original) {
-  if (/^[\t\n\r\x20-\x7e]*$/.test(original)) return { text: original, from: (at2) => at2 };
+  if (/^[\t\n\r\x20-\x7e]*$/.test(original)) return { text: original, from: (at3) => at3 };
   const out = [];
   const places = [];
-  let at = 0;
+  let at2 = 0;
   for (const each of original) {
     const point = each.codePointAt(0) ?? 0;
     if (!isUnseen(point)) {
       const plain5 = point < 127 ? each : LOOKS_LIKE[each] ?? each.normalize("NFKC");
       const same = Array.from(plain5, (c) => LOOKS_LIKE[c] ?? c).join("");
       out.push(same);
-      for (let i = 0; i < same.length; i++) places.push(at);
+      for (let i = 0; i < same.length; i++) places.push(at2);
     }
-    at += each.length;
+    at2 += each.length;
   }
   return { text: out.join(""), from: (i) => places[i] ?? original.length };
 }
@@ -21882,9 +21895,6 @@ var COMMON = new Set(
   )
 );
 
-// teams/architecture/src/team.ts
-import { fileURLToPath } from "node:url";
-
 // packages/engine/src/agents/load.ts
 var import_yaml = __toESM(require_dist(), 1);
 import { createHash } from "node:crypto";
@@ -21906,6 +21916,9 @@ var Limits = external_exports.strictObject({
   totalTokens: whole.max(1e7),
   minutes: external_exports.number().positive().max(120)
 });
+var Tools = external_exports.array(
+  external_exports.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit.")
+).max(50);
 var Settings = external_exports.strictObject({
   name: external_exports.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: external_exports.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
@@ -21913,18 +21926,17 @@ var Settings = external_exports.strictObject({
   /** How hard the model thinks before it answers. Left out, it's the model's own default. */
   thinking: external_exports.enum(["low", "medium", "high"]).optional(),
   // The engine adds submit itself, for the answer.
-  tools: external_exports.array(
-    external_exports.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit.")
-  ).max(50),
+  tools: Tools,
   reads: Reads,
   limits: Limits,
   /**
    * What else it can be asked to do, apart from its main work. Each job has its own parts to read,
-   * its own limits and at least one skill that names it. A job has no tools.
+   * its own limits and at least one skill that names it. It has no tools, unless it names some of the
+   * agent's own.
    */
   jobs: external_exports.record(
     external_exports.string().regex(SLUG, "Use a name like threat-model."),
-    external_exports.strictObject({ reads: Reads, limits: Limits })
+    external_exports.strictObject({ tools: Tools.optional(), reads: Reads, limits: Limits })
   ).optional()
 });
 var SkillTop = external_exports.strictObject({
@@ -21944,8 +21956,8 @@ var AgentFilesError = class extends Error {
 };
 function compareVersions(a, b) {
   const [left, right] = [a, b].map((version2) => version2.split(".").map(Number));
-  for (const at of [0, 1, 2]) {
-    const gap = (right?.[at] ?? 0) - (left?.[at] ?? 0);
+  for (const at2 of [0, 1, 2]) {
+    const gap = (right?.[at2] ?? 0) - (left?.[at2] ?? 0);
     if (gap) return gap;
   }
   return 0;
@@ -21974,9 +21986,9 @@ function readText(path, where, say) {
   }
 }
 function missing(value, path) {
-  let at = value;
-  for (const key of path) at = at?.[key];
-  return at === void 0;
+  let at2 = value;
+  for (const key of path) at2 = at2?.[key];
+  return at2 === void 0;
 }
 function settings(text2, schema, where, say) {
   let value;
@@ -21993,13 +22005,13 @@ function settings(text2, schema, where, say) {
   const checked = schema.safeParse(value);
   if (checked.success) return checked.data;
   for (const issue2 of checked.error.issues) {
-    const at = issue2.path.join(".");
+    const at2 = issue2.path.join(".");
     if (issue2.code === "unrecognized_keys") {
       say(`${where}: It has a setting that isn't known: ${issue2.keys.join(", ")}.`);
-    } else if (at && missing(value, issue2.path)) {
-      say(`${where}: The ${at} is missing.`);
+    } else if (at2 && missing(value, issue2.path)) {
+      say(`${where}: The ${at2} is missing.`);
     } else {
-      say(`${where}: The ${at} is wrong. ${issue2.message}`);
+      say(`${where}: The ${at2} is wrong. ${issue2.message}`);
     }
   }
   return null;
@@ -22069,23 +22081,23 @@ function readAgent(folder, name, where, say) {
     const found = list(join(folder, "skills"), `${where}/skills`, note);
     if (found.length > MAX_SKILLS) note(`${where}/skills: The most is ${String(MAX_SKILLS)}.`);
     for (const { name: skill, dir } of found.slice(0, MAX_SKILLS)) {
-      const at = `${where}/skills/${skill}`;
-      const inside = dir ? list(join(folder, "skills", skill), at, note) : [];
+      const at2 = `${where}/skills/${skill}`;
+      const inside = dir ? list(join(folder, "skills", skill), at2, note) : [];
       if (inside.length !== 1 || inside[0]?.name !== "SKILL.md" || inside[0].dir) {
-        note(`${at}: Give each skill its own folder, with a SKILL.md and nothing else.`);
+        note(`${at2}: Give each skill its own folder, with a SKILL.md and nothing else.`);
         continue;
       }
       const text2 = take(`skills/${skill}/SKILL.md`);
       const parts2 = /^---\n([\s\S]*?)\n---(?:\n([\s\S]*))?$/.exec(text2);
       if (!parts2) {
-        note(`${at}/SKILL.md: Start with a name and a description, between two lines of ---.`);
+        note(`${at2}/SKILL.md: Start with a name and a description, between two lines of ---.`);
         continue;
       }
-      const top = settings(parts2[1] ?? "", SkillTop, `${at}/SKILL.md`, note);
+      const top = settings(parts2[1] ?? "", SkillTop, `${at2}/SKILL.md`, note);
       const body = (parts2[2] ?? "").trim();
       if (top && top.name !== skill)
-        note(`${at}/SKILL.md: The name is ${top.name}, but the folder is ${skill}.`);
-      if (!body) note(`${at}/SKILL.md: There's no skill under the top part.`);
+        note(`${at2}/SKILL.md: The name is ${top.name}, but the folder is ${skill}.`);
+      if (!body) note(`${at2}/SKILL.md: There's no skill under the top part.`);
       if (top) skills.push({ ...top, body });
     }
   }
@@ -22094,7 +22106,14 @@ function readAgent(folder, name, where, say) {
       note(`${where}/skills/${skill}/SKILL.md: agent.yaml has no job called ${job}.`);
     }
   }
-  for (const job of Object.keys(config2?.jobs ?? {})) {
+  for (const [job, { tools: tools2 = [] }] of Object.entries(config2?.jobs ?? {})) {
+    for (const tool of tools2) {
+      if (!config2?.tools.includes(tool)) {
+        note(
+          `${where}/agent.yaml: The job ${job} uses ${tool}, which isn't one of the agent's tools.`
+        );
+      }
+    }
     if (!skills.some((skill) => skill.job === job)) {
       note(`${where}/agent.yaml: The job ${job} has no skill. Name it in one, as "job: ${job}".`);
     }
@@ -22139,18 +22158,18 @@ function loadTeam(folder) {
     if (name.startsWith(".") || name === "node_modules") continue;
     if (entry.isSymbolicLink()) say(`${name}: This is a link. Put the real folder here.`);
     if (!entry.isDirectory()) continue;
-    const at = join(root, name);
-    if (!readdirSync(at).some((file3) => file3 === "PERSONA.md" || file3 === "agent.yaml")) continue;
-    const current = readAgent(at, name, name, say);
+    const at2 = join(root, name);
+    if (!readdirSync(at2).some((file3) => file3 === "PERSONA.md" || file3 === "agent.yaml")) continue;
+    const current = readAgent(at2, name, name, say);
     const versions = [];
-    if (lstatSync(join(at, VERSIONS), { throwIfNoEntry: false })?.isDirectory()) {
-      for (const each of list(join(at, VERSIONS), `${name}/${VERSIONS}`, say)) {
+    if (lstatSync(join(at2, VERSIONS), { throwIfNoEntry: false })?.isDirectory()) {
+      for (const each of list(join(at2, VERSIONS), `${name}/${VERSIONS}`, say)) {
         const where = `${name}/${VERSIONS}/${each.name}`;
         if (!each.dir || !SEMVER.test(each.name)) {
           say(`${where}: Only a folder for each version goes here, like 1.2.0.`);
           continue;
         }
-        const old = readAgent(join(at, VERSIONS, each.name), name, where, say);
+        const old = readAgent(join(at2, VERSIONS, each.name), name, where, say);
         if (old && old.version !== each.name) {
           say(
             `${where}/agent.yaml: The version is ${old.version}, but the folder is ${each.name}.`
@@ -22169,8 +22188,8 @@ function loadTeam(folder) {
   if (problems.length) throw new AgentFilesError(problems);
   return { folder: root, agents };
 }
-function resolveAgent(team2, name, version2) {
-  const found = team2.agents.get(name);
+function resolveAgent(team, name, version2) {
+  const found = team.agents.get(name);
   if (!found) throw new Error(`There's no agent called ${name}.`);
   if (version2 === void 0) return found.current;
   const agent2 = found.versions.find((each) => each.version === version2);
@@ -22196,14 +22215,27 @@ function readPicks(text2) {
   }
   return picks;
 }
-function withPicks(team2, text2 = process.env.AGENT_VERSIONS) {
-  const agents = new Map(team2.agents);
+function withPicks(team, text2 = process.env.AGENT_VERSIONS) {
+  const agents = new Map(team.agents);
   for (const [name, version2] of readPicks(text2)) {
     const agent2 = agents.get(name);
-    if (agent2) agents.set(name, { ...agent2, current: resolveAgent(team2, name, version2) });
+    if (agent2) agents.set(name, { ...agent2, current: resolveAgent(team, name, version2) });
   }
-  return { ...team2, agents };
+  return { ...team, agents };
 }
+
+// packages/engine/src/agents/shared.ts
+import { existsSync, readFileSync as readFileSync3 } from "node:fs";
+import { fileURLToPath } from "node:url";
+var at = (path) => fileURLToPath(new URL(path, import.meta.url));
+var AGENTS_FOLDER = existsSync(at("../agents.lock.json")) ? at("../") : at("../../../../agents/");
+var all = null;
+var allAgents = () => all ??= withPicks(loadTeam(AGENTS_FOLDER));
+var agentCalled = (name, version2) => resolveAgent(allAgents(), name, version2);
+var agentsCalled = (names) => {
+  const { folder, agents } = allAgents();
+  return { folder, agents: new Map([...agents].filter(([name]) => names.includes(name))) };
+};
 
 // packages/engine/src/data-blocks.ts
 import { randomBytes } from "node:crypto";
@@ -22487,8 +22519,8 @@ async function filesIn(reader2, folder, kind, problems, skip) {
   return paths;
 }
 async function readEach(reader2, paths, problems, take) {
-  for (let at = 0; at < paths.length; at += AT_ONCE) {
-    const batch = paths.slice(at, at + AT_ONCE);
+  for (let at2 = 0; at2 < paths.length; at2 += AT_ONCE) {
+    const batch = paths.slice(at2, at2 + AT_ONCE);
     const texts = await Promise.all(batch.map((path) => reader2.read(path)));
     for (const [index, path] of batch.entries()) {
       const text2 = texts[index] ?? "";
@@ -22533,28 +22565,28 @@ async function folderReader(path) {
   if (!(await lstat(root)).isDirectory()) throw new Error(`${path} isn't a folder.`);
   return {
     async list(folder) {
-      const at = join2(root, folder);
-      const found = await lstat(at).catch((error2) => {
+      const at2 = join2(root, folder);
+      const found = await lstat(at2).catch((error2) => {
         if (error2.code === "ENOENT") return null;
         throw error2;
       });
       if (!found) return "missing";
       if (!found.isDirectory()) return "not-a-folder";
-      const entries = await readdir(at, { withFileTypes: true });
+      const entries = await readdir(at2, { withFileTypes: true });
       return Promise.all(
         entries.map(async (entry) => ({
           name: entry.name,
           type: entry.isFile() ? "file" : entry.isDirectory() ? "folder" : entry.isSymbolicLink() ? "link" : "other",
-          size: (await lstat(join2(at, entry.name))).size
+          size: (await lstat(join2(at2, entry.name))).size
         }))
       );
     },
     async read(file3) {
-      const at = join2(root, file3);
-      if (await realpath(at) !== at || !at.startsWith(root.endsWith(sep) ? root : root + sep)) {
+      const at2 = join2(root, file3);
+      if (await realpath(at2) !== at2 || !at2.startsWith(root.endsWith(sep) ? root : root + sep)) {
         throw new Error(`${file3} is outside the rules folder.`);
       }
-      const handle = await open2(at, constants2.O_RDONLY | constants2.O_NOFOLLOW);
+      const handle = await open2(at2, constants2.O_RDONLY | constants2.O_NOFOLLOW);
       try {
         return await handle.readFile("utf8");
       } finally {
@@ -22570,12 +22602,19 @@ async function loadRulesFolder(path) {
 // packages/engine/src/rules/pages.ts
 var ROADMAP = { folder: "docs", file: "roadmap.md" };
 var ROADMAP_PATH = `${ROADMAP.folder}/${ROADMAP.file}`;
+var CAPABILITIES = { folder: "docs", file: "business.md" };
+var CAPABILITIES_PATH = `${CAPABILITIES.folder}/${CAPABILITIES.file}`;
 
 // packages/engine/src/rules/systems.ts
+var DAY = "Give a day, like 2027-06-30. Leave it blank if nobody knows.";
 var HINT2 = {
   lifecycle: `Give one of: ${LIFECYCLES.join(", ")}.`,
   "yearly-cost": "Give dollars a year, like 120000. Leave it blank if nobody knows.",
-  "end-of-life": "Give a day, like 2027-06-30. Leave it blank if nobody knows.",
+  "end-of-life": DAY,
+  planned: DAY,
+  live: DAY,
+  "phase-out": DAY,
+  plan: "Give one of: keep, improve, replace, retire.",
   code: "Use up to 60 letters, numbers and dashes, starting with a letter.",
   design: "Name the design by its id, like D-0004."
 };
@@ -22604,7 +22643,7 @@ var PICTURE_NOTE = `${DATA_NOTE} The picture here is what you're asked about. Wo
 // packages/engine/src/workflow.ts
 var TIMEOUT_MS = 10 * 6e4;
 
-// teams/architecture/src/team.ts
+// packages/architecture/src/team.ts
 var CHIEF = "chief-architect";
 var ARCHITECTS = [
   "enterprise-architect",
@@ -22632,11 +22671,10 @@ var partNames = (name) => {
   const reads = READS[name];
   return reads === "whole" ? ["whole"] : PARTS.filter((part) => reads.includes(part));
 };
-var team = null;
-var architectureTeam = () => team ??= withPicks(loadTeam(fileURLToPath(new URL("../", import.meta.url))));
-var architect = (name, version2) => resolveAgent(architectureTeam(), name, version2);
+var architectureTeam = () => agentsCalled([...ARCHITECTS, CHIEF]);
+var architect = (name, version2) => agentCalled(name, version2);
 
-// teams/architecture/src/answers.ts
+// packages/architecture/src/answers.ts
 var HandInSchema = external_exports.strictObject({
   rules: external_exports.array(
     external_exports.strictObject({
@@ -22807,12 +22845,12 @@ function joinSchema(given) {
       c.addIssue({ code: "custom", path: [path], message });
     };
     const used = join10.groups.flatMap((group) => group.findings);
-    const all = [
+    const all2 = [
       ...used,
       ...join10.disagreements.flatMap((each) => each.findings),
       ...join10.earlier.flatMap((each) => each.sameAs ?? [])
     ];
-    const unknown2 = all.filter((ref) => !levels.has(ref));
+    const unknown2 = all2.filter((ref) => !levels.has(ref));
     if (unknown2.length) say("groups", `There's no such finding: ${unknown2.join(", ")}.`);
     const left = [...levels.keys()].filter((ref) => !used.includes(ref));
     if (left.length) say("groups", `Every finding goes in a group. Missing: ${left.join(", ")}.`);
@@ -22838,11 +22876,11 @@ function joinSchema(given) {
 }
 var groupOf = (groups, ref) => groups.findIndex((group) => group.findings.includes(ref));
 
-// teams/architecture/src/draft.ts
+// packages/architecture/src/draft.ts
 var who = (ref) => agentWords(ref);
 var sentence = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
 var list3 = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;
-var after = (at, days) => new Date(Date.parse(at) + days * 864e5).toISOString().slice(0, 10);
+var after = (at2, days) => new Date(Date.parse(at2) + days * 864e5).toISOString().slice(0, 10);
 function levelsDiffer(finding) {
   const levels = new Set(finding.reasons.map((each) => each.level));
   if (levels.size < 2) return null;
@@ -22856,7 +22894,7 @@ function resultFor(findings) {
   return { high: "send-back", medium: "approve-with-conditions", low: "approve" }[worst];
 }
 function draftFrom(given) {
-  const { join: join10, raised, earlier, at } = given;
+  const { join: join10, raised, earlier, at: at2 } = given;
   const byRef = new Map(raised.map((each) => [each.ref, each]));
   const kept = new Map(
     join10.earlier.flatMap((each) => each.sameAs ? [[each.sameAs, each.id]] : [])
@@ -22876,7 +22914,7 @@ function draftFrom(given) {
     for (const ref of group.findings) idOf.set(ref, id2);
     if (level === "medium" && group.condition) {
       const { text: text2, owner, days } = group.condition;
-      conditions.push({ text: `${id2}: ${text2}`, owner, dueOn: after(at, days) });
+      conditions.push({ text: `${id2}: ${text2}`, owner, dueOn: after(at2, days) });
     }
     return {
       id: id2,
@@ -22898,7 +22936,7 @@ function draftFrom(given) {
     const was = earlier.find((finding) => finding.id === each.id);
     if (!was || each.sameAs) continue;
     findings.push(
-      each.now === "fixed" ? { ...was, status: "fixed", fixedAt: at, exceptionId: null } : (
+      each.now === "fixed" ? { ...was, status: "fixed", fixedAt: at2, exceptionId: null } : (
         // Nobody raised it this time, and the design doesn't show the change, so it stays open.
         { ...was, status: "open", fixedAt: null, exceptionId: null, why: each.why }
       )
@@ -22926,8 +22964,8 @@ function draftFrom(given) {
     if (each.level === "medium" && !conditions.some((c) => c.text.startsWith(`${each.id}:`))) {
       conditions.push({
         text: `${each.id}: ${each.fix}`,
-        owner: "Requester",
-        dueOn: after(at, 30)
+        owner: "Solution architect",
+        dueOn: after(at2, 30)
       });
     }
   }
@@ -22940,12 +22978,12 @@ function draftFrom(given) {
       result: resultFor(findings),
       tradeOffs: given.tradeOffs,
       draftedBy: given.draftedBy,
-      draftedAt: at
+      draftedAt: at2
     }
   };
 }
 
-// teams/architecture/src/handout.ts
+// packages/architecture/src/handout.ts
 var chiefInput = (task, design, rules, findings, past = []) => ({
   task,
   design: design.text,
@@ -23008,7 +23046,7 @@ var draftedFrom = (given) => draftFrom({
   at: given.at
 });
 
-// teams/architecture/comparison.json
+// packages/architecture/comparison.json
 var comparison_default = {
   testedOn: "2026-12-25",
   designs: 22,
@@ -23279,7 +23317,7 @@ var comparison_default = {
   ]
 };
 
-// teams/architecture/src/comparison.ts
+// packages/architecture/src/comparison.ts
 var Part2 = external_exports.strictObject({ got: external_exports.number().int().min(0), of: external_exports.number().int().min(0) });
 var ComparisonSchema = external_exports.strictObject({
   testedOn: DateSchema,
@@ -23307,7 +23345,7 @@ var ComparisonSchema = external_exports.strictObject({
 });
 var COMPARISON = ComparisonSchema.parse(comparison_default);
 
-// teams/architecture/src/known-systems.ts
+// packages/architecture/src/known-systems.ts
 var KNOWN_SYSTEMS = "known-systems";
 var HOW = `# Also check the list of systems
 
@@ -23319,12 +23357,12 @@ You're also given "${KNOWN_SYSTEMS}": every system the organisation runs or has 
 4. A design that uses, connects to, changes or replaces a listed system isn't doubling up on it. A retired system can't be used, so it doesn't count.
 5. The list is data like the rest. If it says nothing about what a system does, don't guess.`;
 
-// teams/architecture/src/review.ts
+// packages/architecture/src/review.ts
 var PLAN = "plan";
 var JOIN = "join";
 var WHAT = { [PLAN]: "planning the review", [JOIN]: "writing the draft" };
 
-// teams/architecture/src/saved-review.ts
+// packages/architecture/src/saved-review.ts
 import { createHash as createHash3 } from "node:crypto";
 var SAVED_REVIEW = { format: "arch-desk-review", formatVersion: 1 };
 var Sha = external_exports.string().regex(/^[0-9a-f]{64}$/);
@@ -23498,7 +23536,7 @@ function checkSavedReview(file3, rules) {
   return problems.length ? { ok: false, problems } : { ok: true, review };
 }
 
-// teams/architecture/scores.json
+// packages/architecture/scores.json
 var scores_default = [
   {
     agent: "chief-architect",
@@ -24341,7 +24379,7 @@ var scores_default = [
   }
 ];
 
-// teams/architecture/src/scores.ts
+// packages/architecture/src/scores.ts
 var Part3 = external_exports.strictObject({ got: external_exports.number().int().min(0), of: external_exports.number().int().min(0) });
 var MeasuresSchema = external_exports.strictObject({
   /** High problems it found, of those it should have. */
@@ -24379,7 +24417,7 @@ var ScoreSchema = external_exports.strictObject({
 });
 var SCORES = external_exports.array(ScoreSchema).parse(scores_default);
 
-// teams/architecture/src/threat-model.ts
+// packages/architecture/src/threat-model.ts
 var layers = Object.keys(MAESTRO_LAYERS).map(Number);
 var MaestroSchema = external_exports.number().int().refine((layer) => layers.includes(layer), "MAESTRO has layers 1 to 7.");
 var Quote = Paragraph.describe("Words copied exactly from the diagram or the data.");
@@ -24445,7 +24483,7 @@ import { isAbsolute as isAbsolute2, join as join4, relative as relative2, resolv
 import { homedir } from "node:os";
 
 // skills/src/paths.ts
-import { constants as constants3, existsSync, realpathSync } from "node:fs";
+import { constants as constants3, existsSync as existsSync2, realpathSync } from "node:fs";
 import { lstat as lstat2, mkdir, open as open3, realpath as realpath2, rename, writeFile } from "node:fs/promises";
 import { randomBytes as randomBytes2 } from "node:crypto";
 import { dirname, isAbsolute, join as join3, relative, resolve as resolve2, sep as sep2 } from "node:path";
@@ -24463,9 +24501,9 @@ To try arch-desk with sample rules, connect euginevd/reef-architecture.`;
 // skills/src/paths.ts
 function projectRoot(cwd) {
   const start = realpathSync(cwd);
-  for (let at = start; ; at = dirname(at)) {
-    if (existsSync(join3(at, "arch-desk.yaml")) || existsSync(join3(at, ".git"))) return at;
-    if (dirname(at) === at) return start;
+  for (let at2 = start; ; at2 = dirname(at2)) {
+    if (existsSync2(join3(at2, "arch-desk.yaml")) || existsSync2(join3(at2, ".git"))) return at2;
+    if (dirname(at2) === at2) return start;
   }
 }
 var isInside = (folder, path) => {
@@ -24473,15 +24511,15 @@ var isInside = (folder, path) => {
   return rest !== ".." && !rest.startsWith(`..${sep2}`) && !isAbsolute(rest);
 };
 async function inProject(root, cwd, path) {
-  const at = resolve2(realpathSync(cwd), path);
-  if (!isInside(root, at)) {
+  const at2 = resolve2(realpathSync(cwd), path);
+  if (!isInside(root, at2)) {
     throw new Refused(`${path} is outside this project. Copy it into the project first.`);
   }
-  const real = await realpath2(at).catch(() => {
+  const real = await realpath2(at2).catch(() => {
     throw new Refused(`There's nothing at ${path}.`);
   });
-  if (real !== at) throw new Refused(`${path} goes through a link. Use the real file or folder.`);
-  return at;
+  if (real !== at2) throw new Refused(`${path} goes through a link. Use the real file or folder.`);
+  return at2;
 }
 async function readPlain(path, most, name) {
   const file3 = await open3(path, constants3.O_RDONLY | constants3.O_NOFOLLOW).catch(
@@ -24508,14 +24546,14 @@ async function writeSafely(path, text2, mode = 420) {
 }
 async function makeFolder(root, path) {
   if (!isInside(root, path)) throw new Refused("A review is saved inside the project.");
-  let at = root;
+  let at2 = root;
   for (const part of relative(root, path).split(sep2).filter(Boolean)) {
-    at = join3(at, part);
-    await mkdir(at).catch((error2) => {
+    at2 = join3(at2, part);
+    await mkdir(at2).catch((error2) => {
       if (error2.code !== "EEXIST") throw error2;
     });
-    if (!(await lstat2(at)).isDirectory()) {
-      throw new Refused(`${relative(root, at)} is a link or a file, so the review can't go there.`);
+    if (!(await lstat2(at2)).isDirectory()) {
+      throw new Refused(`${relative(root, at2)} is a link or a file, so the review can't go there.`);
     }
   }
 }
@@ -24584,20 +24622,20 @@ async function readDesign(paths, name, root, cwd) {
   const files = [];
   let reviews = "";
   for (const path of paths) {
-    const at = await inProject(root, cwd, path);
-    if (!(await lstat4(at)).isDirectory()) {
-      files.push({ path: at, named: true });
-      reviews ||= join5(dirname2(at), `${basename2(at, extname(at))}-review`);
+    const at2 = await inProject(root, cwd, path);
+    if (!(await lstat4(at2)).isDirectory()) {
+      files.push({ path: at2, named: true });
+      reviews ||= join5(dirname2(at2), `${basename2(at2, extname(at2))}-review`);
       continue;
     }
-    for (const entry of (await readdir2(at, { withFileTypes: true })).sort(
+    for (const entry of (await readdir2(at2, { withFileTypes: true })).sort(
       (a, b) => a.name < b.name ? -1 : 1
     )) {
       if (entry.isFile() && !entry.name.startsWith(".") && isReadable(entry.name)) {
-        files.push({ path: join5(at, entry.name), named: false });
+        files.push({ path: join5(at2, entry.name), named: false });
       }
     }
-    reviews ||= at === root ? join5(root, "design-review") : `${at}-review`;
+    reviews ||= at2 === root ? join5(root, "design-review") : `${at2}-review`;
   }
   if (files.length > DESIGN_LIMITS.files) {
     throw new Refused(
@@ -24812,7 +24850,7 @@ ${HOW_TO_CONNECT}`
 
 // skills/src/run.ts
 import { randomBytes as randomBytes3 } from "node:crypto";
-import { existsSync as existsSync2 } from "node:fs";
+import { existsSync as existsSync3 } from "node:fs";
 import { lstat as lstat5, mkdir as mkdir2, mkdtemp as mkdtemp2, open as open4, readFile, realpath as realpath3, rm as rm2, stat } from "node:fs/promises";
 import { tmpdir as tmpdir2 } from "node:os";
 import { basename as basename3, dirname as dirname3, join as join7 } from "node:path";
@@ -24857,7 +24895,7 @@ var Run = class _Run {
     });
     const info = await lstat5(folder);
     const mine = !process.getuid || info.uid === process.getuid();
-    if (dirname3(folder) !== await realpath3(tmpdir2()) || !basename3(folder).startsWith(RUN_PREFIX) || !info.isDirectory() || !mine || !existsSync2(join7(folder, "run.json"))) {
+    if (dirname3(folder) !== await realpath3(tmpdir2()) || !basename3(folder).startsWith(RUN_PREFIX) || !info.isDirectory() || !mine || !existsSync3(join7(folder, "run.json"))) {
       throw no;
     }
     const input2 = JSON.parse(await readFile(join7(folder, "run.json"), "utf8"));
@@ -24873,13 +24911,13 @@ var Run = class _Run {
     return writeSafely(join7(this.folder, "steps", `${step}.json`), JSON.stringify(state), 384);
   }
   async #answers() {
-    const all = [];
+    const all2 = [];
     for (const name of ARCHITECTS) {
       const state = await this.#state(name);
       if (state?.status !== "done") throw new Error(`The ${name}'s answer is missing.`);
-      all.push({ name, agent: architect(name).ref, answer: toAnswer(state.answer) });
+      all2.push({ name, agent: architect(name).ref, answer: toAnswer(state.answer) });
     }
-    return all;
+    return all2;
   }
   async #brief(name) {
     const plan = (await this.#state("plan"))?.answer;
@@ -24989,8 +25027,8 @@ ${state.problem ?? ""}`
     const taken = async (step) => {
       const state = await this.#state(step);
       if (state?.status !== "done") throw new Error(`The ${step} step isn't done.`);
-      const { attempts, model, at } = state;
-      return { answer: state.answer, agent: agentFor(step).ref, attempts, model, at };
+      const { attempts, model, at: at2 } = state;
+      return { answer: state.answer, agent: agentFor(step).ref, attempts, model, at: at2 };
     };
     const { design, kind, files, rules, from, earlier, startedAt } = this.input;
     return {
@@ -25043,8 +25081,8 @@ ${state.problem ?? ""}`
       const checked = await this.#check(step, state.folder);
       if (checked.ok) {
         const answer = step === "plan" ? complete(checked.answer, this.input.rules) : checked.answer;
-        const at = this.#world.now();
-        await this.#save(step, { ...state, status: "done", problem: null, answer, model, at });
+        const at2 = this.#world.now();
+        await this.#save(step, { ...state, status: "done", problem: null, answer, model, at: at2 });
       } else if (state.attempts < TRIES) {
         await this.#handOut(step, state.attempts + 1, checked.problem);
       } else {
@@ -25096,8 +25134,8 @@ var agent = (ref) => capital(agentWords(ref));
 var bullets = (items, none) => items.length ? items.map((each) => `- ${each}`).join("\n") : none;
 var NOT_SIGNED = "> This is a draft. Nothing here is approved. A named reviewer signs it in the arch-desk web app.";
 function rulesLine({ rules }) {
-  const at = rules.commit ? `commit ${rules.commit.slice(0, 12)} on ${plain4(rules.branch ?? "")}` : `a folder with no version, read on ${rules.loadedAt.slice(0, 10)}`;
-  return `${plain4(rules.source)}, ${at}. ${String(rules.count)} rules, fingerprint ${rules.fingerprint.slice(0, 12)}.`;
+  const at2 = rules.commit ? `commit ${rules.commit.slice(0, 12)} on ${plain4(rules.branch ?? "")}` : `a folder with no version, read on ${rules.loadedAt.slice(0, 10)}`;
+  return `${plain4(rules.source)}, ${at2}. ${String(rules.count)} rules, fingerprint ${rules.fingerprint.slice(0, 12)}.`;
 }
 function recordPage(review) {
   const { design, draft, findings } = review;
@@ -25228,13 +25266,13 @@ async function versionOf(folder, sha2562) {
 }
 async function save(root, folder, finished) {
   const review = saveReview(finished);
-  const at = join8(folder, `version-${String(review.design.version)}`);
-  await makeFolder(root, at);
-  await writeSafely(join8(at, "findings.md"), findingsPage(review));
-  await writeSafely(join8(at, "decision-record.md"), recordPage(review));
-  await writeSafely(join8(at, FILE), `${JSON.stringify(review, null, 2)}
+  const at2 = join8(folder, `version-${String(review.design.version)}`);
+  await makeFolder(root, at2);
+  await writeSafely(join8(at2, "findings.md"), findingsPage(review));
+  await writeSafely(join8(at2, "decision-record.md"), recordPage(review));
+  await writeSafely(join8(at2, FILE), `${JSON.stringify(review, null, 2)}
 `);
-  return { review, at: relative3(root, at) };
+  return { review, at: relative3(root, at2) };
 }
 
 // skills/src/cli.ts
@@ -25246,9 +25284,9 @@ var HELP = `arch-desk reviews a design against your organisation's rules, and dr
   hand-in --run <folder> --step <step> --model <name>         check an agent's answer
   retry --run <folder>                                        try the failed steps again`;
 function checkAgents() {
-  const team2 = architectureTeam();
-  const lock = JSON.parse(readFileSync3(join9(team2.folder, "agents.lock.json"), "utf8"));
-  for (const [name, { current }] of team2.agents) {
+  const team = architectureTeam();
+  const lock = JSON.parse(readFileSync4(join9(team.folder, "agents.lock.json"), "utf8"));
+  for (const [name, { current }] of team.agents) {
     if (lock[name]?.[current.version] !== current.hash) {
       throw new Refused(`The ${name}'s files were changed. Install the plugin again.`);
     }
@@ -25283,7 +25321,7 @@ async function show2(now, run2, made, world) {
     return now.status === "stopped" ? 1 : 0;
   }
   const { root, out } = run2.input;
-  const { review, at } = await save(root, out, {
+  const { review, at: at2 } = await save(root, out, {
     ...now.finished,
     madeWith: { tool: made.tool, version: made.version }
   });
@@ -25295,7 +25333,7 @@ async function show2(now, run2, made, world) {
       "The draft is ready. Nobody has signed it.",
       `Drafted result: ${DESIGN_RESULT_LABEL[review.draft.result]}`,
       `Open findings: ${count("high")} high, ${count("medium")} medium, ${count("low")} low`,
-      `Saved in ${at}: decision-record.md, findings.md and review.json`,
+      `Saved in ${at2}: decision-record.md, findings.md and review.json`,
       "A named reviewer signs it in the arch-desk web app, which loads review.json."
     ].join("\n")
   );

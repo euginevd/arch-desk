@@ -26,6 +26,7 @@ beforeEach(() => {
         name: "Jordan",
         email: JORDAN.email,
         roles: ["administrator"],
+        specialties: [],
         teams: [],
         joined: true,
         ...{ lastActive: null, away: false },
@@ -36,6 +37,7 @@ beforeEach(() => {
         name: "Sam",
         email: "sam@financialgroup.example",
         roles: ["project_team"],
+        specialties: [],
         teams: ["claims"],
         joined: false,
         ...{ lastActive: null, away: false },
@@ -44,7 +46,7 @@ beforeEach(() => {
     ],
     teams: [{ id: "claims", name: "Claims", reviewer: null }],
     roles: [
-      { id: "project_team", name: "Requester", does: "Submits designs" },
+      { id: "project_team", name: "Solution architect", does: "Submits designs" },
       { id: "lead_reviewer", name: "Lead reviewer", does: "Owns the rules" },
       { id: "administrator", name: "Admin", does: "Manages people" },
     ],
@@ -56,10 +58,12 @@ describe("Workspace", () => {
     const rename = vi.fn(() => Promise.resolve());
     const { user, onMe } = open("workspace", { rename });
     const box = screen.getByRole("textbox", { name: "Company name" });
+    const save = () =>
+      within(box.closest("form") ?? document.body).getByRole("button", { name: "Save" });
     await user.clear(box);
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(save()).toBeDisabled();
     await user.type(box, " Harbour Health ");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(save());
     expect(rename).toHaveBeenCalledWith("Harbour Health");
     expect(await screen.findByText("Name saved.")).toBeVisible();
     expect(onMe).toHaveBeenCalled();
@@ -89,14 +93,14 @@ describe("Workspace", () => {
   });
 });
 
-describe("People and roles", () => {
+describe("Users and roles", () => {
   const list = () => Promise.resolve(structuredClone(people));
 
   it("lists each person with their roles and teams, and what each role can do", async () => {
     open("people", { people: list });
     const sam = (await screen.findByText("Sam")).closest("li") as HTMLElement;
     expect(sam).toHaveTextContent("sam@financialgroup.example, Claims team, no passkey yet");
-    expect(within(sam).getByText("Requester")).toHaveClass("badge");
+    expect(within(sam).getByText("Solution architect")).toHaveClass("badge");
     const roles = screen.getByRole("region", { name: "What each role can do" });
     expect(within(roles).getByText("Submits designs")).toBeVisible();
     // Three for now. The server still has the rest.
@@ -136,12 +140,13 @@ describe("People and roles", () => {
         person: {
           ...{ id: "p-new", joined: false, workLogin: false, lastActive: null, away: false },
           ...person,
+          specialties: person.specialties ?? [],
         },
       }),
     );
     const { user } = open("people", { people: list, addPerson, addProjectTeam });
-    await user.click(await screen.findByRole("button", { name: "Add a person" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a person" });
+    await user.click(await screen.findByRole("button", { name: "Add a user" }));
+    const dialog = screen.getByRole("dialog", { name: "Add a user" });
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveFocus();
     await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Noor Haddad");
     await user.type(within(dialog).getByRole("textbox", { name: "Work email" }), "noor@x.example");
@@ -153,6 +158,7 @@ describe("People and roles", () => {
       name: "Noor Haddad",
       email: "noor@x.example",
       roles: ["project_team"],
+      specialties: [],
       teams: ["cards"],
     });
     const made = await screen.findByRole("dialog", { name: "A sign-in link for Noor Haddad" });
@@ -183,12 +189,13 @@ describe("People and roles", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Pick at least one role.");
     await user.click(within(dialog).getByRole("checkbox", { name: /^Admin/ }));
-    await user.click(within(dialog).getByRole("checkbox", { name: /Requester/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /Solution architect/ }));
     // It's the only team, so it's picked for them.
     expect(within(dialog).getByRole("checkbox", { name: "Claims" })).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(changePerson).toHaveBeenCalledWith("p-kim", {
       roles: ["administrator", "project_team"],
+      specialties: [],
       teams: ["claims"],
     });
   });

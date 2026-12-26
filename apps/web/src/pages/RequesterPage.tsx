@@ -1,6 +1,6 @@
 import { AssistantMark, Avatar, Button, ErrorNotice, Input, Notice } from "@arch-desk/ui";
 import { ArrowRight, CircleAlert, CircleHelp } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { Asked, DesignSummary, DraftRow, Home, TeamTask, Unread } from "../api";
 import { AskBox } from "../components/AskBox";
 import { Ideas } from "../components/Ideas";
@@ -19,7 +19,9 @@ import {
 } from "../design-words";
 import type { PageProps } from "../menu";
 import { DraftPage } from "./DraftPage";
-import { href } from "../route";
+import { onlyRequests, seesRequests } from "./early-check/words";
+import { EarlyChecksPage } from "./EarlyChecksPage";
+import { go, href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { day } from "../when";
@@ -31,6 +33,9 @@ const SHOWN = 3;
 
 /** The Requester portal's first page. #/requester/draft is a solution design being put together. */
 export function RequesterPage(props: PageProps) {
+  // Someone who only checks requests has that as their Home, and so does everyone while Design is off.
+  if (!props.me.can.includes("designs.submit") || onlyRequests(props.me))
+    return <EarlyChecksPage {...props} path={[]} />;
   return props.path[0] === "draft" ? <DraftPage {...props} /> : <Hello {...props} />;
 }
 
@@ -48,6 +53,13 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
   /** The files an upload starts with, or null while there isn't one. */
   const [sending, setSending] = useState<File[] | null>(null);
   const start = useChange();
+  const sees = seesRequests(me);
+  const { data: requests } = useLoaded(
+    useCallback(async () => (sees ? await api.requests.list() : []), [api, sees]),
+  );
+  const ready = requests?.filter(({ designs }) => designs);
+  // Their own unfinished ones are on Requests. These are the ones someone else is waiting on.
+  const held = requests?.filter(({ waits, own, designs }) => waits && !own && !designs);
   const work = home?.projectTeam;
   usePoll(reload, work?.designs.some(isMoving) ?? false);
   const latest = work?.designs[0];
@@ -87,6 +99,13 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
               draft();
             }}
             onFiles={setSending}
+            onRequest={
+              sees
+                ? () => {
+                    go("early-checks");
+                  }
+                : undefined
+            }
           />
           {onAsk && (
             <Ideas
@@ -99,6 +118,29 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             />
           )}
         </div>
+        {ready?.[0] && (
+          <p className="request-advice hello-ready">
+            <b>
+              {ready.length === 1 ? "One request is" : `${String(ready.length)} requests are`} paid
+              for and ready to design.
+            </b>{" "}
+            <a href={ready.length === 1 ? href("early-checks", ready[0].id) : href("early-checks")}>
+              {ready.length === 1 ? `Open ${ready[0].title ?? ready[0].id}` : "See them"}
+            </a>
+          </p>
+        )}
+        {held?.[0] && (
+          <p className="request-advice hello-ready">
+            <b>
+              {held.length === 1
+                ? "One request is waiting on you."
+                : `${String(held.length)} requests are waiting on you.`}
+            </b>{" "}
+            <a href={held.length === 1 ? href("early-checks", held[0].id) : href("early-checks")}>
+              {held.length === 1 ? `Open ${held[0].title ?? held[0].id}` : "See them"}
+            </a>
+          </p>
+        )}
         {(error ?? start.error) && <ErrorNotice>{error ?? start.error}</ErrorNotice>}
         {!me.teams.length && (
           // As when someone's first sign-in is with their work login.
@@ -136,7 +178,7 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         )}
         {work && drafts && <Mine work={work} drafts={drafts} said={first?.design.id} />}
       </section>
-      {me.features.includes("templates") && <Templates api={api.templates} />}
+      <Templates api={api.templates} />
       {sending && (
         <UploadDesign
           api={api.drafts}
@@ -156,7 +198,7 @@ const KIND: Record<TeamTask["kind"], string> = {
   "sent-back": "Changes requested",
   "add-parts": "Information needed",
   "fix-asked": "Fix requested",
-  "go-live": "Go-live",
+  "go-live": "AI testing",
   condition: "Condition of approval",
 };
 

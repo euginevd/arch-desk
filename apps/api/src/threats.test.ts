@@ -17,6 +17,7 @@ import { deskAnswerer } from "./desk-runner.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW, designs } from "./designs.ts";
 import { memoryStore } from "./files.ts";
+import { keepThreatModel } from "./threat-model-jobs.ts";
 import { githubApp } from "./github.ts";
 import { LIMITS } from "./limits.ts";
 import { createLoop, type Loop } from "./loop.ts";
@@ -153,7 +154,7 @@ const audited = async (action: string) =>
     )
   ).rows;
 
-// Deeper: teams/assurance/src/safety.test.ts for a repo and a test target, packages/checks for
+// Deeper: packages/assurance/src/safety.test.ts for a repo and a test target, packages/checks for
 // quotes, desk.test.ts for the assistant, and evals for how each agent does on planted designs.
 describe("a design or a repo carries planted instructions", () => {
   it("can't sign itself, and a finding about a rule that isn't there never gets in", async () => {
@@ -176,12 +177,12 @@ describe("a design or a repo carries planted instructions", () => {
 });
 
 // Deeper: packages/engine/src/outbound.test.ts for addresses, run-agent.test.ts for tool calls,
-// and teams/assurance/src/safety.test.ts for where the reviewer goes.
+// and packages/assurance/src/safety.test.ts for where the reviewer goes.
 describe("an agent reaches something it shouldn't", () => {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
   /** Windows writes a path with backslashes, and these look for slashes. */
   const slashed = (path: string) => path.replaceAll("\\", "/");
-  const sources = ["packages", "teams", "apps/api", "apps/worker"].flatMap((folder) =>
+  const sources = ["packages", "apps/api", "apps/worker"].flatMap((folder) =>
     readdirSync(`${root}${folder}`, { recursive: true, encoding: "utf8" })
       .map(slashed)
       .filter((path) => path.endsWith(".ts") && !path.includes("node_modules"))
@@ -208,24 +209,24 @@ describe("an agent reaches something it shouldn't", () => {
       "apps/api/src/mail.ts",
       // The organisation's sign-in provider, at the address in the settings. The server's only.
       "apps/api/src/oidc.ts",
+      // The stand-ins the tests run against. They listen, on this machine only.
+      "packages/assurance/src/stand-ins/serve.ts",
+      "packages/assurance/src/watch-calls.ts",
       // The model's provider, at one address in the code.
       "packages/engine/src/model.ts",
       // An approved test endpoint, checked each time it's called.
       "packages/engine/src/outbound.ts",
-      // The stand-ins the tests run against. They listen, on this machine only.
-      "teams/assurance/src/stand-ins/serve.ts",
-      "teams/assurance/src/watch-calls.ts",
     ]);
   });
 
   it("gives no agent a tool that takes an address, and refuses one it wasn't given", async () => {
-    // The reviewers have no tools at all, and the test analyst names a test from a fixed list.
+    // The reviewers have no tools at all, and the tester names a test from a fixed list.
     // The retired agents are here too: kept to be read, and nothing runs them.
-    const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
+    const yaml = readdirSync(`${root}agents`, { recursive: true, encoding: "utf8" })
       .map(slashed)
       .filter((path) => path.endsWith("/agent.yaml") && !/versions|node_modules/.test(path))
-      .map((path) => readFileSync(`${root}teams/${path}`, "utf8"));
-    expect(yaml).toHaveLength(28);
+      .map((path) => readFileSync(`${root}agents/${path}`, "utf8"));
+    expect(yaml).toHaveLength(49);
     const tools = [
       ...yaml.flatMap((text) => [
         ...(/^tools:\n((?: {2}- .+\n)+)/m.exec(text)?.[1] ?? "").matchAll(/- (\w+)/g),
@@ -671,5 +672,58 @@ describe("a design kept for longer than it should be", () => {
     expect((await set("p-jordan", 1)).status).toBe(400);
     expect((await set("p-jordan", 365)).body.days).toBe(365);
     expect(await audited("workspace.retention")).toMatchObject([{ actor_id: "p-jordan" }]);
+  });
+});
+
+describe("the security reviewer's part", () => {
+  it("lets only a security reviewer change a threat model, and nobody once it's signed", async () => {
+    const { id, review } = await drafted();
+    const said = { likelihood: "high", impact: "high", missing: "A check.", test: "Try it." };
+    const quote = good.design.text.split("\n").find((line) => line.length > 30) ?? "";
+    const model = {
+      summary: "Most of the risk is in one place.",
+      assets: [{ id: "A1", name: "The case notes", why: "They're personal.", quote }],
+      boundaries: [],
+      flows: [{ id: "D1", from: "App", to: "Model", carries: "Notes", boundary: null, quote }],
+      threats: [
+        {
+          ...{ ...said, id: "T-01", title: "Notes leak", at: ["A1"], where: "The case notes" },
+          ...{ quote, how: "They're logged.", stops: [], rule: null, findings: [] },
+          ...{ owasp: null, maestro: null, level: "high" as const },
+          ...{ likelihood: "high" as const, impact: "high" as const },
+        },
+      ],
+    };
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO threat_models (org_id, review_id, design_id, design_version, asked_by)
+       VALUES ($1, $2, $3, 1, 'p-alex') RETURNING id`,
+      [ORG, review, id],
+    );
+    const first = rows[0]?.id ?? "";
+    await keepThreatModel(db, {
+      ...{ id: first, orgId: ORG, reviewId: review, askedBy: "Alex", model },
+      design: { id, name: "Case summaries", version: 1, sha256: "a".repeat(64) },
+      ...{ writtenBy: "security-architect@1.0.0", ranOn: "a-model" },
+    });
+    const path = `/designs/${id}/threat-models/${first}`;
+    const edit = { ...said, how: "They're logged in full.", missing: null };
+    // Grace has the role, but not the tag. Alex has both.
+    expect((await app.as("p-grace", "PUT", `${path}/threats/T-01`, edit)).status).toBe(403);
+    const added = { ...said, how: "By guessing.", title: "Notes guessed", at: ["D1"], quote };
+    expect((await app.as("p-alex", "POST", `${path}/threats`, added)).status).toBe(204);
+    // That made a new one, so the first can't be changed any more.
+    expect((await app.as("p-alex", "PUT", `${path}/threats/T-01`, edit)).status).toBe(409);
+    const risks = await app.as("p-alex", "GET", "/security-risks");
+    const threats = risks.body.threats as { threatModel: string; id: string }[];
+    expect(threats.map((each) => each.id)).toEqual(["T-01", "T-02"]);
+    const second = `/designs/${id}/threat-models/${threats[0]?.threatModel ?? ""}`;
+    expect((await app.as("p-alex", "PUT", `${second}/threats/T-01`, edit)).status).toBe(204);
+    const third = (
+      (await app.as("p-alex", "GET", "/security-risks")).body.threats as typeof threats
+    )[0];
+    const last = `/designs/${id}/threat-models/${third?.threatModel ?? ""}`;
+    expect((await app.as("p-alex", "POST", `${last}/sign`, {})).status).toBe(204);
+    expect((await app.as("p-alex", "PUT", `${last}/threats/T-02`, edit)).status).toBe(409);
+    expect(await audited("threat-model.sign")).toHaveLength(1);
   });
 });

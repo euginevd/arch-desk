@@ -154,7 +154,7 @@ export function ModelScene() {
         <br />
         threshold ({THRESHOLD})
       </SceneLabel>
-      <ScenePerson name="Jordan" does="Application admin" at={JORDAN} />
+      <ScenePerson name="Jordan" does="Admin" at={JORDAN} />
       {ACTIONS.map(({ says, x, from, until }) => (
         <SceneStep key={says} at={[x, JORDAN[1]]} state={stateAt(now, from, until)}>
           {says}

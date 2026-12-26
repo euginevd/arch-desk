@@ -7,8 +7,8 @@ package-lock.json
 *.html
 docs
 apps/*/public
-teams/assurance/src/aibom/schema
-teams/assurance/traces
+packages/assurance/src/aibom/schema
+packages/assurance/traces
 .github
 deploy
 # Made by npm run skills:build.

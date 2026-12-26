@@ -40,6 +40,11 @@
   font-size: var(--text-label);
 }
 
+.tm-sign {
+  align-items: center;
+  margin-top: 14px;
+}
+
 .tm-summary {
   max-width: 62ch;
   margin: 16px 0 12px;

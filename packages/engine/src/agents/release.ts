@@ -66,6 +66,9 @@ function atLeast(before: Agent, now: Agent): { level: Level; why: string } {
     if (was && job.reads.some((each) => !was.reads.includes(each))) {
       return { level: "major", why: `its ${name} job reads more` };
     }
+    if (was && job.tools?.some((each) => !was.tools?.includes(each))) {
+      return { level: "major", why: `its ${name} job has a new tool` };
+    }
   }
   if (JSON.stringify(now.limits) !== JSON.stringify(before.limits)) {
     return { level: "minor", why: "its limits changed" };

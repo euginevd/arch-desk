@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Gate, type Home, type Me, type Security } from "../api";
-import { theTeams } from "../test-utils/agents";
+import { theGroups } from "../test-utils/agents";
 import { aHome } from "../test-utils/designs";
 import { at, openApp, someone } from "../test-utils/open";
 
@@ -124,7 +124,7 @@ describe("Overview", () => {
     at("overview");
     openApp(JORDAN, {
       home: { get: () => Promise.resolve(aHome({ administrator: well })) },
-      agents: { teams: () => Promise.resolve(theTeams()) },
+      agents: { groups: () => Promise.resolve(theGroups()) },
     });
     const team = await screen.findByRole("list", { name: "AI agent team" });
     const chief = within(team).getByRole("link", { name: /Chief reviewer/ });
@@ -176,7 +176,7 @@ describe("Overview", () => {
       at("overview");
       openApp(JORDAN, {
         home: { get: () => Promise.resolve(aHome({ administrator: { ...well, ...over } })) },
-        agents: { teams: () => Promise.resolve(theTeams()) },
+        agents: { groups: () => Promise.resolve(theGroups()) },
         ...fakes,
       });
     };
@@ -200,10 +200,10 @@ describe("Overview", () => {
         expect.stringMatching(/^The web address isn't encrypted/),
         expect.stringMatching(/^Designs are kept for good/),
         expect.stringMatching(/^There's no monthly spending limit/),
-        expect.stringMatching(/^Only 11 of 24 new attacks were stopped/),
       ]);
-      await userEvent.click(screen.getByText("2 more"));
+      await userEvent.click(screen.getByText("3 more"));
       expect(await needs("More that needs you")).toEqual([
+        expect.stringMatching(/^Only 11 of 24 new attacks were stopped/),
         expect.stringMatching(/^The Domain reviewer misses its quality threshold.*85%/),
         expect.stringMatching(/^1 model not evaluated/),
       ]);
