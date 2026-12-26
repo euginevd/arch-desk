@@ -39,7 +39,7 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 ### 3. Roles
 
-- **Business user** (Requester portal): checks an idea before a project starts, or backs one as its sponsor, and sees nothing else ([Early architecture check](../ideas.md)).
+- **Business user** (Requester portal): checks an idea before a project starts, or decides whether to back one as its sponsor. Sees only their own ideas and the ones sent to them, and never a design ([Early architecture check](../ideas.md)).
 - **Requester** (Requester portal): sees their own team's designs. Submits them, answers questions and shows that conditions are met.
 - **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
@@ -48,6 +48,7 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 These always hold:
 
 - Nobody signs their own design.
+- Nobody backs their own idea.
 - Nobody changes their own roles.
 - No role means no access. The server checks on every request.
 
