@@ -43,7 +43,10 @@ export function Decide({
           ))}
         </div>
       </fieldset>
-      <Field label="Your reason" hint="It goes on the page, in your name.">
+      <Field
+        label="Your reason"
+        hint="It goes on the page, in your name. Whoever asked can read it."
+      >
         <Textarea
           rows={2}
           maxLength={2000}
@@ -53,10 +56,18 @@ export function Decide({
           }}
         />
       </Field>
-      <Button type="submit" disabled={busy || !result || !reasons.trim()}>
-        Decide as {name}
-      </Button>
-      <small>This locks the page, and tells whoever asked.</small>
+      <div className="request-act">
+        <Button type="submit" disabled={busy || !result || !reasons.trim()}>
+          Decide as {name}
+        </Button>
+        <small>
+          {!result
+            ? "Pick an answer first."
+            : !reasons.trim()
+              ? "Add your reason first."
+              : "This can't be changed later."}
+        </small>
+      </div>
     </form>
   );
 }

@@ -10,11 +10,13 @@
 }
 
 .requests-start > p {
-  margin: 8px 0 18px;
+  max-width: 90ch;
+  margin: 8px 0 0;
   color: var(--ink-2);
 }
 
 .requests-start textarea {
+  margin-top: 18px;
   width: 100%;
   padding: 14px 16px;
   border: 1px solid var(--line-3);
@@ -71,7 +73,38 @@
 }
 
 .request-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
   margin: 0;
+}
+
+.request-answers > .is-wide {
+  grid-column: 1 / -1;
+}
+
+.request-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.request-after {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--info-tint);
+}
+
+.request-after.is-yours {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+/* On a phone the answer is a long way down, so there is a way straight to it. */
+.request-both > .request-jump {
+  display: none;
 }
 
 .request-answers > div {
@@ -162,9 +195,28 @@
   background: var(--soft);
 }
 
+.request-signed.is-good {
+  background: var(--good-tint);
+}
+
+.request-signed.is-info {
+  background: var(--info-tint);
+}
+
+.request-signed p {
+  margin: 0 0 4px;
+}
+
 .request-signed small {
   display: block;
-  margin-top: 4px;
+}
+
+.request-signed + .request-answers {
+  margin-top: 12px;
+}
+
+.request-part li .button {
+  margin: 8px 0 4px;
 }
 
 .request-part {
@@ -178,19 +230,55 @@
   font: 600 1.05rem var(--font-body);
 }
 
+.request-part ul {
+  margin-top: 6px;
+}
+
 .request-part ul > li {
-  display: flex;
-  align-items: start;
-  gap: 12px;
-  margin-top: 12px;
+  padding: 7px 0;
 }
 
 .request-part li b {
   font-weight: 600;
 }
 
+.request-part summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: 0 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.request-part summary::-webkit-details-marker {
+  display: none;
+}
+
+.request-part summary span {
+  grid-column: 1;
+}
+
+.request-part summary::after {
+  grid-area: 1 / 2;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border: solid var(--ink-3);
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.request-part details[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.request-part details[open] {
+  padding-bottom: 6px;
+}
+
 .request-part li p {
-  margin: 2px 0;
+  margin: 4px 0;
 }
 
 .request-part li small {
@@ -275,23 +363,18 @@
   overflow-wrap: anywhere;
 }
 
-.request-notes form {
-  display: grid;
-  gap: 10px;
+/* A long talk scrolls in its own space, so the page stays one screen. */
+.request-notes ol {
+  max-height: clamp(150px, calc(100svh - 1010px), 420px);
+  overflow-y: auto;
 }
 
-.request-notes form > div:last-child {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.request-notes + .request-after {
-  margin-top: 16px;
+.request-both:not(.is-sponsor) .request-notes ol {
+  max-height: clamp(200px, calc(100svh - 830px), 520px);
 }
 
 .request-notes .request-link {
-  margin: 0;
+  margin: 8px 0 0;
 }
 
 /* ---------- As its sponsor reads it ---------- */
@@ -379,5 +462,18 @@
 
   .request-both {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .request-notes ol,
+  .request-both:not(.is-sponsor) .request-notes ol {
+    max-height: none;
+  }
+
+  .request-both > .request-jump {
+    display: flex;
+  }
+
+  .request-side {
+    scroll-margin-top: calc(var(--header-h) + 12px);
   }
 }

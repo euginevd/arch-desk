@@ -22,7 +22,7 @@ Nobody backs their own request.
 
 ## Steps
 
-1. **Say what the problem is:** a requester's Home has one box, **What's the problem?** There's no type to pick and no form. A solution architect picks **Check a request** on Home.
+1. **Say what should change:** a requester's Home has one box, **What would you like to change?** It can be a problem to fix, a tool to buy or a system to replace. There's no type to pick and no form. A solution architect picks **Check a request** on Home.
 2. **Talk it through:** before it asks anything, the desk looks at past requests, what the organisation already has and the rules, and says what it found. It works out what kind of request it is, gives it a short title, and asks for what's missing, one question at a time. For work that comes up again and again, it asks how often and how long each one takes. "I don't know" is an answer. They can change something by saying so, until it's sent.
 3. **See the page:** the talk is on the left, with what the desk took from it underneath. The page is on the right and fills in as they answer. They can tell the desk when something on it is wrong. It's a draft until the sponsor decides.
 4. **Choose:** use what's already there, which closes the request, join someone else's request for the same thing, or send it to a sponsor. If they named one in the talk, that's the one picked. The desk never sends it.

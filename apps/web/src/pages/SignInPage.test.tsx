@@ -53,7 +53,7 @@ beforeEach(() => {
 
 describe("each portal's own door", () => {
   it.each([
-    ["requester", "Requester portal", "From design to decision.", "Sam", "Solution architect"],
+    ["requester", "Requester portal", "From idea to decision.", "Sam", "Solution architect"],
     [
       "home",
       "Reviewer portal",

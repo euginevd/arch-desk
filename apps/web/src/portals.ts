@@ -9,7 +9,7 @@ export const PORTALS = {
     path: "/requester",
     /** Where it opens. */
     page: "requester",
-    line: "Submit your design and follow its review through to a decision.",
+    line: "Ask for a change, see what's already there and follow it through to a decision.",
     /** Who signs in with one click in a demo, one for each role (apps/api/src/accounts.ts). */
     demo: ["requester", "sponsor", "project-team"],
   },

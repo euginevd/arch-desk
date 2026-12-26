@@ -70,6 +70,22 @@ export function SceneAgent({ agent, at, lit, asks }: SceneAgentProps) {
   );
 }
 
+/** Something that's looked at along the way, drawn like a reviewer. */
+export function SceneCheck({
+  icon,
+  at,
+  lit,
+  asks,
+  children,
+}: Omit<SceneAgentProps, "agent"> & { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className={classes("journey-agent", lit && "lit", asks && "asks")} style={place(at)}>
+      <span className="agent-icon">{icon}</span>
+      {children}
+    </span>
+  );
+}
+
 interface ScenePersonProps {
   name: string;
   /** What they do here. */

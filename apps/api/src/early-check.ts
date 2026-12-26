@@ -417,7 +417,7 @@ function pathFor(
     review,
     why: why.length ? why : ["Nothing in the answers calls for more."],
     steps: [
-      { who: "Your sponsor", does: "Backs the request, or doesn't. That's the next step." },
+      { who: "Your sponsor", does: "Backs the request, or doesn't." },
       {
         who: "The architecture review board",
         does: "Agrees how to do it, such as buying it or building it.",

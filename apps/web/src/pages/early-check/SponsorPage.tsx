@@ -1,10 +1,10 @@
-import { ErrorNotice, Panel } from "@arch-desk/ui";
-import type { ReactNode } from "react";
+import { Button, ErrorNotice, Panel } from "@arch-desk/ui";
+import { type ReactNode, useRef } from "react";
 import type { RequestResult, WorkRequest } from "../../api";
 import { day } from "../../when";
 import { Decide } from "./Decide";
 import { Notes } from "./Notes";
-import { Also, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
+import { Also, Decided, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
 import { answered, costWords, OUTCOMES, RESULTS } from "./words";
 
 /** How many of each the first screen shows. The rest is under the whole check. */
@@ -33,9 +33,21 @@ export function SponsorPage({
   const problem = costs && costWords(costs);
   const answers = answered(request);
   const price = answers.find(({ key }) => key === "cost")?.says ?? "Nobody has said";
+  const side = useRef<HTMLDivElement>(null);
   const stops = page.rules.filter(({ blocks }) => blocks);
   return (
     <div className="request-both is-sponsor">
+      {!decided && (
+        <Button
+          variant="secondary"
+          className="request-jump"
+          onClick={() => {
+            side.current?.scrollIntoView({ block: "start" });
+          }}
+        >
+          Go to your answer
+        </Button>
+      )}
       <Panel title="What you need to know" as="article">
         <Step title="The ask">
           <p className="request-words">{request.words}</p>
@@ -48,7 +60,7 @@ export function SponsorPage({
         <Step title="What it costs">
           <div className="request-costs">
             <div>
-              <small>The problem today</small>
+              <small>Today</small>
               <b>{problem ? problem.says : "Not worked out"}</b>
               <small>
                 {problem
@@ -57,7 +69,7 @@ export function SponsorPage({
               </small>
             </div>
             <div>
-              <small>A fix, roughly</small>
+              <small>The change, roughly</small>
               <b>{price}</b>
               <small>{request.by}&apos;s guess. The business case works it out.</small>
             </div>
@@ -115,7 +127,7 @@ export function SponsorPage({
               <ReuseRow key={each.id} item={each} reads={false} />
             ))}
           </Part>
-          <Part title="Rules" line="The ones likely to apply, and what could block it.">
+          <Part title="Rules" line="The ones likely to apply. Open one to see what could block it.">
             {page.rules.map((each) => (
               <RuleRow key={each.id} rule={each} reads={false} />
             ))}
@@ -124,17 +136,20 @@ export function SponsorPage({
           <Path path={page.path} />
         </details>
       </Panel>
-      <div className="request-side">
+      <div className="request-side" ref={side}>
         {decided ? (
           <Panel title="Your answer">
-            <p className="request-signed">
-              <b>{request.result && RESULTS[request.result].says}.</b> {decided.reasons}
-              <small>
-                {name}, {day(decided.at)}. {request.by} can see it.
-              </small>
-            </p>
-            {request.result === "go-ahead" && (
-              <p className="request-after">It&apos;s ready for a business case.</p>
+            {request.result && (
+              <Decided
+                result={request.result}
+                reasons={decided.reasons}
+                by={`${name}, ${day(decided.at)}. ${request.by} can see it.`}
+                next={
+                  request.result === "go-ahead"
+                    ? "Next is the business case, which is yours."
+                    : undefined
+                }
+              />
             )}
           </Panel>
         ) : (
@@ -164,7 +179,11 @@ export function SponsorPage({
           </Panel>
         )}
         {(request.notes.length > 0 || !decided) && (
-          <Panel title={`Ask ${request.by} something`}>
+          <Panel
+            title={
+              request.notes.length ? `Messages with ${request.by}` : `Ask ${request.by} something`
+            }
+          >
             <Notes
               notes={request.notes}
               to={decided ? null : request.by}

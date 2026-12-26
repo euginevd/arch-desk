@@ -1,9 +1,16 @@
 import { Badge, Button } from "@arch-desk/ui";
 import type { ReactNode } from "react";
-import type { CheckPath, CheckReuse, CheckRule, PastRequest, WorkRequest } from "../../api";
+import type {
+  CheckPath,
+  CheckReuse,
+  CheckRule,
+  PastRequest,
+  RequestResult,
+  WorkRequest,
+} from "../../api";
 import { href } from "../../route";
 import { day } from "../../when";
-import { KINDS, OUTCOMES, SIZES } from "./words";
+import { KINDS, OUTCOMES, RESULTS, SIZES } from "./words";
 
 // The parts of the page the requester and the sponsor both read.
 
@@ -22,6 +29,30 @@ export function Part({
       <p className="muted small">{line}</p>
       <ul>{children}</ul>
     </section>
+  );
+}
+
+/** The sponsor's answer, with their reason and what comes next. Its colour is the answer's own. */
+export function Decided({
+  result,
+  reasons,
+  by,
+  next,
+}: {
+  result: RequestResult;
+  reasons: string;
+  by: string;
+  next?: string | undefined;
+}) {
+  const { says, tone } = RESULTS[result];
+  return (
+    <div className={`request-signed is-${tone}`}>
+      <p>
+        <b>{says}.</b> {reasons}
+      </p>
+      {next && <p>{next}</p>}
+      <small>{by}</small>
+    </div>
   );
 }
 
@@ -63,39 +94,56 @@ export function PastRow({
   );
 }
 
+/** A name and why it's here, which opens to the rest. */
+const Row = ({
+  name,
+  why,
+  children,
+}: {
+  name: string;
+  why: string | null;
+  children: ReactNode;
+}) => (
+  <li>
+    <details>
+      <summary>
+        <b>{name}</b>
+        {why && <span>{why}</span>}
+      </summary>
+      {children}
+    </details>
+  </li>
+);
+
 export function ReuseRow({ item, reads }: { item: CheckReuse; reads: boolean }) {
   const { kind, name, about, owner, lifecycle, source, because, why } = item;
   return (
-    <li>
-      <div>
-        <b>{reads && kind === "design" ? <a href={href("designs", source)}>{name}</a> : name}</b>
-        <small>
-          {[KIND[kind], lifecycle, owner ? `Owner: ${owner}` : null].filter(Boolean).join(" · ")}
-        </small>
-        {about && <p>{about}</p>}
-        {why && <p>{why}</p>}
-        <Source source={source} because={because} why={why} />
-      </div>
-    </li>
+    <Row name={name} why={why ?? about}>
+      {why && about && <p>{about}</p>}
+      <small>
+        {[KIND[kind], lifecycle, owner ? `Owner: ${owner}` : null].filter(Boolean).join(" · ")}
+      </small>
+      <Source source={source} because={because} why={why} />
+      {reads && kind === "design" && <a href={href("designs", source)}>Open the design</a>}
+    </Row>
   );
 }
 
 export function RuleRow({ rule, reads }: { rule: CheckRule; reads: boolean }) {
   const { id, name, owner, text, blocks, source, because, why } = rule;
   return (
-    <li>
-      <div>
-        <b>{reads ? <a href={href("standards", id)}>{`${id} ${name}`}</a> : `${id} ${name}`}</b>
-        <small>Owner: {owner}</small>
-        <p>{why ?? text}</p>
-        {blocks && (
-          <p className="request-block">
-            <b>Could block it:</b> {blocks}
-          </p>
-        )}
-        <Source source={source} because={because} why={why} />
-      </div>
-    </li>
+    <Row name={name} why={why ?? text}>
+      {blocks && (
+        <p className="request-block">
+          <b>Could block it:</b> {blocks}
+        </p>
+      )}
+      <small>
+        {id} · Owner: {owner}
+      </small>
+      <Source source={source} because={because} why={why} />
+      {reads && <a href={href("standards", id)}>Open the rule</a>}
+    </Row>
   );
 }
 
@@ -129,7 +177,7 @@ export function Path({ path }: { path: CheckPath | null }) {
           <ol>
             {path.steps.map(({ who, does }) => (
               <li key={`${who} ${does}`}>
-                <b>{who}</b> {does}
+                <b>{who}.</b> {does}
               </li>
             ))}
           </ol>
@@ -147,8 +195,8 @@ export function Also({ page }: { page: WorkRequest["page"] }) {
   return (
     <details className="request-also">
       <summary>
-        {page.also.length} more shared words with it, and the desk left{" "}
-        {page.also.length === 1 ? "it" : "them"} out
+        {page.also.length} more used the same words, but{" "}
+        {page.also.length === 1 ? "doesn't" : "don't"} seem to fit
       </summary>
       <ul>
         {page.also.map(({ id, name, source }) => (

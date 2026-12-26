@@ -20,7 +20,7 @@ import { day } from "../../when";
 import "../design/design.css";
 import "../design/sign.css";
 import { Notes } from "./Notes";
-import { Also, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
+import { Also, Decided, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
 import { SponsorPage } from "./SponsorPage";
 import { Talk } from "./Talk";
 import { answered, costWords, KINDS, questionsFor, SIZES, stateOf } from "./words";
@@ -102,6 +102,7 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
       ) : (
         <div className="request-both">
           <Panel title="The request">
+            <After request={request} />
             {asking && request.talk.length > 0 && (
               <Talk
                 turns={request.talk}
@@ -113,20 +114,23 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
             )}
             <dl className="request-answers">
               {!asking && request.title && (
-                <div>
+                <div className="is-wide">
                   <dt>{request.own ? "In your words" : "In their words"}</dt>
                   <dd>{request.words}</dd>
                 </div>
               )}
-              {answered(request).map((each) => (
-                <div key={each.ask}>
+              {answered(request).map((each, at, all) => (
+                <div
+                  key={each.ask}
+                  className={at === all.length - 1 && at % 2 === 0 ? "is-wide" : undefined}
+                >
                   <dt>{each.ask}</dt>
                   <dd>{each.says}</dd>
                 </div>
               ))}
               {costs && (
-                <div>
-                  <dt>What does the problem cost today?</dt>
+                <div className="is-wide">
+                  <dt>What does it cost today?</dt>
                   <dd>{costs.says}</dd>
                   <small>{costs.sum}</small>
                 </div>
@@ -170,11 +174,11 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
               to={request.own && request.status === "sent" ? request.sponsor : null}
               busy={change.busy}
               onSend={onNote}
+              asker
             >
               <h2>Messages with {request.sponsor}</h2>
             </Notes>
             {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
-            <After request={request} />
             {request.own && (asking || request.status === "sent") && (
               <Withdraw
                 sent={!asking}
@@ -190,20 +194,10 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
             note={asking || request.status === "sent" ? "Draft" : undefined}
             as="article"
           >
-            {request.decided ? (
-              <p className="request-signed">
-                <b>{says}.</b> {request.decided.reasons}
-                <small>
-                  {request.sponsor}, {day(request.decided.at)}
-                </small>
-              </p>
-            ) : (
-              <p className="muted small">
-                From our own records, against version {request.rulesVersion} of the rules. It&apos;s
-                a draft until the sponsor decides
-                {asking ? ", and you can tell the desk what's wrong" : ""}.
-              </p>
-            )}
+            <p className="muted small">
+              From our own records, against version {request.rulesVersion} of the rules.
+              {asking && " If something's wrong, tell the desk."}
+            </p>
             <Part title="Duplicates" line="Past requests like this one, and how they went.">
               {request.page.duplicates.map((each) => (
                 <PastRow
@@ -231,7 +225,10 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
                 <li className="muted">Nothing we have looks like this.</li>
               )}
             </Part>
-            <Part title="Rules" line="The ones likely to apply, and what could block it.">
+            <Part
+              title="Rules"
+              line="The ones likely to apply. Open one to see what could block it."
+            >
               {request.page.rules.map((each) => (
                 <RuleRow key={each.id} rule={each} reads={me.can.includes("rules.read")} />
               ))}
@@ -255,14 +252,33 @@ function After({ request }: { request: WorkRequest }) {
         ? "You took this back. Nobody else can see it."
         : request.status === "sent" && !request.waits
           ? `${request.sponsor ?? "The sponsor"} has it. Anything they ask or decide shows here.`
-          : request.result === "go-ahead"
-            ? `It's backed, and ready for a business case. ${request.sponsor ?? "Your sponsor"} takes it from here.`
-            : null;
+          : null;
   if (request.joinedTo) {
     return (
       <p className="request-after">
         You joined <a href={href("early-checks", request.joinedTo)}>{request.joinedTo}</a>. The
         answer shows there.
+      </p>
+    );
+  }
+  if (request.decided && request.result) {
+    return (
+      <Decided
+        result={request.result}
+        reasons={request.decided.reasons}
+        by={`${request.sponsor ?? "The sponsor"}, ${day(request.decided.at)}`}
+        next={
+          request.result === "go-ahead"
+            ? `Next is the business case. ${request.sponsor ?? "The sponsor"} takes it from here.`
+            : undefined
+        }
+      />
+    );
+  }
+  if (request.asks === "you") {
+    return (
+      <p className="request-after is-yours">
+        {request.sponsor ?? "Your sponsor"} asked you something. Answer it under Messages.
       </p>
     );
   }
@@ -359,26 +375,28 @@ function Next({
               ))}
             </Select>
           </Field>
-          <Button
-            disabled={busy || !sponsor}
-            onClick={() => {
-              onSend(sponsor);
-            }}
-          >
-            Send it to your sponsor
-          </Button>
         </>
       )}
-      {reuse && (
-        <>
+      <div className="request-act">
+        <Button
+          disabled={busy || !sponsor}
+          onClick={() => {
+            onSend(sponsor);
+          }}
+        >
+          Send it to your sponsor
+        </Button>
+        {reuse && (
           <Button variant="secondary" disabled={busy} onClick={onReuse}>
             Use what we have
           </Button>
-          <small>
-            If something under Reuse already does the job, talk to its owner. This closes the
-            request.
-          </small>
-        </>
+        )}
+      </div>
+      {reuse && (
+        <small>
+          If something under Reuse already does the job, use that and talk to its owner. This closes
+          the request.
+        </small>
       )}
     </div>
   );

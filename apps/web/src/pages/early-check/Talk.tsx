@@ -1,9 +1,8 @@
-import { AssistantMark, Button, Notice } from "@arch-desk/ui";
-import { ArrowUp } from "lucide-react";
+import { AssistantMark, Notice } from "@arch-desk/ui";
 import { useEffect, useRef, useState } from "react";
 import type { WorkRequest } from "../../api";
-import "../../components/AskBox.css";
 import "../DraftPage.css";
+import { SayBox } from "./SayBox";
 
 /** What they and the desk said, laid out like the talk on a draft design, and the box to say more. */
 export function Talk({
@@ -62,37 +61,16 @@ export function Talk({
         )}
       </div>
       {open && (
-        <form
-          className="draft-form"
-          onSubmit={(event) => {
-            event.preventDefault();
+        <SayBox
+          label="Your answer"
+          placeholder="Answer, or tell the desk what to change"
+          value={text}
+          busy={busy || working}
+          onChange={setText}
+          onSend={() => {
             void go();
           }}
-        >
-          <textarea
-            aria-label="Your answer"
-            rows={1}
-            maxLength={2000}
-            placeholder="Answer, or tell the desk what to change"
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-              event.preventDefault();
-              void go();
-            }}
-          />
-          <Button
-            type="submit"
-            aria-label="Send"
-            className="ask-send"
-            disabled={busy || working || !text.trim()}
-          >
-            <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
-          </Button>
-        </form>
+        />
       )}
     </div>
   );

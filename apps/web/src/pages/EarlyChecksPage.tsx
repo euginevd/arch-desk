@@ -38,14 +38,20 @@ function All({ api, me }: PageProps) {
     <div className="requests-all">
       {checks ? (
         <Start api={api.requests} name={me.name} />
+      ) : backs ? (
+        <div className="ink-panel requests-start">
+          <h1>
+            What should go ahead, <em>{me.name.split(" ")[0]}?</em>
+          </h1>
+          <p>
+            People have asked you to sponsor these. For each one, see what it&apos;s worth,
+            what&apos;s already there and what could stop it, then decide.
+          </p>
+        </div>
       ) : (
         <PageHeader
           title="Requests"
-          line={
-            backs
-              ? "What people have asked you to back."
-              : "Every request people have raised: what's with a sponsor, what went ahead, what was reused and what stopped."
-          }
+          line="Every request people have raised: what's with a sponsor, what went ahead, what was reused and what stopped."
         />
       )}
       {error ? (
@@ -122,14 +128,14 @@ function Start({ api, name }: { api: PageProps["api"]["requests"]; name: string 
       }}
     >
       <h1>
-        What&apos;s the problem, <em>{name.split(" ")[0]}?</em>
+        What would you like to change, <em>{name.split(" ")[0]}?</em>
       </h1>
       <p>
-        Say it in your own words. You don&apos;t need an answer in mind, and you&apos;ll be asked
-        for anything missing, one question at a time.
+        A problem to fix, a tool to buy or a system to replace. Say it in your own words, and
+        you&apos;ll be asked for anything missing, one question at a time.
       </p>
       <textarea
-        aria-label="What's the problem?"
+        aria-label="What would you like to change?"
         rows={3}
         maxLength={2000}
         placeholder={`${EXAMPLE}…`}

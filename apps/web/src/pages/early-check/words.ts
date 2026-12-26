@@ -19,13 +19,13 @@ export const onlyRequests = (me: Me) =>
   !(me.can.includes("designs.submit") && me.features.includes("architecture-team"));
 
 export const RESULTS: Record<RequestResult, { says: string; means: string; tone: Tone }> = {
-  "go-ahead": { says: "Go ahead", means: "It goes on to a business case", tone: "good" },
+  "go-ahead": { says: "Go ahead", means: "On to a business case", tone: "good" },
   "use-existing": {
     says: "Use what we have",
-    means: "Something here already does the job",
+    means: "We already have it",
     tone: "info",
   },
-  "not-now": { says: "Not now", means: "It stops here, with your reason", tone: "warn" },
+  "not-now": { says: "Not now", means: "It stops here", tone: "neutral" },
 };
 export const stateOf = ({
   status,
@@ -50,7 +50,10 @@ export const stateOf = ({
     case "withdrawn":
       return { says: "Withdrawn", tone: "neutral" };
     default:
-      return { says: waits ? "Waiting for you" : `With ${sponsor ?? "the sponsor"}`, tone: "warn" };
+      // Amber is only for what this person has to do.
+      return waits
+        ? { says: "Waiting for you", tone: "warn" }
+        : { says: `With ${sponsor ?? "the sponsor"}`, tone: "info" };
   }
 };
 
@@ -58,7 +61,7 @@ export const stateOf = ({
 export const OUTCOMES: Record<PastRequest["outcome"], { says: string; tone: Tone }> = {
   ...RESULTS,
   reused: { says: "Used what we have", tone: "info" },
-  waiting: { says: "With a sponsor", tone: "warn" },
+  waiting: { says: "With a sponsor", tone: "info" },
 };
 export const SIZES = { small: "Small", medium: "Medium", large: "Large" } as const;
 
