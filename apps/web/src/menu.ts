@@ -154,7 +154,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   // Each add-on team brings its own item while an admin has it switched on.
   {
     id: "go-live",
-    label: "Go-live",
+    label: "AI testing",
     portals: ["architect"],
     bar: ["architect"],
     icon: FlaskConical,

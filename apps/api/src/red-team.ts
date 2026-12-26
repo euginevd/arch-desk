@@ -1,5 +1,6 @@
 import { AGENT_RED_TEAM, type AgentRedTeam, RISKS } from "@arch-desk/checks";
 import { type Agent, allAgents, type ModelChoice, modelIdFor } from "@arch-desk/engine";
+import { JOBS } from "./catalogue.ts";
 import type { Db } from "./db.ts";
 import { modelChoice } from "./model-choice.ts";
 import type { On } from "./work.ts";
@@ -32,10 +33,18 @@ export function changedSince(
 
 export function redTeamRoutes(on: On, db: Db) {
   on("GET", "/red-team", "guardrails.manage", async (c) => {
+    const { orgId, features } = c.get("worker");
+    // While AI testing is off, nothing of it shows, and that includes how its agents did.
+    const off = features.includes("assurance-team")
+      ? []
+      : JOBS.flatMap((job) => (job.feature === "assurance-team" ? [job.name] : []));
+    const agents = AGENT_RED_TEAM.agents.filter((each) => !off.includes(each.name));
     const view: RedTeamView = {
       ...AGENT_RED_TEAM,
+      agents,
+      attacks: AGENT_RED_TEAM.attacks.filter((each) => !off.length || each.team !== "assurance"),
       risks: Object.entries(RISKS).map(([id, name]) => ({ id, name })),
-      changed: changedSince(AGENT_RED_TEAM.agents, await modelChoice(db, c.get("worker").orgId)),
+      changed: changedSince(agents, await modelChoice(db, orgId)),
     };
     return c.json(view);
   });

@@ -33,7 +33,7 @@ function waiting(work: Home["namedArchitect"], after: string) {
       design,
       to: href("go-live", design.id),
       says: stage.says,
-      go: "Open its go-live",
+      go: "Open its AI testing",
     })),
   ].filter(({ design }) => design.id !== after);
 }

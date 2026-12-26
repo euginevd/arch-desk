@@ -75,7 +75,7 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
     return (
       <>
         {back}
-        <PageHeader title="Go-live" />
+        <PageHeader title="AI testing" />
         {error ? (
           <ErrorNotice>{error}</ErrorNotice>
         ) : (

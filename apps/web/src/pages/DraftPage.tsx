@@ -500,6 +500,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             change.setError(null);
           }}
           patterns={api.rules.standards}
+          aiTests={me.features.includes("assurance-team")}
           onAi={(aiSystem) =>
             void run(async () => {
               const now = await save({ aiSystem });
@@ -545,6 +546,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
 /** Nothing goes in until they've said it's right. That's kept with the design. */
 function Confirm({
   draft: { name, rewrite, sections, aiSystem, design },
+  aiTests,
   busy,
   error,
   patterns: load,
@@ -557,6 +559,8 @@ function Confirm({
   error: string | null;
   onClose: () => void;
   onAi: (aiSystem: boolean) => void;
+  /** AI testing is on, so an AI system gets tested before go-live. */
+  aiTests: boolean;
   /** The standards in use, for the patterns among them. */
   patterns: () => Promise<Pick<Standards, "rules">>;
   onSend: (follows: string | null) => void;
@@ -620,7 +624,8 @@ function Confirm({
           <span>
             This solution uses AI
             <small>
-              Change this if it's wrong. A system that uses AI can also be tested before go-live.
+              Change this if it's wrong.
+              {aiTests && " A system that uses AI can also be tested before go-live."}
             </small>
           </span>
         </label>

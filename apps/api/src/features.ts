@@ -138,8 +138,8 @@ const LIST = [
   },
   {
     id: "assurance-team",
-    name: "Readiness",
-    does: "Checks what was built is ready to go live.",
+    name: "AI testing",
+    does: "A light first test of an AI system before go-live. Your own security testing still decides.",
     group: "transition",
     starts: false,
     routes: ["GET /testing/*", "POST /testing/*", "PUT /testing/*", "DELETE /testing/*"],

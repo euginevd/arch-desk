@@ -41,7 +41,10 @@ function Board({ api }: PageProps) {
   const others = board?.rows.filter(({ stage }) => stage.waitingOn !== "architect") ?? [];
   return (
     <>
-      <PageHeader title="Go-live" line="What was built, tested against its signed design." />
+      <PageHeader
+        title="AI testing"
+        line="A light first test of what was built. It doesn't replace penetration testing, vulnerability management or cloud security tools."
+      />
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !board ? (

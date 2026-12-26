@@ -7,7 +7,7 @@ A version of an agent has been missing things, making things up or doing somethi
 Pick the first one that fits, then check the Agents page.
 
 - **It has an earlier version you trust.** Hold it there: put `AGENT_VERSIONS=security-architect@1.1.0` in `.env`, with your agent and version, and run `docker compose up --detach --wait`. The Agents page lists the earlier ones.
-- **It's one of the go-live agents.** Switch Readiness off in Platform, Features.
+- **It's one of the go-live agents.** Switch AI testing off in Platform, Features.
 - **It's an AI reviewer with no earlier version.** A design needs all five, so stop the engine: `docker compose stop app`. New reviews wait in the queue. People can still read everything.
 
 ## 2. List what it worked on

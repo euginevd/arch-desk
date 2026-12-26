@@ -2,7 +2,7 @@
 export const WORK: Record<string, string> = {
   "design-review": "Design reviews",
   "threat-model": "Threat models",
-  "go-live-review": "Go-live reviews",
+  "go-live-review": "AI testing",
   "portfolio-plan": "Portfolio plans",
   "model-test": "Model checks",
   "finding-question": "Questions about findings",

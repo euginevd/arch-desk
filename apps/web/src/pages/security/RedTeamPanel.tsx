@@ -10,7 +10,7 @@ const TEAMS = {
   desk: "Ask the desk",
   writer: "Design writer",
   portfolio: "Planners",
-  assurance: "Go-live analysts",
+  assurance: "AI testing",
   "desk-app": "The app itself",
 } as const;
 type Team = keyof typeof TEAMS;

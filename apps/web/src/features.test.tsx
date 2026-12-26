@@ -32,7 +32,7 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
   analyst: "the server decides",
   "project-manager": "the server decides",
   "delivery-lead": "the server decides",
-  "assurance-team": ["named_architect", "home", link("Go-live")],
+  "assurance-team": ["named_architect", "home", link("AI testing")],
   "portfolio-team": ["named_architect", "home", link("Portfolio")],
   systems: ["named_architect", "home", link("Systems")],
   "threat-models": [

@@ -63,8 +63,8 @@ There are three, and an organisation picks the one that suits it:
 
 ### 1.3 Teams
 
-- **Design review:** the core, with intake, the decision record and the sign-off. It can be switched off, as long as Requests, Readiness or Portfolio stays on.
-- **Readiness:** an add-on that each organisation switches on if it needs it. It uses the same designs, rules and records, but testing before go-live isn't part of the design review.
+- **Design review:** the core, with intake, the decision record and the sign-off. It can be switched off, as long as Requests, AI testing or Portfolio stays on.
+- **AI testing:** an add-on that each organisation switches on if it wants a light first test of its AI systems. It uses the same designs, rules and records, but testing before go-live isn't part of the design review.
 - **Portfolio:** a second add-on, switched on the same way. It looks at every system at once, not one design at a time.
 
 *Proposed:* an add-on team can add findings, but can't sign, or change a decision record.

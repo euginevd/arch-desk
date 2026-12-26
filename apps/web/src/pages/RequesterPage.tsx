@@ -186,7 +186,7 @@ const KIND: Record<TeamTask["kind"], string> = {
   "sent-back": "Changes requested",
   "add-parts": "Information needed",
   "fix-asked": "Fix requested",
-  "go-live": "Go-live",
+  "go-live": "AI testing",
   condition: "Condition of approval",
 };
 

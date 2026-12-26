@@ -187,14 +187,14 @@ function Waiting({ work, recent }: { work: Work; recent: ReactNode }) {
         <section className="priority live" aria-label="Priority review">
           <div className="priority-main">
             <p className="priority-kicker">
-              <Badge tone={toneOf(live.stage)}>Go-live</Badge>
+              <Badge tone={toneOf(live.stage)}>AI testing</Badge>
               <span>{live.design.id}</span>
             </p>
             <h2>{live.design.name}</h2>
             <p>{live.stage.says}. No designs are awaiting your decision.</p>
             <div className="priority-go">
               <ButtonLink href={href("go-live", live.design.id)}>
-                Open its go-live
+                Open its AI testing
                 <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
               </ButtonLink>
             </div>
@@ -539,7 +539,7 @@ const goLiveRows = (work: Work): Row[] =>
   work.goLive.map(({ design, stage }) => ({
     key: `go-live ${design.id}`,
     to: href("go-live", design.id),
-    badge: <Badge tone={toneOf(stage)}>Go-live</Badge>,
+    badge: <Badge tone={toneOf(stage)}>AI testing</Badge>,
     title: design.name,
     sub: stage.says,
   }));

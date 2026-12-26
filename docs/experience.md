@@ -15,7 +15,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | One seeded user, Casey, with every role | One seeded person for each role: Sam, Alex, Grace and Jordan |
 | Decisions and Standards on the menu of whoever signs | Decisions is on the Reviewer portal's. Standards is Rules now, under Governance, and a reviewer reads the rules in the Architecture library |
 | Rules connection and Audit log in Settings | Connections, under Platform in the Admin portal, and Audit log, under Governance in the Reviewer portal |
-| Go-live testing on the menu | Go-live, in the Reviewer portal, while Readiness is switched on |
+| Go-live testing on the menu | AI testing, in the Reviewer portal, while that feature is on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
 | A form to send in a design | Upload one, or draft one with the desk, and see only what's missing |
 
@@ -37,10 +37,10 @@ The three portals and their addresses are in [003](decisions/003-portals.md), an
 | Portal | Menu |
 | --- | --- |
 | Requester | Home. A solution architect also has Designs and Requests |
-| Reviewer | Home, Reviews, Decisions, Go-live, Systems, Portfolio. A lead reviewer also has Requests and Governance |
+| Reviewer | Home, Reviews, Decisions, AI testing, Systems, Portfolio. A lead reviewer also has Requests and Governance |
 | Admin | Overview, Platform, AI operations |
 
-A requester, a sponsor, an analyst, a project manager and a delivery lead have only Home. Requests needs the [Early architecture check](requests.md), Reviews and Decisions need Solution architect and Reviewer, Go-live needs Readiness, and Systems and Portfolio each need their own feature. A security reviewer also has Security risks. Only a lead reviewer sees Requests and Governance there.
+A requester, a sponsor, an analyst, a project manager and a delivery lead have only Home. Requests needs the [Early architecture check](requests.md), Reviews and Decisions need Solution architect and Reviewer, AI testing needs its own feature, and Systems and Portfolio each need their own feature. A security reviewer also has Security risks. Only a lead reviewer sees Requests and Governance there.
 
 This is how they work:
 

@@ -19,14 +19,14 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Prompt.** Puts the template on the clipboard, for an AI tool your company approves. | `copy-prompt` | Design | On |
 | **Import.** Brings in a review that a coding agent finished outside arch-desk. | `saved-reviews` | Design | On |
 | **[Delivery lead](lifecycle.md#build-and-test).** Builds the signed design, shows each condition is met and puts it live. | `delivery-lead` | Build and test | On |
-| **Readiness.** Checks what was built is ready to go live. | `assurance-team` | Transition | Off |
+| **[AI testing](analysts.md).** A light first test of an AI system before go-live. Your own security testing still decides. | `assurance-team` | Transition | Off |
 | **[Systems](lifecycle.md#systems).** Lists what's live, when each system ends, what it's for and what's coming. | `systems` | Operate | On |
 | **Portfolio.** Plans the enterprise and its future state. | `portfolio-team` | Operate | Off |
 | **Assistant.** Ask the desk, which answers questions about designs and standards. | `ask-the-desk` | Every phase | On |
 | **Email.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Every phase | On |
 | **Subscription.** Everything runs on your own Claude subscription: reviews, writing help, Ask the desk, portfolio plans and evaluations ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | AI and testing, in a demo | Off |
 
-Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of Requester and Sponsor, Solution architect and Reviewer, Readiness and Portfolio always stays on.
+Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of Requester and Sponsor, Solution architect and Reviewer, AI testing and Portfolio always stays on.
 
 **To try one phase alone,** leave it on and turn the other phases off. With only Initiate on, a requester raises a request, and their sponsor backs it and writes its case, with no designs or reviews. Turn Business case on too, and an analyst writes it. A solution architect's Home becomes the same box, and Designs leaves their menu. In a demo, the sign-in page leaves out anyone who'd have nothing to do. Turn the phases back on and everything is as it was.
 
