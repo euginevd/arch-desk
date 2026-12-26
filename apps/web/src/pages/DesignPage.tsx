@@ -64,7 +64,6 @@ const unfinished = ({ review }: ReviewedDesign) =>
 const onlyOn = (page: ReviewedDesign, features: readonly string[]): ReviewedDesign => ({
   ...page,
   ...(!features.includes("threat-models") && { threatModel: null }),
-  ...(!features.includes("comments") && { comments: 0 }),
 });
 
 /** How many messages there are: written, asked, answered, marked fixed and decided. */

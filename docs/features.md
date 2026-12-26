@@ -2,28 +2,24 @@
 
 An admin switches features on and off in Platform, Features. It's the only place they're switched in the app ([015](decisions/015-features.md)).
 
+They're laid out by the phase of delivery they belong to, and each phase has a switch over all its features. A phase with no features yet doesn't show.
+
 A feature that's off leaves the menus and its pages, and the server refuses it. What it saved is kept.
 
-| Feature | Id | Part of | A new install |
+| Feature | Id | Phase | A new install |
 | --- | --- | --- | --- |
-| **Architecture Team.** Reviews designs against enterprise standards. | `architecture-team` | Architecture | On |
-| **Threat models.** The security reviewer lists what could go wrong with a design. | `threat-models` | Architecture | On |
-| **Private check.** Requesters see what the reviewers may raise before they submit. | `private-check` | Architecture | On |
-| **Comments on a design.** People comment on the exact words. Messages stay either way. | `comments` | Architecture | On |
-| **Design templates.** Blank designs to download as Word or Markdown. | `templates` | Architecture | On |
-| **Copy the template's prompt.** Puts the template on the clipboard, for an AI tool your company approves. | `copy-prompt` | Architecture | On |
-| **Import a completed review.** Brings in a review that a coding agent finished outside arch-desk. | `saved-reviews` | Architecture | On |
-| **Auditor's pack.** One download with the evidence for every decision in a period. | `auditor-pack` | Architecture | On |
-| **Assurance Team.** Checks what was built is ready to go live. | `assurance-team` | Assurance | Off |
-| **Portfolio Team.** Plans the enterprise and its future state. | `portfolio-team` | Portfolio | Off |
-| **Ask the desk.** The assistant that answers questions about designs and standards. | `ask-the-desk` | Across the app | On |
-| **Email notifications.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Across the app | On |
-| **Search inside designs.** Search looks at a design's words, not only its name. | `design-search` | Across the app | On |
-| **Model evaluations.** Admins test an AI model from the app before they switch to it. | `model-evaluations` | AI operations | On |
-| **Model choice.** Compares the AI models in Evaluations, and says which one suits every AI reviewer. | `model-choice` | AI operations | On |
-| **Use my Claude subscription for everything.** Reviews, writing help, Ask the desk, portfolio plans and evaluations all run on it ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | Testing, in a demo | Off |
+| **Design review.** Architecture Team reviews designs against enterprise standards. | `architecture-team` | Design | On |
+| **Threat models.** The security reviewer lists what could go wrong with a design. | `threat-models` | Design | On |
+| **Private check.** Requesters see what the reviewers may raise before they submit. | `private-check` | Design | On |
+| **Copy the template's prompt.** Puts the template on the clipboard, for an AI tool your company approves. | `copy-prompt` | Design | On |
+| **Import a completed review.** Brings in a review that a coding agent finished outside arch-desk. | `saved-reviews` | Design | On |
+| **Go-live review.** Assurance Team checks what was built is ready to go live. | `assurance-team` | Transition | Off |
+| **Portfolio plan.** Portfolio Team plans the enterprise and its future state. | `portfolio-team` | Operate | Off |
+| **Ask the desk.** The assistant that answers questions about designs and standards. | `ask-the-desk` | Every phase | On |
+| **Email notifications.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Every phase | On |
+| **Use my Claude subscription for everything.** Reviews, writing help, Ask the desk, portfolio plans and evaluations all run on it ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | AI and testing, in a demo | Off |
 
-Copying the template's prompt needs the templates. While they're off, so is it. One team always stays on.
+Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of the design review, the go-live review and the portfolio plan always stays on.
 
 ## From the settings file
 
@@ -35,12 +31,14 @@ These go in `.env`, and take effect when arch-desk starts.
 | `FEATURES_OFF` | Features fixed off, the same way |
 | `FEATURES_PAGE` | `false` takes the Features page away, so features only change here |
 
-A fixed feature shows on the page as locked. Take it out of the file, and the choice made in the app comes back. arch-desk won't start with a name that isn't a feature.
+A fixed feature shows on the page as locked. Take it out of the file, and the choice made in the app comes back. A feature fixed on stays on when its phase is off. arch-desk won't start with a name that isn't a feature, so take out any that lost its switch: `comments`, `templates`, `design-search`, `auditor-pack`, `model-evaluations` and `model-choice`.
 
 ## Add one
 
-Add it to the list in `apps/api/src/features.ts` with its routes, and hide what it puts on a page with `me.features`. The tests cover it both ways: `apps/web/src/features.test.tsx` won't compile until it says where the feature shows.
+Add it to the list in `apps/api/src/features.ts` with its phase and its routes, and hide what it puts on a page with `me.features`. The tests cover it both ways: `apps/web/src/features.test.tsx` won't compile until it says where the feature shows.
 
 ## What has no switch
 
-Signing in, the multi-factor check on it, roles, nobody changing their own, the audit log, the checks on what's sent in, and a person signing every decision.
+A feature has a switch only if an organisation could have a real reason to turn it off: it runs AI and costs money, it sends something out, it trusts work done outside arch-desk, or it's a whole team. The rest are always on, such as comments on a design, the templates, search inside designs, the auditor's pack, model evaluations and model choice.
+
+A signed record depends on these, so they can't be turned off either: signing in, the multi-factor check on it, roles, nobody changing their own, the audit log, the checks on what's sent in, and a person signing every decision.

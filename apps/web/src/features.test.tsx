@@ -43,19 +43,9 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
       press("More");
     },
   ],
-  comments: [
-    "named_architect",
-    "designs/D-1",
-    () => screen.queryByText(/Select any words to comment/),
-    () => {
-      press("Full design", "tab");
-    },
-  ],
-  templates: ["project_team", "requester", () => screen.queryByText(/template/i)],
   // GET /templates leaves the prompt out.
   "copy-prompt": "the server decides",
   "saved-reviews": ["named_architect", "designs", button("Import a completed review")],
-  "auditor-pack": ["lead_reviewer", "governance", () => screen.queryByText(/auditor/i)],
   "ask-the-desk": ["named_architect", "home", button(/^Ask/)],
   emails: [
     "named_architect",
@@ -64,13 +54,6 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
     () => {
       fireEvent.click(screen.getByRole("button", { name: /^Alex/ }));
     },
-  ],
-  "design-search": "the server decides",
-  "model-evaluations": ["administrator", "settings/model", button(/^(Test|Evaluate|Run)/)],
-  "model-choice": [
-    "administrator",
-    "agents/scores",
-    () => screen.queryByText("Loading the results…"),
   ],
   "tests-on-plan": "the server decides",
 };

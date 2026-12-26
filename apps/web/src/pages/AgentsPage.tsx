@@ -48,7 +48,7 @@ export function AgentsPage({ api, me, path }: PageProps) {
           {view.id === "team" && <TeamMap agents={agents} open={open} picked={Boolean(wanted)} />}
           {view.id === "scores" && (
             <>
-              {me.features.includes("model-choice") && <ModelChoice load={api.agents.comparison} />}
+              <ModelChoice load={api.agents.comparison} />
               <ScoresTab agents={agents} />
             </>
           )}

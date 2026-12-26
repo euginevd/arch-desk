@@ -1,5 +1,5 @@
 import type { Db } from "./db.ts";
-import { FEATURE_LIST } from "./features.ts";
+import { FEATURE_LIST, PHASES } from "./features.ts";
 import { ROLE_WORDS, type Role } from "./roles.ts";
 
 // The audit log in words. Every action the code logs has a line here, and a test fails when one
@@ -28,6 +28,21 @@ const GONE: Readonly<Record<string, string>> = {
   operator: "Operator",
   rules_owner: "Rules owner",
   risk_audit: "Risk and audit",
+};
+/** Features that lost their switch. They're always on now, and the log still names them. */
+const ALWAYS_ON: Readonly<Record<string, string>> = {
+  comments: "Comments on a design",
+  templates: "Design templates",
+  "design-search": "Search inside designs",
+  "auditor-pack": "Auditor's pack",
+  "model-evaluations": "Model evaluations",
+  "model-choice": "Model choice",
+};
+const switched = (id: unknown) => {
+  const phase = PHASES.find((each) => each.id === id);
+  return phase
+    ? `the ${phase.name} phase`
+    : (FEATURE_LIST.find((each) => each.id === id)?.name ?? ALWAYS_ON[text(id)] ?? text(id));
 };
 const roles = (value: unknown) => {
   const names = list(value).map((role) =>
@@ -132,10 +147,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     typeof d.to === "number"
       ? `Set designs to be deleted after ${count(d.to, "day")}`
       : "Set designs to be kept for good",
-  "module.switch": (d) => {
-    const name = FEATURE_LIST.find((each) => each.id === d.feature)?.name ?? text(d.feature);
-    return `Turned ${name} ${d.on ? "on" : "off"}`;
-  },
+  "module.switch": (d) => `Turned ${switched(d.feature)} ${d.on ? "on" : "off"}`,
   "person.add": (d, n) =>
     `Added ${n.person(d.person)}${d.from === "work-login" ? ", who signed in with their work login" : ""}${list(d.roles).length ? ` with the ${roles(d.roles)}` : ""}`,
   "person.link": (d, n) =>

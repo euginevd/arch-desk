@@ -303,7 +303,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
   async function asking(worker: Worker): Promise<TeamAsks[]> {
     const [wrote, said] = await Promise.all([
       conversation(db).waiting(worker),
-      worker.features.includes("comments") ? comments(db).waiting(worker) : [],
+      comments(db).waiting(worker),
     ]);
     const newest = new Map<string, TeamAsks>();
     for (const each of [...wrote, ...said.map((one) => ({ ...one, finding: null }))]) {

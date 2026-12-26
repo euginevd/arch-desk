@@ -136,7 +136,7 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         )}
         {work && drafts && <Mine work={work} drafts={drafts} said={first?.design.id} />}
       </section>
-      {me.features.includes("templates") && <Templates api={api.templates} />}
+      <Templates api={api.templates} />
       {sending && (
         <UploadDesign
           api={api.drafts}

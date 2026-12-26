@@ -116,7 +116,7 @@ export function ModelSection({ api, me }: PageProps) {
                   can("models.choose") ? () => void choose(model.id, model.name) : undefined
                 }
                 onTest={
-                  can("models.test") && me.features.includes("model-evaluations") && !testing
+                  can("models.test") && !testing
                     ? () => {
                         setAsking(model);
                       }

@@ -51,10 +51,9 @@ const listed = () => {
 };
 
 describe("the list of features", () => {
-  it("only names routes there are, and needs only features there are", () => {
+  it("only names routes there are", () => {
     const routes = listed().map(({ method, path }) => `${method} ${path}`);
-    for (const { id, routes: own, needs } of FEATURE_LIST) {
-      if (needs) expect(FEATURES, id).toContain(needs);
+    for (const { id, routes: own } of FEATURE_LIST) {
       for (const route of own === "team" ? [] : own) {
         const there = route.endsWith("*")
           ? routes.some((each) => each.startsWith(route.slice(0, -1)))
@@ -95,11 +94,8 @@ describe("each feature on the server", () => {
       for (const { method, path, action } of own) {
         expect(await ask(method, path, action), path).toMatchObject(refused);
       }
-      // Only this one went, and whatever can't work without it.
-      const on = await featuresOn(db, ORG);
-      expect(on).toEqual(
-        other.filter((each) => FEATURE_LIST.find((one) => one.id === each)?.needs !== id),
-      );
+      // Only this one went.
+      expect(await featuresOn(db, ORG)).toEqual(other);
     },
   );
 });
@@ -109,11 +105,11 @@ describe("the Features page's routes", () => {
     id: string;
     on: boolean;
     locked: boolean;
-    waitsFor: string | null;
+    phaseOff: boolean;
     team: Record<string, unknown> | null;
   }
   const view = async (app: ReturnType<typeof workApp>) =>
-    (await app.call<View[]>(JORDAN, "GET", "/settings/features")).body;
+    (await app.call<{ features: View[] }>(JORDAN, "GET", "/settings/features")).body.features;
   const flip = (app: ReturnType<typeof workApp>, id: string, on: boolean) =>
     app.call(JORDAN, "PUT", `/settings/features/${id}`, { on });
 
@@ -137,61 +133,78 @@ describe("the Features page's routes", () => {
     // Architecture off: nothing new, and what's there can still be read.
     expect((await app.call("p-tom", "POST", "/designs", {})).status).toBe(409);
     expect((await app.call("p-tom", "GET", "/designs")).status).toBe(200);
-    await flip(app, "comments", false);
+    await flip(app, "threat-models", false);
     const log = await app.call<{ entries: { by: string; what: string }[] }>(
       ...(["p-grace", "GET", "/audit"] as const),
     );
     expect(log.body.entries[0]).toMatchObject({
       by: "Jordan",
-      what: "Turned Comments on a design off",
+      what: "Turned Threat models off",
     });
     expect((await flip(app, "sign-off", false)).status).toBe(404);
   });
 
-  it("turns off what needs another one, and brings it back with it", async () => {
+  it("turns a phase off with everything in it, and gives each choice back after", async () => {
     const app = workApp(db);
-    await flip(app, "templates", false);
-    const copy = async () => (await view(app)).find(({ id }) => id === "copy-prompt");
-    expect(await copy()).toMatchObject({ on: true, waitsFor: "Design templates" });
-    expect(await featuresOn(db, ORG)).not.toContain("copy-prompt");
-    await flip(app, "templates", true);
-    expect(await copy()).toMatchObject({ waitsFor: null });
-    expect(await featuresOn(db, ORG)).toContain("copy-prompt");
+    await flip(app, "threat-models", false);
+    const before = await featuresOn(db, ORG);
+    const inDesign = FEATURE_LIST.filter(({ group }) => group === "design").map(({ id }) => id);
+    expect((await flip(app, "design", false)).status).toBe(200);
+    expect(await featuresOn(db, ORG)).toEqual(before.filter((each) => !inDesign.includes(each)));
+    expect((await view(app)).find(({ id }) => id === "private-check")).toMatchObject({
+      on: true,
+      phaseOff: true,
+    });
+    expect((await app.call("p-tom", "POST", "/designs", {})).status).toBe(409);
+    // It takes the last team with it, so it can't go.
+    expect((await flip(app, "transition", false)).status).toBe(409);
+    const log = await app.call<{ entries: { what: string }[] }>("p-grace", "GET", "/audit");
+    expect(log.body.entries[0]?.what).toBe("Turned the Design phase off");
+
+    await flip(app, "design", true);
+    expect(await featuresOn(db, ORG)).toEqual(before);
+  });
+
+  it("keeps on what the settings file fixes on, with its phase off", async () => {
+    const app = workApp(db);
+    await lockFeatures(db, { FEATURES_ON: ["portfolio-team"], FEATURES_OFF: [] });
+    expect((await flip(app, "operate", false)).status).toBe(200);
+    expect(await featuresOn(db, ORG)).toContain("portfolio-team");
   });
 
   it("follows the settings file over the page, and gives the choice back after", async () => {
     const app = workApp(db);
-    await lockFeatures(db, { FEATURES_ON: ["portfolio-team"], FEATURES_OFF: ["comments"] });
+    await lockFeatures(db, { FEATURES_ON: ["portfolio-team"], FEATURES_OFF: ["threat-models"] });
     const on = await featuresOn(db, ORG);
     expect(on).toContain("portfolio-team");
-    expect(on).not.toContain("comments");
+    expect(on).not.toContain("threat-models");
     expect((await view(app)).filter((each) => each.locked).map(({ id }) => id)).toEqual([
-      "comments",
+      "threat-models",
       "portfolio-team",
     ]);
-    expect((await flip(app, "comments", true)).status).toBe(409);
+    expect((await flip(app, "threat-models", true)).status).toBe(409);
     await lockFeatures(db, { FEATURES_ON: [], FEATURES_OFF: [] });
-    expect(await featuresOn(db, ORG)).toContain("comments");
+    expect(await featuresOn(db, ORG)).toContain("threat-models");
   });
 
   it("goes when the settings file says so, and the features stay as they were", async () => {
     const app = workApp(db, null, "", { FEATURES_PAGE: "false" });
-    expect((await flip(app, "comments", false)).status).toBe(404);
+    expect((await flip(app, "threat-models", false)).status).toBe(404);
     expect((await app.call(JORDAN, "GET", "/me")).body).toMatchObject({ featuresPage: false });
-    expect(await featuresOn(db, ORG)).toContain("comments");
+    expect(await featuresOn(db, ORG)).toContain("threat-models");
   });
 });
 
 describe("the settings file", () => {
   it("refuses a name that isn't a feature, one that's both, and the plan outside a demo", () => {
-    expect(loadConfig({ ...env, FEATURES_OFF: "comments, templates" }).FEATURES_OFF).toEqual([
-      "comments",
-      "templates",
+    expect(loadConfig({ ...env, FEATURES_OFF: "threat-models, emails" }).FEATURES_OFF).toEqual([
+      "threat-models",
+      "emails",
     ]);
     expect(() => loadConfig({ ...env, FEATURES_OFF: "sign-off" })).toThrow(/isn't a feature/);
-    expect(() => loadConfig({ ...env, FEATURES_ON: "comments", FEATURES_OFF: "comments" })).toThrow(
-      /can't be in both/,
-    );
+    expect(() =>
+      loadConfig({ ...env, FEATURES_ON: "threat-models", FEATURES_OFF: "threat-models" }),
+    ).toThrow(/can't be in both/);
     expect(() => loadConfig({ ...env, FEATURES_ON: "tests-on-plan" })).toThrow(/only for a demo/);
   });
 });

@@ -126,12 +126,12 @@ const NAMES = { all: "comment", open: "comment-open", starting: "comment-startin
 /** The design's own words, with each finding and comment beside the part it's about. */
 export function DesignText({ page, open, onOpen, comments: given }: DesignTextProps) {
   const { api, may, linked, onRead } = given;
-  const comments = useComments(api, page, onRead, may.comments);
+  const comments = useComments(api, page, onRead);
   const root = useRef<HTMLElement>(null);
   const [at, setAt] = useState<string | null>(linked);
   const [starting, setStarting] = useState<Starting | null>(null);
   const [all, setAll] = useState(false);
-  const canStart = may.comments && may.write && may.latest && !page.textDeleted;
+  const canStart = may.write && may.latest && !page.textDeleted;
   const picked = usePicked(root, canStart && !starting);
 
   const found = comments.list ?? [];
