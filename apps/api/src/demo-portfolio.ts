@@ -17,7 +17,7 @@ import { rules } from "./rules.ts";
 import { DEMO_ORG } from "./seed.ts";
 
 // The demo's portfolio: a made-up list of systems, one plan that's signed and one waiting. It's
-// loaded by itself, so a demo that started before there was a Portfolio Team gets it too.
+// loaded by itself, so a demo that started before there was a Portfolio gets it too.
 
 const NO_MODEL = "No AI model";
 const ORG = DEMO_ORG.id;

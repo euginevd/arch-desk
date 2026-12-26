@@ -74,7 +74,7 @@ function Board({ api }: PageProps) {
   );
 }
 
-const HAS_IT = { architect: "Reviewer", agents: "Assurance Team" };
+const HAS_IT = { architect: "Reviewer", agents: "AI analysts" };
 
 /** One system as a row. Home shows the same one. */
 export function goLiveRow({ design, stage, since, decision }: GoLiveRow): Work {

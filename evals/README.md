@@ -72,7 +72,7 @@ Scoring uses a real model, so it needs your own Claude plan's token in `.env`, o
 | --- | --- |
 | `node --env-file=.env scripts/evals-score.ts --only case-summary --runs 1` | One design, once, to check that it works |
 | `node --env-file=.env scripts/evals-score.ts` | Every design but the held-back ones, twice |
-| `node --env-file=.env scripts/evals-score.ts --final` | All of them, and records the scores in `teams/architecture/scores.json` |
+| `node --env-file=.env scripts/evals-score.ts --final` | All of them, and records the scores in `packages/architecture/scores.json` |
 | `npm run evals:gate` | Fails if an agent's version has no score, or is below a [pass mark](../docs/testing.md#3-pass-marks) |
 
 Each run keeps its answers in `evals/results/`, which Git ignores. Only `--final` changes the recorded scores.
@@ -99,7 +99,7 @@ To add a question, add it to the file with the look-ups that reach its answer. A
 
 ## 7. Score the planners
 
-`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the two planners. It uses a real model, so it needs what [scoring the agents](#5-score-the-agents) needs. `-- --final` adds the held-back list and records the scores in `teams/portfolio/scores.json`.
+`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the two planners. It uses a real model, so it needs what [scoring the agents](#5-score-the-agents) needs. `-- --final` adds the held-back list and records the scores in `packages/portfolio/scores.json`.
 
 Each folder is laid out as a rules repo is, with one file for each system. `expected.json` lists:
 

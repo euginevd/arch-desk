@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Gate, type Home, type Me, type Security } from "../api";
-import { theTeams } from "../test-utils/agents";
+import { theGroups } from "../test-utils/agents";
 import { aHome } from "../test-utils/designs";
 import { at, openApp, someone } from "../test-utils/open";
 
@@ -124,7 +124,7 @@ describe("Overview", () => {
     at("overview");
     openApp(JORDAN, {
       home: { get: () => Promise.resolve(aHome({ administrator: well })) },
-      agents: { teams: () => Promise.resolve(theTeams()) },
+      agents: { groups: () => Promise.resolve(theGroups()) },
     });
     const team = await screen.findByRole("list", { name: "AI agent team" });
     const chief = within(team).getByRole("link", { name: /Chief reviewer/ });
@@ -176,7 +176,7 @@ describe("Overview", () => {
       at("overview");
       openApp(JORDAN, {
         home: { get: () => Promise.resolve(aHome({ administrator: { ...well, ...over } })) },
-        agents: { teams: () => Promise.resolve(theTeams()) },
+        agents: { groups: () => Promise.resolve(theGroups()) },
         ...fakes,
       });
     };

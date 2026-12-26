@@ -44,7 +44,7 @@ function firstTab({ stage, review }: GoLivePageBody): Tab {
   return stage.key === "plan" ? "tests" : "findings";
 }
 
-const WAITS = { architect: "Reviewer", agents: "Assurance Team" };
+const WAITS = { architect: "Reviewer", agents: "AI analysts" };
 
 interface GoLiveReviewProps extends PageProps {
   design: string;

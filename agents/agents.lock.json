@@ -1,0 +1,98 @@
+{
+  "chief-architect": {
+    "1.1.0": "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
+    "2.0.0": "55a26cbfdb02af5b05bc2c3dbd96db2d1db70b2b04556169d45d3c47b8f22216"
+  },
+  "enterprise-architect": {
+    "1.1.0": "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
+    "2.0.0": "70236049a93bbde1be6fb0510cc38848b57f9489a0c408fe0a9fbf65a918d895"
+  },
+  "domain-architect": {
+    "1.3.0": "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
+    "2.0.0": "446c070e3ad64111188adddb13bee594dc7e27b6cbfd1b4b2e685bca62021dc1"
+  },
+  "solution-architect": {
+    "1.3.0": "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
+    "2.0.0": "1bfc223a5a88a23384ca6b42c3c4196106e58bad6da6a40ad7a78c093493e2f4"
+  },
+  "security-architect": {
+    "1.1.0": "3734f7f6ba522bd6779c56d7c74ed47babbce3c73ca31c09b48f5de0ce37508f",
+    "1.2.0": "55252a683aca342adbf696a4b735c3742a9ea0121c435e083b43f9727d1ffa2a",
+    "2.0.0": "57cf92277f422fffbea21150c697a2e0b4ce6d8fca8d4c15fbb04626b54f6bbf",
+    "2.1.0": "3dd9f73a3f3561056d847a3d1822bcb503345443a61bd1ecd6ab5cd8f8203cee"
+  },
+  "lead-analyst": {
+    "1.0.0": "01d77ff57e6f2b9a598d0c5594ce0a78ff0238864febce58dc87067429261cf3",
+    "2.0.0": "d32ed2692e68666ddcf80be423bec371900f912568162638eb87407cf7491163",
+    "2.1.0": "0c3d63b85f8b3ab7958d33c628548a6a813eff6553ca0744333372b9b7198352",
+    "2.2.0": "c2b34fb66cee53d05d1feb9e8eb680dace95e7cebce8cc4f35d83a2ad6979b07"
+  },
+  "test-analyst": {
+    "1.0.0": "31e0497ed7b0c572b1715a87ff7c0392624ce5bf011a42f5210a720b7a7c8ae2",
+    "2.0.0": "f25b4087cba24e0410da2d6ce880925fbc093d8c8860448ce9cc27188d7ce43d"
+  },
+  "remediation-analyst": {
+    "1.0.0": "e5e3a92c5e6e361fa23f9b3c9e6035920043780e1c79363d9f9ba24811ca75bc",
+    "2.0.0": "48d56d85f08e0a5a0292b9647be3c2ff6a40fb3071687e9ac06656178ed6fbef",
+    "2.1.0": "91df0bae87193d4d7a64c9822ff80c6342a6317a4adbd0280011deaab713c58b"
+  },
+  "lead-planner": {
+    "1.0.0": "a154d8a408671bab95a8d2a65e0e19c5beb0a0dd84421fd7b37d18186a28f2dd",
+    "2.0.0": "b881da12a964cfcc9684ae45a5bc650a30bab8ff7d94391888b2080533a3c4b8",
+    "3.0.0": "737e8d7ff6518ed879c99269f8118f691d2640ca43cc13f92256150222cfcd70",
+    "3.1.0": "a9eedf84b3e8f9f74b54d7664f9b025b9d640731b637ae47e14a08f8e86da1e7"
+  },
+  "portfolio-planner": {
+    "1.0.0": "c73f600b26f195e1f74be79a4eb902bd6132a2e620c58b4d808528517760083e",
+    "1.1.0": "85f5f686e0071779c7b44b65758c2acf8c8a83fb2105f2dd6c1fd0569a433ce3"
+  },
+  "desk-assistant": {
+    "1.0.0": "46e1ec8343ca107828f7aee27485c54d0c6dda1f07804acdf44947f6bf6a2e6f",
+    "1.1.0": "bfbbf50089e34ae298579439fffe7d1c86b0eae1609c82e1c372e3b137838c5e",
+    "2.0.0": "f7961c03e85140bbaceb1536687e1e7b7fc75edb48aed9da883254531cf0218e",
+    "3.0.0": "bb561626b1d4b51dbfd8d4803d29e309f2a72ea434017d3ec06fcd32f03b1ddf",
+    "4.0.0": "c8c84a18cbfb47ddc382a28ba6aea0fb2265b07a9d5266657d91dae2b64f9069"
+  },
+  "design-writer": {
+    "1.0.0": "78739e3260cac1174573bfca9ed322bee3abe31254313e21823fda856479ca79",
+    "1.1.0": "d157b28d2dec47a9c9be6484c074bbba96a46673f80e22df5ca3f5cf28acceca",
+    "2.0.0": "cbb205e2ac93d8e044d4696f59956439fa6d81ad2537fe5147c8e2409be153e3",
+    "2.1.0": "f5ff3089225ee8cd18aeb69ab3f56f10f8a3f36dc678b904b1bbc1416a5b1c61",
+    "2.2.0": "bc94d809a5e135ee260a454d695e088375c6f0bdd68ea8e6a9a63ff109ae54c3",
+    "2.3.0": "6c4abc54e4248019d375611968b09c245a1e932bbbd13623976706b98cf9436e"
+  },
+  "design-checker": {
+    "1.0.0": "51edd3db5d63633d6c05e84f0d6cfcc09cb91fe984abe57eedf2962421bc7b26",
+    "2.0.0": "c15f9dcc5024ce048a5635cc4b39ac16548d5c81f2e89c13db1ed31a7cadf3ba"
+  },
+  "request-helper": {
+    "1.0.0": "6b08b3452d2d120eda26d4810f908172af02ea2ce5dab91c20a686e0bd90d7f2"
+  },
+  "request-adviser": {
+    "1.0.0": "434f7b2dce99edd2ad984c036e14b34c02a84a2797d98e3b0f57152c8cb51367"
+  },
+  "case-writer": {
+    "1.0.0": "fb2b153d34383b13da0c03f8f2e9b5c613ee7c9a9733e6982df9945c0883d5c2"
+  },
+  "threat-analyst": {
+    "1.0.0": "34fb97394f6ae0c7374b48b2706c6c451ac08e9e483dd0c4e9d7175578e46bfc"
+  },
+  "control-matcher": {
+    "1.0.0": "f6b3ad0d4fe2cd382f0a30d0531220f39aa56694cc77b09d532e0e28303b2bcc"
+  },
+  "supplier-checker": {
+    "1.0.0": "4331015d37ed8685b595cb0ffee55d0d0d29539e042fa0ab4fc97f385666000b"
+  },
+  "document-sorter": {
+    "1.0.0": "f95d1ca0a48c1cffb775fd5ecac6878950c8d161ca0da0855b33138204da20c1"
+  },
+  "section-rewriter": {
+    "1.0.0": "114536fcd766478dec8f5a70f7d7022b1ef1cc1087ffd0e3b7f10f394276443b"
+  },
+  "finding-answerer": {
+    "1.0.0": "2a1fb0e2bf9e54504d93f93abe9ef787a982d8bdce888b57a85f328bb5cf989e"
+  },
+  "diagram-redrawer": {
+    "1.0.0": "40874b340b669705a105483e9f083f5462f296418e1bc43b4c33cc59c9ce8f71"
+  }
+}

@@ -1,19 +1,19 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Agent, checkReleases, loadTeam } from "@arch-desk/engine";
+import { architectureTeam } from "@arch-desk/architecture";
+import { type Agent, AGENTS_FOLDER, checkReleases } from "@arch-desk/engine";
 import { agentWords } from "@arch-desk/schemas";
 import { build } from "esbuild";
 import { stringify } from "yaml";
 import { houseRules } from "./src/agent-text.ts";
 
 // Makes one plugin for each coding agent: npm run skills:build. The agents come from the released
-// versions in teams/architecture, and the command is the web app's own code in one file. Nothing
+// versions in agents/, and the command is the web app's own code in one file. Nothing
 // in a plugin's folder is written by hand, and a test fails when one is out of date.
 
 const here = fileURLToPath(new URL("./", import.meta.url));
 const root = join(here, "..");
-const TEAM = join(root, "teams/architecture");
 
 /** Raise it whenever a plugin changes. People keep the version they have until it does. */
 export const VERSION = "0.1.0";
@@ -94,13 +94,16 @@ function notices(packages: string[]): string {
 
 /** The released files of each agent, laid out the way the engine loads a team. */
 function team(): { files: Files; agents: Agent[] } {
-  const problems = checkReleases(TEAM);
+  const problems = checkReleases(AGENTS_FOLDER);
   if (problems.length) throw new Error(problems.join("\n"));
-  const files: Files = new Map([["agents.lock.json", read(join(TEAM, "agents.lock.json"))]]);
+  const five = architectureTeam().agents;
+  const lock = JSON.parse(read(join(AGENTS_FOLDER, "agents.lock.json"))) as Record<string, object>;
+  const own = Object.fromEntries(Object.entries(lock).filter(([name]) => five.has(name)));
+  const files: Files = new Map([["agents.lock.json", json(own)]]);
   const agents: Agent[] = [];
-  for (const [name, { current }] of loadTeam(TEAM).agents) {
+  for (const [name, { current }] of five) {
     agents.push(current);
-    const from = join(TEAM, name, "versions", current.version);
+    const from = join(AGENTS_FOLDER, name, "versions", current.version);
     for (const path of readdirSync(from, { recursive: true, encoding: "utf8" })) {
       if (/\.(md|yaml)$/.test(path)) {
         files.set(`${name}/${path.split(sep).join("/")}`, read(join(from, path)));

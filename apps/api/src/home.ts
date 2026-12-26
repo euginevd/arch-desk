@@ -112,7 +112,7 @@ const since = (at: string) => ({
 
 /** Why a project team is asked for each thing before go-live. */
 const WHY_NOW: Partial<Record<GoLiveRow["stage"]["key"], string>> = {
-  connect: "The design is signed. The Assurance Team tests what you built before it goes live.",
+  connect: "The design is signed. What you built is tested before it goes live.",
   "make-fixes": "A reviewer approved it. The same test runs again after.",
   "new-version": "The tests showed the design itself was wrong.",
 };

@@ -1,7 +1,9 @@
 // Every feature on, then each one off in turn: the server refuses what's only for that one, and
 // nothing else changes. The web app's side is in apps/web/src/features.test.tsx.
+import { allAgents } from "@arch-desk/engine";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { workDeps } from "./app.ts";
+import { JOBS } from "./catalogue.ts";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import {
@@ -232,4 +234,8 @@ describe("the settings file", () => {
     ).toThrow(/can't be in both/);
     expect(() => loadConfig({ ...env, FEATURES_ON: "tests-on-plan" })).toThrow(/only for a demo/);
   });
+});
+
+it("lists every agent once, with a phase and a feature it runs in", () => {
+  expect(JOBS.map((each) => each.name).sort()).toEqual([...allAgents().agents.keys()].sort());
 });

@@ -4,7 +4,7 @@ An admin switches features on and off in Platform, Features. It's the only place
 
 They're laid out by the phase of delivery they belong to, and each phase has a switch over all its features. A phase with no features yet doesn't show.
 
-Initiate, Business case and Design list roles first. Turning a role off takes away everything it does, and its person on a demo's sign-in page. Two roles that can't work without each other share a switch. Analyst needs Requester and Sponsor, so it's off while they are.
+Initiate, Business case, Mobilise, Design and Build and test list roles first. Turning a role off takes away everything it does, and its person on a demo's sign-in page. Two roles that can't work without each other share a switch. Analyst needs Requester and Sponsor, so it's off while they are.
 
 A feature that's off leaves the menus and its pages, and the server refuses it. What it saved is kept.
 
@@ -12,13 +12,16 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | --- | --- | --- | --- |
 | **[Requester and Sponsor](requests.md).** One raises a request and the other backs it. | `requests` | Initiate | On |
 | **[Analyst](requests.md#business-case).** Writes the business case and its requirements. While it's off, the sponsor does. | `analyst` | Business case | On |
-| **Solution architect and Reviewer.** One sends designs in and the other decides, with the Architecture Team's AI reviewers. | `architecture-team` | Design | On |
+| **[Project manager](lifecycle.md).** Names the team and records the plan. While it's off, design starts once the money is approved. | `project-manager` | Mobilise | On |
+| **Solution architect and Reviewer.** One sends designs in and the other decides, with the AI reviewers. | `architecture-team` | Design | On |
 | **Threats.** The security reviewer lists what could go wrong with a design. | `threat-models` | Design | On |
 | **Precheck.** Solution architects see what the reviewers may raise before they submit. | `private-check` | Design | On |
 | **Prompt.** Puts the template on the clipboard, for an AI tool your company approves. | `copy-prompt` | Design | On |
 | **Import.** Brings in a review that a coding agent finished outside arch-desk. | `saved-reviews` | Design | On |
-| **Readiness.** Assurance Team checks what was built is ready to go live. | `assurance-team` | Transition | Off |
-| **Portfolio.** Portfolio Team plans the enterprise and its future state. | `portfolio-team` | Operate | Off |
+| **[Delivery lead](lifecycle.md#build-and-test).** Builds the signed design, shows each condition is met and puts it live. | `delivery-lead` | Build and test | On |
+| **Readiness.** Checks what was built is ready to go live. | `assurance-team` | Transition | Off |
+| **[Systems](lifecycle.md#systems).** Lists what's live, when each system ends, what it's for and what's coming. | `systems` | Operate | On |
+| **Portfolio.** Plans the enterprise and its future state. | `portfolio-team` | Operate | Off |
 | **Assistant.** Ask the desk, which answers questions about designs and standards. | `ask-the-desk` | Every phase | On |
 | **Email.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Every phase | On |
 | **Subscription.** Everything runs on your own Claude subscription: reviews, writing help, Ask the desk, portfolio plans and evaluations ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | AI and testing, in a demo | Off |
@@ -45,6 +48,6 @@ Add it to the list in `apps/api/src/features.ts` with its phase and its routes, 
 
 ## What has no switch
 
-A feature has a switch only if an organisation could have a real reason to turn it off: it runs AI and costs money, it sends something out, it trusts work done outside arch-desk, it's a whole team, or it's a role with its own part of the portal. The rest are always on, such as comments on a design, the templates, search inside designs, the auditor's pack, model evaluations and model choice.
+A feature has a switch only if an organisation could have a real reason to turn it off: it runs AI and costs money, it sends something out, it trusts work done outside arch-desk, it's a whole phase's work, or it's a role with its own part of the portal. The rest are always on, such as comments on a design, the templates, search inside designs, the auditor's pack, model evaluations and model choice.
 
 A signed record depends on these, so they can't be turned off either: signing in, the multi-factor check on it, roles, nobody changing their own, the audit log, the checks on what's sent in, and a person signing every decision.

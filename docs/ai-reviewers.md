@@ -2,9 +2,9 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-Everything about Architecture Team: who's in it, how it works and what it produces. It gets built first.
+The five agents that review designs: what each does, how a review works and what it produces.
 
-![Four AI reviewers check, one draft goes to a person. How Architecture Team reviews a design](images/ai-reviewers.svg)
+![Four AI reviewers check, one draft goes to a person. How a design is reviewed](images/ai-reviewers.svg)
 
 ## 1. Agents
 
@@ -124,16 +124,14 @@ Each rule says whether it's a must or a should ([Architecture 5.1](architecture.
 
 ## 5. Jobs
 
-The team has two jobs, with no new agents for the second:
+- **Design review:** all five agents, or one in the [fast lane](lifecycle.md#fast-lane).
+- **Threat modelling:** the threat analyst works up the threats the Security reviewer found into a full threat model.
 
-- **Design review:** all five agents.
-- **Threat modelling:** the Security reviewer works up the threats it found into a full threat model.
+A reviewer starts a threat model from the design's Threats tab, once its review has finished. The agent gets the diagram, the data, the Security reviewer's rules and its open findings. It hands back the assets, the trust boundaries, the data flows, and each threat with what answers it, what's still needed and how to test it. Code checks that every quote is in the design and that no finding was left out, and works out each level.
 
-A reviewer starts a threat model from the design's Threats tab, once its review has finished. The agent gets the diagram, the data, its rules and its own open findings. It hands back the assets, the trust boundaries, the data flows, and each threat with what answers it, what's still needed and how to test it. Code checks that every quote is in the design and that no finding was left out, and works out each level.
+The project team can read and download it. A security reviewer can change a threat, add one and sign the model. Code keeps what the AI wrote beside each change. Signing the decision locks it. One written after the decision is a record of its own.
 
-The project team can read and download it. Signing locks it with the decision. One written after the decision is a record of its own.
-
-The skill for this job isn't in the prompt for a design review, so that review runs exactly as it did when it was scored. Threat models themselves aren't scored yet, and the page says so.
+The threat analyst is an agent of its own, so a design review runs exactly as it did when it was scored. Threat models themselves aren't scored yet, and the page says so.
 
 ## 6. Example
 

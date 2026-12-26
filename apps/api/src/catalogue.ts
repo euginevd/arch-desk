@@ -1,62 +1,121 @@
-import type { Feature } from "./features.ts";
+import type { Feature, Group } from "./features.ts";
 
-// The three teams, what each agent does, and each one's switch. The wording is the
-// mock-up's.
+// Every agent, in the order its job comes up. Each one does one job, and the person at that step
+// decides. The Agents page and Features both read this list. To add an agent, put its folder in
+// agents/ and add it here. A test checks that the two agree.
 
-export interface Team {
-  id: string;
+export interface Job {
+  /** Its folder's name, and what every record calls it. */
   name: string;
   does: string;
-  /** Its switch. One of the three, or Requests, stays on. */
-  feature: Extract<Feature, `${string}-team`>;
-  /** What to know before switching it on. */
-  note: string | null;
-  /** `planned`: it has a place in the team, and no code yet. */
-  agents: readonly { name: string; does: string; planned?: true }[];
+  phase: Exclude<Group, "ai-and-testing">;
+  /** Who uses what it hands over, and where. */
+  helps: string;
+  /** What has to be on for it to run. */
+  feature: Feature;
 }
 
-export const TEAMS: readonly Team[] = [
+const DESIGN = { phase: "design", feature: "architecture-team" } as const;
+const REVIEW = { ...DESIGN, helps: "The reviewer, on each design" } as const;
+const WRITING = { ...DESIGN, helps: "The solution architect, in the design editor" } as const;
+const GO_LIVE = {
+  phase: "transition",
+  feature: "assurance-team",
+  helps: "The reviewer, before go-live",
+} as const;
+const PLAN = {
+  phase: "operate",
+  feature: "portfolio-team",
+  helps: "The reviewer, on the portfolio plan",
+} as const;
+
+export const JOBS: readonly Job[] = [
   {
-    id: "architecture-team",
-    name: "Architecture Team",
-    does: "Reviews designs against enterprise standards.",
-    feature: "architecture-team",
-    note: null,
-    agents: [
-      { name: "Enterprise reviewer", does: "Goals, principles and what already exists." },
-      { name: "Domain reviewer", does: "Business, data, application and technology standards." },
-      { name: "Solution reviewer", does: "Requirements, trade-offs and cost." },
-      { name: "Security reviewer", does: "Threat modelling, trust boundaries and controls." },
-      { name: "Chief reviewer", does: "Joins the four answers into one draft decision." },
-    ],
+    name: "request-helper",
+    does: "Turns what someone asks for into a clear request.",
+    helps: "The requester, on a new request",
+    phase: "initiate",
+    feature: "requests",
   },
   {
-    id: "assurance-team",
-    name: "Assurance Team",
-    does: "Checks what was built is ready to go live.",
-    feature: "assurance-team",
-    note: null,
-    agents: [
-      {
-        name: "Lead analyst",
-        does: "Compares the build with the design, checks controls and suppliers, and drafts the decision.",
-      },
-      {
-        name: "Test analyst",
-        does: "Tests for the threats in the design.",
-      },
-      { name: "Remediation analyst", does: "Works out a fix for each confirmed finding." },
-    ],
+    name: "request-adviser",
+    does: "Suggests an answer to a request, and why.",
+    helps: "The sponsor, on each request",
+    phase: "initiate",
+    feature: "requests",
   },
   {
-    id: "portfolio-team",
-    name: "Portfolio Team",
-    does: "Plans the enterprise and its future state.",
-    feature: "portfolio-team",
-    note: "The enterprise reviewer then checks each new design against your list of systems. Its evaluation didn't use the list, and the planners don't always give the same plan twice.",
-    agents: [
-      { name: "Lead planner", does: "Puts the changes in order and writes the plan." },
-      { name: "Portfolio planner", does: "Owners, double-ups, old technology and costs." },
-    ],
+    name: "case-writer",
+    does: "Drafts the business case from the request.",
+    helps: "The analyst or sponsor, on the business case",
+    phase: "business-case",
+    feature: "requests",
+  },
+  { name: "design-writer", does: "Writes the sections a design is missing.", ...WRITING },
+  { name: "document-sorter", does: "Sorts an existing document into the template.", ...WRITING },
+  { name: "section-rewriter", does: "Puts their own words into one section.", ...WRITING },
+  { name: "diagram-redrawer", does: "Redraws a picture as a diagram they can edit.", ...WRITING },
+  { name: "finding-answerer", does: "Writes the change that would settle a finding.", ...WRITING },
+  {
+    name: "design-checker",
+    does: "Says what the reviewers may raise.",
+    ...WRITING,
+    feature: "private-check",
+  },
+  { name: "enterprise-architect", does: "Goals, principles and what already exists.", ...REVIEW },
+  {
+    name: "domain-architect",
+    does: "Business, data, application and technology standards.",
+    ...REVIEW,
+  },
+  {
+    name: "solution-architect",
+    does: "Requirements, trade-offs and cost. It checks a fast lane design by itself.",
+    ...REVIEW,
+  },
+  { name: "security-architect", does: "Trust boundaries, threats and controls.", ...REVIEW },
+  { name: "chief-architect", does: "Joins the answers into one draft decision.", ...REVIEW },
+  {
+    name: "threat-analyst",
+    does: "Writes the full threat model.",
+    helps: "The security reviewer, on each design",
+    phase: "design",
+    feature: "threat-models",
+  },
+  {
+    name: "test-analyst",
+    does: "Tests the system against the design's threats, and again after each fix.",
+    ...GO_LIVE,
+  },
+  {
+    name: "remediation-analyst",
+    does: "Works out a fix and a guardrail for each confirmed finding.",
+    ...GO_LIVE,
+  },
+  {
+    name: "control-matcher",
+    does: "Matches the findings to the controls they affect.",
+    ...GO_LIVE,
+  },
+  { name: "supplier-checker", does: "Checks the suppliers the design names.", ...GO_LIVE },
+  {
+    name: "lead-analyst",
+    does: "Compares the build with the design, and drafts the go-live decision.",
+    ...GO_LIVE,
+  },
+  { name: "portfolio-planner", does: "Owners, double-ups, old technology and costs.", ...PLAN },
+  { name: "lead-planner", does: "Puts the changes in order and writes the plan.", ...PLAN },
+  {
+    name: "desk-assistant",
+    does: "Answers questions, with its sources.",
+    helps: "Everyone, on every page",
+    phase: "every-phase",
+    feature: "ask-the-desk",
   },
 ];
+
+/** What to know before switching one of these on. */
+export const NOTES: Partial<Record<Feature, string>> = {
+  "portfolio-team":
+    "The enterprise reviewer then checks each new design against your list of systems. Its evaluation didn't use the list, and the planners don't always give the same plan twice.",
+};

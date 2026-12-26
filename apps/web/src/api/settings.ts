@@ -32,8 +32,7 @@ export const FeatureSchema = z.object({
   team: z
     .object({
       note: z.string().nullable(),
-      agents: z.array(z.object({ name: z.string(), does: z.string(), planned: z.boolean() })),
-      built: z.object({ got: z.number(), of: z.number() }),
+      agents: z.array(z.object({ name: z.string(), title: z.string(), does: z.string() })),
       evaluated: z.object({ got: z.number(), of: z.number() }),
       /** Its work that's waiting or running now. */
       active: z.number(),

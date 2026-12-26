@@ -10,22 +10,25 @@ const feature = (over: Partial<Feature>): Feature => ({
   ...{ group: "design", locked: false, phaseOff: false, waitsFor: null, cant: null, team: null },
   ...over,
 });
-const ready = { note: null, built: { got: 1, of: 1 }, evaluated: { got: 1, of: 1 }, active: 0 };
+const ready = { note: null, evaluated: { got: 1, of: 1 }, active: 0 };
 const list = (): Feature[] => [
   feature({
-    ...{ id: "architecture-team", name: "Architecture Team", does: "Reviews every design." },
-    team: { ...ready, agents: [{ name: "Chief reviewer", does: "Joins them.", planned: false }] },
+    ...{ id: "architecture-team", name: "Reviewer", does: "Reviews every design." },
+    team: {
+      ...ready,
+      agents: [{ name: "chief-architect", title: "Chief reviewer", does: "Joins them." }],
+    },
   }),
   feature({}),
   feature({
-    ...{ id: "assurance-team", name: "Assurance Team", does: "Tests it.", group: "transition" },
+    ...{ id: "assurance-team", name: "Readiness", does: "Tests it.", group: "transition" },
     team: {
       ...{ note: "Built later.", active: 0 },
       agents: [
-        { name: "Test analyst", does: "Runs the tests.", planned: false },
-        { name: "Risk analyst", does: "Checks suppliers.", planned: true },
+        { name: "test-analyst", title: "Test analyst", does: "Runs the tests." },
+        { name: "supplier-checker", title: "Supplier checker", does: "Checks suppliers." },
       ],
-      ...{ built: { got: 1, of: 2 }, evaluated: { got: 0, of: 1 } },
+      evaluated: { got: 0, of: 2 },
     },
   }),
 ];
@@ -67,9 +70,9 @@ describe("Features", () => {
     // The menu is read again.
     expect(onMe).toHaveBeenCalled();
 
-    await user.click(await flip("Assurance Team"));
+    await user.click(await flip("Readiness"));
     expect(switchFeature).toHaveBeenCalledTimes(1);
-    const dialog = within(screen.getByRole("dialog", { name: "Disable Assurance Team?" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Disable Readiness?" }));
     expect(dialog.getByText(/The server refuses it/)).toBeVisible();
     expect(dialog.getByText(/audit log with your name/)).toBeVisible();
     await user.click(dialog.getByRole("button", { name: "Disable it" }));
@@ -100,19 +103,19 @@ describe("Features", () => {
 
   it("keeps being on apart from being ready", async () => {
     open(list());
-    const ready = await screen.findByRole("region", { name: "How ready Assurance Team is" });
-    expect(ready).toHaveTextContent("Partially implementedNot evaluated");
-    expect(ready).toHaveTextContent("1 of 2 agents are built, and none has been evaluated.");
-    expect(await flip("Assurance Team")).toBeChecked();
+    const ready = await screen.findByRole("region", { name: "How ready Readiness is" });
+    expect(ready).toHaveTextContent("Not evaluated");
+    expect(ready).toHaveTextContent("None of them has been evaluated.");
+    expect(await flip("Readiness")).toBeChecked();
   });
 
   it("says why a team can't go off", async () => {
     const switchFeature = () => Promise.reject(new ApiError(409, "A go-live review is running."));
     const { user } = open(list(), { switchFeature });
-    await user.click(await flip("Assurance Team"));
+    await user.click(await flip("Readiness"));
     await user.click(screen.getByRole("button", { name: "Disable it" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("A go-live review is running.");
-    expect(await flip("Assurance Team")).toBeChecked();
+    expect(await flip("Readiness")).toBeChecked();
   });
 
   it("can't change one that's locked, not ready, or the last team", async () => {
@@ -122,7 +125,7 @@ describe("Features", () => {
       feature({ id: "emails", name: "Emails", locked: true }),
       feature({ id: "tests-on-plan", name: "Plan", on: false, cant: "Get a token." }),
     ]);
-    expect(await flip("Architecture Team")).toBeDisabled();
+    expect(await flip("Reviewer")).toBeDisabled();
     expect(await flip("Emails")).toBeDisabled();
     expect(screen.getByText("Set in this install's settings file.")).toBeVisible();
     expect(await flip("Design phase")).toBeDisabled();

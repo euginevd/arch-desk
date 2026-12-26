@@ -16,7 +16,7 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
-| Design review | Takes any design, has Architecture Team review it, and drafts a decision record for a person to sign | Reviewers spend their time on the decision, not the write-up |
+| Design review | Takes any design, has the AI reviewers check it, and drafts a decision record for a person to sign | Reviewers spend their time on the decision, not the write-up |
 | Sign-in and roles | Single sign-on (SSO), with separate roles to submit, review and sign | People use their work login, and each role does only its own job |
 | Choice of model | Lets an organisation pick its AI model, including one in its own cloud | A bank decides where its designs are sent |
 | Rule sets | Loads the organisation's own rules, with a version on every review | An old decision can be checked against the rules of its day |
@@ -27,7 +27,7 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 
 ## 2. Next
 
-Assurance Team tests what was built, and arch-desk keeps track of what was decided. AI assurance and Compliance mapping are built, and so is the first part of Third-party risk. How well their agents do on a real model isn't measured yet.
+The analysts test what was built, and arch-desk keeps track of what was decided. AI assurance and Compliance mapping are built, and so is the first part of Third-party risk. How well their agents do on a real model isn't measured yet.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Assurance Team tests what was built, and arch-desk keeps track of what was decid
 
 ## 3. Later
 
-Links to the rest of the business and the Self-hosted option. Portfolio Team is built.
+Links to the rest of the business and the Self-hosted option. Portfolio is built.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
@@ -50,4 +50,4 @@ Links to the rest of the business and the Self-hosted option. Portfolio Team is 
 | Tool links | Connects to Jira, Confluence and Wiz | Teams keep working where they already are |
 | Rule imports | Loads rules from Confluence or SharePoint. GitHub and file upload, zips included, are built | Some organisations don't keep their rules in Git |
 | Self-hosted | Runs the containers in an organisation's own cloud. The reference setups for Azure, Amazon Web Services and Google Cloud are retired | Designs and records stay in an account the organisation controls |
-| Application portfolio | Portfolio Team lists every application with its owner, cost and technical debt, then plans the order of change ([built](planners.md)) | Leaders can see what to keep, improve, replace or retire |
+| Application portfolio | Lists every application with its owner, cost and technical debt, then plans the order of change ([built](planners.md)) | Leaders can see what to keep, improve, replace or retire |

@@ -22,14 +22,7 @@ const COLUMNS: readonly (readonly { group: Feature["group"]; title?: string }[])
 
 const LOCKED = "Set in this install's settings file.";
 
-/** "Chief reviewer" is chief-architect, the name its icon goes by. */
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replaceAll(" ", "-")
-    .replace(/-reviewer$/, "-architect");
-
-/** What's built and evaluated, in two labels, with the agents and the rest folded away. */
+/** Whether they're evaluated, in a label, with the agents and the rest folded away. */
 function About({ name, team }: { name: string; team: Team }) {
   const { badges, says } = readinessOf(team);
   return (
@@ -46,12 +39,11 @@ function About({ name, team }: { name: string; team: Team }) {
         <ul>
           {team.agents.map((agent) => (
             <li key={agent.name}>
-              <AgentIcon agent={slug(agent.name)} coming={agent.planned} />
+              <AgentIcon agent={agent.name} />
               <span>
-                {agent.name}
+                {agent.title}
                 <small>{agent.does}</small>
               </span>
-              {agent.planned && <Badge>Planned</Badge>}
             </li>
           ))}
         </ul>

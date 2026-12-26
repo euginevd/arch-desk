@@ -1,0 +1,60 @@
+{
+  "mapper": {
+    "1.0.0": "e194766d658e2fd86e0d8230fa249c0f288684ef8f75991a74bf34d1f9506444"
+  },
+  "threat-modeller": {
+    "1.0.0": "ecbd695e3a5dcd0d48ae1fe64459b7fa65fd3f7f23f4c3e1cd2ddc8b322cb694"
+  },
+  "reviewer": {
+    "1.0.0": "12c4e8c67ce7cf2c19dffc8b7b4271f73ddb163c0024b63acd2e245440ebb3b8"
+  },
+  "fixer": {
+    "1.0.0": "d85d6730dc367ee37b3c09c586c5264509d7bd62d68b18ebbb83b3a0bdbede5e"
+  },
+  "compliance-mapper": {
+    "1.0.0": "111faaa47ec36b32e4129be8d8df3a1acb4f3a1489d213c3de50f7d6642cad02"
+  },
+  "design-reviewer": {
+    "1.0.0": "d4a73562358b16a28b119166eab791f36b6efd2bdf9a4e8c2c1a8ae81926bf26"
+  },
+  "compliance-analyst": {
+    "1.0.0": "4aafaecba051e78df10fc9a53f0049b0d8393b2d53c25fe83161335c965fd8da",
+    "2.0.0": "70f004daf56c8607968b234b5746e772d8e2e0ab1b98899c70e97cfa01d2daf9"
+  },
+  "risk-analyst": {
+    "1.0.0": "38ef5e09861334b428c93d31a7e495573d0065096b298aea6c1efa718e79856c",
+    "2.0.0": "877d64c569520d17d7708de53cca7dc344202f98b1b121051370c3b3213f7320"
+  },
+  "application-planner": {
+    "1.0.0": "9abf152bdde65320db391c89176a9ac6235ea3180a9396f0260404ec3f71211f",
+    "2.0.0": "d28da960d09110b883b20e6e0faaee1d01be7be53646854ebb6ee23606acd93d"
+  },
+  "technology-planner": {
+    "1.0.0": "3e51c5d9f1277a3d308116391c2bc8857916f1bdcded2a8eb011cd06658dab8c",
+    "2.0.0": "3f220e0c6d3b0a000ca9d4a51924f34b1f49f98f1b90195896918c2ae8dadceb"
+  },
+  "cost-planner": {
+    "1.0.0": "e94a539eb44f205aaf69bf1effc7a72b081a17a773a7240a0977ba114c2d8334",
+    "2.0.0": "4265b823740067bc1a0f474eb52cceabde3b2d3028a8eab9f8b47c7ec0dbfb67"
+  },
+  "roadmap-planner": {
+    "1.0.0": "bbad46a0f014b484c0b758e5171ec93b7cb03b618d8b91f89430f1b67726a345",
+    "2.0.0": "0d31a068b7d3dce2ea264f8b8481bd5349fbdddd8404c05ac1b1ef213c885bd4"
+  },
+  "design-sorter": {
+    "1.0.0": "0880b31bca8b00a80611b92815e0e568c76b623d6372f5b3bac6484c8b42a34a",
+    "2.0.0": "6e623a14d4100b33a67edb756fce2ba5a55a20cf6094004f33158745823fe4f7"
+  },
+  "design-rewriter": {
+    "1.0.0": "676ba5ca816828fabe0e70489929b49ac2f0e8b8e8a3451f3131e0164e9f50fb",
+    "2.0.0": "7e794123bd712c1eeae14f530a392e65240b99835f6784f69a127d6c729bd7c4"
+  },
+  "finding-fixer": {
+    "1.0.0": "3709bfee75496a6e65305d2a6427f6261867d0d70e4e8e785c9a861fbe7f3024",
+    "2.0.0": "2dfd6e647e363126d52c535ff60ba9bddcf02474694c742cf25cffe378ce4c45"
+  },
+  "diagram-reader": {
+    "1.0.0": "1a95aabb48f6f8643b887c30d90914573dcdf7c28c6484e3047dbea426692e66",
+    "2.0.0": "a12a08ed680db8ad1c9390e7e70d23fd3a194f477faa3283ab4a41f15cbd901b"
+  }
+}

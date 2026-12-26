@@ -1,17 +1,13 @@
 import { madeUp } from "@arch-desk/checks";
 import {
   type Agent,
+  agentCalled,
   type LanguageModel,
-  loadTeam,
   ModelRefused,
-  resolveAgent,
   runAgent,
-  type Team,
-  withPicks,
 } from "@arch-desk/engine";
 import { z } from "zod";
 import type { Db } from "./db.ts";
-import { APP_AGENTS } from "./desk-agent.ts";
 import { type Answers, ANSWERS, ASKS, KINDS, type Kind } from "./early-check.ts";
 import type { JobHandler } from "./loop.ts";
 import { REQUEST_TURN, requests } from "./requests.ts";
@@ -31,9 +27,7 @@ export const TALK_COULD_NOT =
 export const TALK_LIMIT =
   "The desk has reached its usage limit for now, so pick the answers yourself below.";
 
-let agents: Team | null = null;
-export const requestHelper = (): Agent =>
-  resolveAgent((agents ??= withPicks(loadTeam(APP_AGENTS))), REQUEST_HELPER);
+export const requestHelper = (): Agent => agentCalled(REQUEST_HELPER);
 
 const KIND_MEANS: Record<Kind, string> = {
   new: "Something that isn't here yet, or a problem with no answer in mind",

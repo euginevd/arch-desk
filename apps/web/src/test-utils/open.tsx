@@ -113,9 +113,9 @@ export function openApp(me: Me, fakes: Fakes = {}) {
         ...fakes.review,
       },
     }),
-    agents: { teams: loading, comparison: loading, ...fakes.agents },
+    agents: { groups: loading, comparison: loading, ...fakes.agents },
     settings: {
-      emails: loading,
+      ...{ emails: loading, aiInventory: loading },
       ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
       ...fakes.settings,
     },

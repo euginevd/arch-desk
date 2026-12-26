@@ -153,15 +153,14 @@ function planOf({ DEMO, CLAUDE_CODE_OAUTH_TOKEN: token }: WorkerConfig) {
 
 /**
  * With WRITING_HELP, four agents get the real model: the design writer, only to write sections, and the
- * three that work on requests. The writer's other jobs, and everyone else, stay on rules in code.
+ * three that work on requests. Everyone else stays on rules in code.
  * In a demo with the owner's plan connected it's on that, and never falls back to the API key.
  */
 export function writerFor(config: WorkerConfig): (agent: Agent) => LanguageModel {
   const { WRITING_HELP: helps, ANTHROPIC_API_KEY: apiKey, CLAUDE_CODE_OAUTH_TOKEN: token } = config;
   if (!helps) return practiceModel;
-  const writes = ({ name, job }: Agent) =>
-    [REQUEST_HELPER, REQUEST_ADVISER, CASE_WRITER].includes(name) ||
-    (name === DESIGN_WRITER && !job);
+  const writes = ({ name }: Agent) =>
+    [REQUEST_HELPER, REQUEST_ADVISER, CASE_WRITER, DESIGN_WRITER].includes(name);
   if (config.DEMO && token) {
     return (agent) =>
       writes(agent) ? planModel({ token, model: agent.model }) : practiceModel(agent);

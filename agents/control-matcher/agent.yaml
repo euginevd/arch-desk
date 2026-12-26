@@ -1,0 +1,13 @@
+name: control-matcher
+version: 1.0.0
+model: claude-sonnet-5-6
+tools: []
+reads:
+  - findings
+  - changes
+  - controls
+limits:
+  steps: 4
+  outputTokens: 12000
+  totalTokens: 400000
+  minutes: 6

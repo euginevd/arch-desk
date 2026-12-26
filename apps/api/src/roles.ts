@@ -122,11 +122,11 @@ export const CAN = {
   // The Security page, the first gate, and how sensitive a document may be.
   "guardrails.manage": ["administrator"],
   "audit.read": ["lead_reviewer"],
-  // Go-live testing. Its routes answer only while Assurance Team is on.
+  // Go-live testing. Its routes answer only while go-live testing is on.
   "testing.read": ["project_team", "named_architect", "lead_reviewer"],
   "testing.connect": ["project_team", "named_architect", "lead_reviewer"],
   "testing.run": ["named_architect", "lead_reviewer"],
-  // Every system, and the plan for them. Its routes answer only while Portfolio Team is on.
+  // Every system, and the plan for them. Its routes answer only while Portfolio is on.
   "portfolio.read": ["named_architect", "lead_reviewer"],
   "portfolio.plan": ["named_architect", "lead_reviewer"],
   "portfolio.decide": ["named_architect", "lead_reviewer"],

@@ -33,7 +33,7 @@ const Chips = ({ names }: { names: readonly string[] }) => (
 );
 
 /** What was measured, on what, when and for which version. It never stands for accuracy overall. */
-function Evaluation({ agent: { score, model, version, made } }: { agent: AgentDetails }) {
+function Evaluation({ agent: { score, model, version } }: { agent: AgentDetails }) {
   if (!score) {
     return (
       <Part title="Evaluation">
@@ -82,11 +82,6 @@ function Evaluation({ agent: { score, model, version, made } }: { agent: AgentDe
         {falseAlarms.percent !== null &&
           ` ${String(falseAlarms.got)} of its ${String(falseAlarms.of)} findings weren't a real problem.`}
       </p>
-      {made && made.jobs.length > 0 && (
-        <p className="muted small">
-          Not evaluated yet at its other work: {made.jobs.map(spoken).join(", ").toLowerCase()}.
-        </p>
-      )}
       {(score.misses.length > 0 || (score.last?.drops.length ?? 0) > 0) && (
         <Notice tone={score.misses.length ? "bad" : "warn"}>
           <ul className="bullets">
@@ -215,6 +210,7 @@ export function AgentAside({ agent, picked }: { agent: AgentDetails; picked: boo
           <p>
             Version {agent.version}, configured for {agent.model.name}
           </p>
+          <p>Helps: {agent.helps}</p>
         </div>
       </header>
       <Evaluation agent={agent} />

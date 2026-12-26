@@ -5,7 +5,7 @@
  * on an API key, and none on your own Claude plan: --on says which, as in evals:score.
  *
  * Without --final it leaves out the held-back list and records nothing. With --final it runs every
- * list and writes each planner's score to teams/portfolio/scores.json. Every answer is kept in
+ * list and writes each planner's score to packages/portfolio/scores.json. Every answer is kept in
  * evals/results, so a run that's cut off carries on where it stopped.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { FINAL_RUNS, loadEvalRules, loadLists, testPlanners } from "../evals/src/index.ts";
 import { costOf, type Json, metered, MODELS } from "../packages/engine/src/index.ts";
-import { missed, PASS_MARKS } from "../teams/architecture/src/index.ts";
+import { missed, PASS_MARKS } from "../packages/architecture/src/index.ts";
 import { modelSource } from "./model-source.ts";
-import { PLANNER_SCORES, thePlanners } from "../teams/portfolio/src/index.ts";
+import { PLANNER_SCORES, thePlanners } from "../packages/portfolio/src/index.ts";
 
 const { values } = parseArgs({
   options: {
@@ -106,8 +106,8 @@ if (values.final) {
         (now) => now.agent === was.agent && now.version === was.version && now.model === was.model,
       ),
   );
-  const file = fileURLToPath(new URL("../teams/portfolio/scores.json", import.meta.url));
+  const file = fileURLToPath(new URL("../packages/portfolio/scores.json", import.meta.url));
   writeFileSync(file, `${JSON.stringify([...kept, ...scores], null, 2)}\n`);
-  console.log("\nSaved to teams/portfolio/scores.json.");
+  console.log("\nSaved to packages/portfolio/scores.json.");
 }
 console.log(`\n${source.cost(dollars)}`);

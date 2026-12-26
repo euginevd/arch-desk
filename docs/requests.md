@@ -63,9 +63,10 @@ With Analyst switched off, nobody has that role and the sponsor writes the case.
 ## After the case is signed
 
 1. **Two approvals, written down:** the architecture review board agrees to buy or build, then someone approves the money. Both happen outside arch-desk. The case's writer or its sponsor records who agreed and when, or that they said no, and everyone on the request can see it. Nothing is approved, bought or paid here. A record can't be changed, so a mistake is put right by recording it again, and the latest one counts.
-2. **Pick it up:** once the money is approved, solution architects get an email and see it on Home and under **Ready to design**. One of them picks it up.
-3. **Finish the requirements:** the analyst and the architect finish the [business requirements](#business-requirements) together. They can message each other on the request. Finishing locks them.
-4. **Start the design:** the architect's draft opens with what the earlier phases found already in it, each part marked **Check this**. Nothing counts as theirs until they've read it.
+2. **Mobilise:** with the Project manager feature on, a project manager names the solution architect and the delivery lead, and records the dates. The named architect starts straight away. With it off, the next step is open to every architect.
+3. **Pick it up:** once the money is approved, solution architects get an email and see it on Home and under **Ready to design**. One of them picks it up.
+4. **Finish the requirements:** the analyst and the architect finish the [business requirements](#business-requirements) together. They can message each other on the request. Finishing locks them.
+5. **Start the design:** the architect's draft opens with what the earlier phases found already in it, each part marked **Check this**. Nothing counts as theirs until they've read it.
 
 | Part of the design | Where it comes from |
 | --- | --- |
@@ -89,7 +90,7 @@ Under **Download**, each stage has a page to keep or send as a PDF: the request,
 
 ## What the AI does
 
-Three agents work on a request. Their folders are in `apps/api/agents`, and none has been scored.
+Three agents work on a request. Their folders are in `agents/`, and none has been scored.
 
 - **`request-helper`** does the talking. It reads what the person said, picks the kind, fills in the answers and picks which systems and rules bear on the problem.
 - **`request-adviser`** suggests one of the three answers to the sponsor, with a reason and perhaps a question to ask first. Only the sponsor sees it, and what it suggested is kept with their answer.

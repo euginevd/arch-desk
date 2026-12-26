@@ -12,13 +12,13 @@ COPY packages/engine/package.json packages/engine/
 COPY packages/checks/package.json packages/checks/
 COPY packages/diagrams/package.json packages/diagrams/
 COPY packages/schemas/package.json packages/schemas/
-COPY teams/architecture/package.json teams/architecture/
-COPY teams/assurance/package.json teams/assurance/
-COPY teams/portfolio/package.json teams/portfolio/
-RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/diagrams -w packages/schemas -w teams/architecture -w teams/assurance -w teams/portfolio
+COPY packages/architecture/package.json packages/architecture/
+COPY packages/assurance/package.json packages/assurance/
+COPY packages/portfolio/package.json packages/portfolio/
+RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/diagrams -w packages/schemas -w packages/architecture -w packages/assurance -w packages/portfolio
 # Only the engine runs the go-live tests, so the server goes without the test engine (promptfoo) and
 # the hundreds of packages it brings. Types and source maps go too: nothing reads them here.
-RUN npm pkg delete dependencies.promptfoo -w teams/assurance \
+RUN npm pkg delete dependencies.promptfoo -w packages/assurance \
   && npm prune --ignore-scripts --omit=dev --omit=optional --offline \
   && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete \
   && mkdir -p /files
@@ -50,9 +50,10 @@ COPY packages/engine packages/engine
 COPY packages/checks packages/checks
 COPY packages/diagrams packages/diagrams
 COPY packages/schemas packages/schemas
-COPY teams/architecture teams/architecture
-COPY teams/assurance teams/assurance
-COPY teams/portfolio teams/portfolio
+COPY agents agents
+COPY packages/architecture packages/architecture
+COPY packages/assurance packages/assurance
+COPY packages/portfolio packages/portfolio
 COPY apps/api apps/api
 # The All portals page, and the logo, fonts and styles it shares with the portals.
 COPY apps/home/index.html apps/home/styles.css apps/home/app.js /pages/

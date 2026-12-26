@@ -1,17 +1,13 @@
 import { madeUp } from "@arch-desk/checks";
 import {
   type Agent,
+  agentCalled,
   type LanguageModel,
-  loadTeam,
   ModelRefused,
-  resolveAgent,
   runAgent,
-  type Team,
-  withPicks,
 } from "@arch-desk/engine";
 import { z } from "zod";
 import type { Db } from "./db.ts";
-import { APP_AGENTS } from "./desk-agent.ts";
 import type { JobHandler } from "./loop.ts";
 import { REQUEST_ADVICE, REQUEST_RESULTS, requests } from "./requests.ts";
 import { secretJson } from "./vault.ts";
@@ -24,9 +20,7 @@ import { findWorker } from "./workers.ts";
 export const REQUEST_ADVISER = "request-adviser";
 export { REQUEST_ADVICE };
 
-let agents: Team | null = null;
-export const requestAdviser = (): Agent =>
-  resolveAgent((agents ??= withPicks(loadTeam(APP_AGENTS))), REQUEST_ADVISER);
+export const requestAdviser = (): Agent => agentCalled(REQUEST_ADVISER);
 
 const MEANS = {
   "go-ahead": "It goes on to a business case. No money is spent yet",

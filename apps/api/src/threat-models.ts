@@ -193,7 +193,7 @@ export const workedOn = (db: Db, decisionId: string, agent: string) =>
   );
 
 /**
- * The threats of one version of a design, for Assurance Team's test plan: each with its id, title,
+ * The threats of one version of a design, for go-live testing's test plan: each with its id, title,
  * place, level, how to test it, and its OWASP and MAESTRO ids. The highest level comes first. Null
  * when that version has no finished threat model. The caller checks who may open the design.
  */

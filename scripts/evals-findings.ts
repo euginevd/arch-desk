@@ -13,7 +13,7 @@ import { FINDING_CASES } from "../evals/src/finding-questions/cases.ts";
 import { type AskedFinding, askReviewers } from "../evals/src/finding-questions/run.ts";
 import { scoreFindingAnswers } from "../evals/src/finding-questions/score.ts";
 import { costOf, metered, MODELS } from "../packages/engine/src/index.ts";
-import { architect, ARCHITECTS } from "../teams/architecture/src/index.ts";
+import { architect, ARCHITECTS } from "../packages/architecture/src/index.ts";
 import { modelSource } from "./model-source.ts";
 
 const { values } = parseArgs({

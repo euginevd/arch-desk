@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 (2026-12-26)
+
+Its other jobs are agents of their own now, each with its own instructions and versions. Its main work is the same.
+
 ## 2.0.0 (2026-12-25)
 
 Moves from Claude Haiku to Claude Sonnet, as decision 009 says. Nothing else changes.

@@ -5,13 +5,10 @@ import type { Received, ReviewAgent, ReviewApi, ReviewedDesign } from "../api";
 import { count } from "../design-words";
 import { useDesign } from "../pages/design/use-design";
 import { href } from "../route";
-import { TEAMS } from "../teams";
+import { CHIEF, REVIEWERS } from "../reviewers";
 import { day } from "../when";
 import { AgentIcon } from "./AgentIcon";
 import "./Sent.css";
-
-const REVIEWERS = TEAMS.architecture.agents;
-const CHIEF = TEAMS.architecture.lead;
 
 interface SentProps {
   api: ReviewApi;

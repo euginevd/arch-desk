@@ -80,7 +80,7 @@ function show(role: Role, page: string, features: readonly string[]) {
       open: () => Promise.resolve(aDraft()),
     },
     designs: { list: () => Promise.resolve([aDesign()]) },
-    agents: { teams: () => Promise.resolve([]) },
+    agents: { groups: () => Promise.resolve([]) },
     templates: { list: () => Promise.resolve(templates) },
     decisions: fakeDecisions(),
     models: {

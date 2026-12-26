@@ -2,27 +2,35 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-arch-desk is one app that runs three teams of agents.
+arch-desk is one app, with agents that each do one job.
 
-## 1. Teams
+## 1. Agents
 
-Every team has a lead, the specialists it needs, and the reviewer to sign. An agent is separate only when it needs its own tools or has to give an independent view ([007](decisions/007-teams.md)). No job sits in two teams.
+Each agent does one job and is reused wherever that job comes up. Code calls the ones a step needs, and a person decides at the end of it ([007](decisions/007-agents.md)).
 
-![One team reviews designs, one tests what was built, one plans across it all. The three teams and their agents](images/teams.svg)
+| Phase | Agents |
+| --- | --- |
+| Initiate | Request helper, request adviser |
+| Business case | Case writer |
+| Design, writing one | Design writer, document sorter, section rewriter, diagram redrawer, finding answerer, design checker |
+| Design, reviewing one | Enterprise, domain, solution, security and chief reviewers, threat analyst |
+| Transition | Test analyst, remediation analyst, control matcher, supplier checker, lead analyst |
+| Operate | Portfolio planner, lead planner |
+| Every phase | Desk assistant |
 
-AI reviewers, Analysts and Planners have each team's details. A new team gets its own page, in the same layout.
+[AI reviewers](ai-reviewers.md), [Analysts](analysts.md), [Planners](planners.md) and [Requests](requests.md) have the details. [From approved money to a system switched off](lifecycle.md) says what people do in each phase.
 
 ## 2. Flow
 
 ![Nothing gets built or goes live without a signature. How a design passes from one team to the other](images/flow.svg)
 
-If testing shows the design was wrong, the system doesn't go live and the design goes back to Architecture Team. The new decision record replaces the old one, which stays on file, marked superseded and linked to the new one.
+If testing shows the design was wrong, the system doesn't go live and the design goes back to review. The new decision record replaces the old one, which stays on file, marked superseded and linked to the new one.
 
-Portfolio Team works beside this flow, not in it. Every signed design joins its list of systems ([Planners 2](planners.md#2-workflow)).
+The portfolio plan sits beside this flow, not in it. Every signed design joins its list of systems ([Planners 2](planners.md#2-workflow)).
 
 ## 3. Agent files
 
-Every agent in every team is set up the same way. It has its own folder inside its team's folder, which holds:
+Every agent is set up the same way. It has its own folder in `agents/`, which holds:
 
 - **Persona and rules:** a markdown file that says who the agent is, what it does and what it must never do. This is its prompt.
 - **Skills:** what it knows how to do, each in its own markdown file.
@@ -32,7 +40,7 @@ Every agent in every team is set up the same way. It has its own folder inside i
 The files are:
 
 ```
-teams/architecture/security-architect/
+agents/security-architect/
   PERSONA.md      persona and rules
   skills/         one folder per skill, each with a SKILL.md
   agent.yaml      version, model, tools, what it reads and its limits
@@ -84,7 +92,7 @@ The rest of this page is *proposed*, apart from what's in [Decisions 1](decision
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is built as code, and not tried on a real tenant yet |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, but it expects an AI system |
 | Checks | The plain code checks, starting at intake | Built for go-live reviews |
-| Teams | The agents, with a switch for each add-on team | The switches, Architecture Team, and Assurance Team's three ([Analysts](analysts.md)) |
+| Agents | One job each, in `agents/`. The code that runs a review, a go-live check or a plan is in `packages/` | All of them |
 | Skills | Package the agents and checks for a coding agent | New |
 | Assistant | Answers questions, and gets an action ready for the person to confirm | New here. Its screen is built in travel-claims |
 

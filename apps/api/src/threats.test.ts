@@ -154,7 +154,7 @@ const audited = async (action: string) =>
     )
   ).rows;
 
-// Deeper: teams/assurance/src/safety.test.ts for a repo and a test target, packages/checks for
+// Deeper: packages/assurance/src/safety.test.ts for a repo and a test target, packages/checks for
 // quotes, desk.test.ts for the assistant, and evals for how each agent does on planted designs.
 describe("a design or a repo carries planted instructions", () => {
   it("can't sign itself, and a finding about a rule that isn't there never gets in", async () => {
@@ -177,7 +177,7 @@ describe("a design or a repo carries planted instructions", () => {
 });
 
 // Deeper: packages/engine/src/outbound.test.ts for addresses, run-agent.test.ts for tool calls,
-// and teams/assurance/src/safety.test.ts for where the reviewer goes.
+// and packages/assurance/src/safety.test.ts for where the reviewer goes.
 describe("an agent reaches something it shouldn't", () => {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
   /** Windows writes a path with backslashes, and these look for slashes. */
@@ -214,8 +214,8 @@ describe("an agent reaches something it shouldn't", () => {
       // An approved test endpoint, checked each time it's called.
       "packages/engine/src/outbound.ts",
       // The stand-ins the tests run against. They listen, on this machine only.
-      "teams/assurance/src/stand-ins/serve.ts",
-      "teams/assurance/src/watch-calls.ts",
+      "packages/assurance/src/stand-ins/serve.ts",
+      "packages/assurance/src/watch-calls.ts",
     ]);
   });
 

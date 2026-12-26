@@ -15,7 +15,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | One seeded user, Casey, with every role | One seeded person for each role: Sam, Alex, Grace and Jordan |
 | Decisions and Standards on the menu of whoever signs | Decisions is on the Reviewer portal's. Standards is Rules now, under Governance, and a reviewer reads the rules in the Architecture library |
 | Rules connection and Audit log in Settings | Connections, under Platform in the Admin portal, and Audit log, under Governance in the Reviewer portal |
-| Go-live testing on the menu | Go-live, in the Reviewer portal, while Assurance Team is switched on |
+| Go-live testing on the menu | Go-live, in the Reviewer portal, while Readiness is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
 | A form to send in a design | Upload one, or draft one with the desk, and see only what's missing |
 
@@ -37,10 +37,10 @@ The three portals and their addresses are in [003](decisions/003-portals.md), an
 | Portal | Menu |
 | --- | --- |
 | Requester | Home. A solution architect also has Designs and Requests |
-| Reviewer | Home, Reviews, Decisions, Go-live, Portfolio. A lead reviewer also has Requests and Governance |
+| Reviewer | Home, Reviews, Decisions, Go-live, Systems, Portfolio. A lead reviewer also has Requests and Governance |
 | Admin | Overview, Platform, AI operations |
 
-A requester, a sponsor and an analyst have only Home. Requests needs the [Early architecture check](requests.md), Reviews and Decisions need Architecture Team, Go-live needs Assurance Team, and Portfolio needs Portfolio Team. Only a lead reviewer sees Requests and Governance there.
+A requester, a sponsor, an analyst, a project manager and a delivery lead have only Home. Requests needs the [Early architecture check](requests.md), Reviews and Decisions need Solution architect and Reviewer, Go-live needs Readiness, and Systems and Portfolio each need their own feature. A security reviewer also has Security risks. Only a lead reviewer sees Requests and Governance there.
 
 This is how they work:
 
@@ -50,7 +50,7 @@ This is how they work:
 - **Sections:** Platform, AI operations and Governance each have a second bar with their pages ([2.5](#25-sections)).
 - **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys, a switch for emails about designs, and Sign out. Signing out goes back to that portal's own sign-in page. The arrow keys move through it and Escape closes it. **All portals** only goes to the All portals page. Opening another portal there still needs a sign-in as someone who works in it.
 - **Architecture library** is in the menu under a person's name, and at the bottom of a standard's page. It lists the principles, standards, patterns, blueprints and roadmap in use, in that order, then the templates. Every group is open while there are 30 or fewer things in the library, and folded after that. One search covers them all. Blueprints and the roadmap open beside the list to read, and a group with nothing in it doesn't show. Nobody changes anything there.
-- **When Architecture Team is off:** links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
+- **When Solution architect and Reviewer is off:** links to a design or a past decision still open it. Home shows only what belongs to the features that are on.
 - **Go-live for a project team:** it has no menu item. Its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
 
 ### 2.1 First pages

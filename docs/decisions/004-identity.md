@@ -42,8 +42,10 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 - **Requester** (Requester portal): raises a request before a project starts, and sends it to a sponsor. Sees only their own requests, and never a design ([Early architecture check](../requests.md)).
 - **Sponsor** (Requester portal): does all a requester does. Also backs the requests sent to them, or doesn't, and signs each one's business case or writes it. Never sees a design.
 - **Analyst** (Requester portal): does all a requester does. Also writes the business case for a request its sponsor backed. It's for whoever writes one, whatever their job title. Never sees a design.
+- **Project manager** (Requester portal): does all a requester does. Also names the solution architect and the delivery lead for a request with its money approved, and records the plan's dates. Never sees a design.
 - **Solution architect** (Requester portal): can raise requests too, and sees their own team's designs. Submits them, answers questions and shows that conditions are met.
-- **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
+- **Delivery lead** (Requester portal): does all a requester does. Also sees the signed designs they've been named on, shows that conditions are met and puts them live.
+- **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes. One who specialises in security also changes and signs threat models.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
 - **Admin** (Admin portal): runs people, connections, AI models, budget and safety settings. Publishes only the first version of the rules, at setup. Sees no designs or decisions.
 
@@ -113,8 +115,10 @@ These aren't part of the decision. A demo has one made-up person for each role, 
 | Maeve | Requester |
 | Ruth | Sponsor |
 | Bridget | Analyst |
+| Petra | Project manager |
 | Sam | Solution architect |
-| Alex | Reviewer |
+| Alex | Reviewer, who specialises in security |
+| Ravi | Delivery lead |
 | Grace | Lead Reviewer |
 | Jordan | Admin |
 

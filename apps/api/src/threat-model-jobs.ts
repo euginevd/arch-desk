@@ -1,6 +1,7 @@
 import {
   findingsToModel,
-  MODELLER,
+  architect,
+  FOUND_BY,
   modelThreats,
   type ReviewedDesign,
   type Score,
@@ -17,7 +18,7 @@ import {
   ModelRefused,
   runWorkflow,
 } from "@arch-desk/engine";
-import { agentWords } from "@arch-desk/schemas";
+import {} from "@arch-desk/schemas";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, designs, sha256, TEXT_GONE } from "./designs.ts";
@@ -90,12 +91,6 @@ export function threatModelJobs(db: Db, terms: Pick<ProviderTerms, "stop"> = ASK
 
   /** Why nothing can be written just now, or null. */
   async function closed(orgId: string): Promise<Refused | null> {
-    if (!threatModeller()) {
-      return {
-        reason: "not-ready",
-        message: `The ${agentWords(MODELLER)} in use here is an earlier version, and can't write one.`,
-      };
-    }
     const { running, hasModel } = await engineStatus(db);
     if (!running || !hasModel) {
       return {
@@ -246,7 +241,6 @@ export function threatModelWriter(opts: {
       if (!at) throw new Error(`Threat model ${job.ref} has lost its design`);
       if (at.textDeletedAt) return stop(TEXT_GONE, TEXT_GONE);
       const agent = threatModeller();
-      if (!agent) return stop("This version has no such job.", COULD_NOT);
       const [used, found, choice, scores] = await Promise.all([
         rules(db).version(job.orgId, review.rules.version ?? 0),
         store.findings(review.id),
@@ -254,9 +248,11 @@ export function threatModelWriter(opts: {
         modelTests(db).scores(job.orgId),
       ]);
       const findings = findingsToModel(found);
+      // Nobody has scored it on another model, so it runs on whatever the security reviewer does.
+      const like = { ...agent, name: FOUND_BY, version: architect(FOUND_BY).version };
       // The rules its review was given, and any its findings name. A review from a coding agent may
       // not say, and then it gets them all.
-      const brief = review.briefs.find((each) => each.agent.startsWith(`${MODELLER}@`));
+      const brief = review.briefs.find((each) => each.agent.startsWith(`${FOUND_BY}@`));
       const own = new Set([...(brief?.rules ?? []), ...findings.map((each) => each.rule)]);
       const given = (used?.rules ?? []).filter((rule) => !brief || own.has(rule.id));
 
@@ -267,7 +263,7 @@ export function threatModelWriter(opts: {
           design: { ...at, id: at.design.id, name: at.design.name } as ReviewedDesign,
           rules: given,
           findings,
-          model: context.meter(opts.modelsFor(choice, [...SCORES, ...scores])(agent), agent.name),
+          model: context.meter(opts.modelsFor(choice, [...SCORES, ...scores])(like), agent.name),
           signal,
         });
         if (!run.ok) {

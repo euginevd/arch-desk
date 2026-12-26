@@ -31,6 +31,8 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
    | Requester | `requester` |
    | Analyst | `analyst` |
    | Sponsor | `sponsor` |
+   | Project manager | `project_manager` |
+   | Delivery lead | `delivery_lead` |
    | Solution architect | `project_team` |
    | Reviewer | `named_architect` |
    | Lead reviewer | `lead_reviewer` |

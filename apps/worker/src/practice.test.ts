@@ -7,7 +7,7 @@ import {
   DESIGN_CHECKER,
   DESIGN_WRITER,
   designWriter,
-  writerSetTo,
+  writerCalled,
 } from "@arch-desk/api/draft-writer";
 import type { DraftView } from "@arch-desk/api/drafts";
 import { ON_SUBSCRIPTION, setFeature } from "@arch-desk/api/features";
@@ -90,8 +90,8 @@ it("hands the real model to the design writer alone, and only when it's switched
     expect(on(help, name)).toBe(PRACTICE);
   }
   // Only to write sections. Its other jobs stay on rules in code.
-  expect(given(help, writerSetTo("answer-a-finding"))).toBe(PRACTICE);
-  expect(given(help, writerSetTo("rewrite-a-section"))).toBe(PRACTICE);
+  expect(given(help, writerCalled("finding-answerer"))).toBe(PRACTICE);
+  expect(given(help, writerCalled("section-rewriter"))).toBe(PRACTICE);
   expect(on(key, DESIGN_WRITER)).toBe(PRACTICE);
   // The owner's plan comes first, so nothing is spent on the key. Without either, it won't start.
   const via = (over: object) => {

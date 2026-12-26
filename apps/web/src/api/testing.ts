@@ -1,6 +1,6 @@
 /*
  * Go-live: each signed design's system, its reviews and the evidence. The server holds every call to
- * the person's own organisation and teams, and answers only while Assurance Team is on.
+ * the person's own organisation and teams, and answers only while go-live testing is on.
  */
 import { z } from "zod";
 import { at, type Call } from "./client";

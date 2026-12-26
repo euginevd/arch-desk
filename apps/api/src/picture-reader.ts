@@ -4,7 +4,7 @@ import { type Agent, type LanguageModel, ModelRefused, runAgent } from "@arch-de
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import type { PictureStatus } from "./draft-pictures.ts";
-import { writerSetTo } from "./draft-writer.ts";
+import { writerCalled } from "./draft-writer.ts";
 import type { JobHandler } from "./loop.ts";
 import { secretJson } from "./vault.ts";
 
@@ -48,7 +48,7 @@ export async function askToRedraw(given: {
 }) {
   const { name, under, png, modelFor, signal } = given;
   const bytes = png.length > MOST_BYTES ? (await lighterCopy("Picture.png", png, 1100)).png : png;
-  const agent = writerSetTo("redraw-a-diagram");
+  const agent = writerCalled("diagram-redrawer");
   return runAgent({
     ...{ agent, model: modelFor(agent), signal },
     input: { picture: { name, under: under ?? "Not in a document." } },

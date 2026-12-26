@@ -27,7 +27,7 @@ import { createLoop } from "../../apps/api/src/loop.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
 import { threatModelWriter } from "../../apps/api/src/threat-model-jobs.ts";
 import { THREAT_MODEL } from "../../apps/api/src/threat-models.ts";
-import { standInTeam } from "../../teams/architecture/src/testing.ts";
+import { standInTeam } from "../../packages/architecture/src/testing.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");

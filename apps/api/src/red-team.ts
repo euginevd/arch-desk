@@ -1,11 +1,6 @@
-import { theFive } from "@arch-desk/architecture";
-import { theAnalysts } from "@arch-desk/assurance";
 import { AGENT_RED_TEAM, type AgentRedTeam, RISKS } from "@arch-desk/checks";
-import { type Agent, type ModelChoice, modelIdFor } from "@arch-desk/engine";
-import { thePlanners } from "@arch-desk/portfolio";
+import { type Agent, allAgents, type ModelChoice, modelIdFor } from "@arch-desk/engine";
 import type { Db } from "./db.ts";
-import { deskAssistant } from "./desk-agent.ts";
-import { designWriter } from "./draft-writer.ts";
 import { modelChoice } from "./model-choice.ts";
 import type { On } from "./work.ts";
 
@@ -18,13 +13,8 @@ export interface RedTeamView extends AgentRedTeam {
   changed: { name: string; tested: string; now: string }[];
 }
 
-const running = (): Agent[] => [
-  ...theFive(),
-  ...thePlanners(),
-  ...theAnalysts(),
-  deskAssistant(),
-  designWriter(),
-];
+/** Every agent, at the version running here. */
+const running = (): Agent[] => [...allAgents().agents.values()].map((each) => each.current);
 
 export function changedSince(
   tested: AgentRedTeam["agents"],

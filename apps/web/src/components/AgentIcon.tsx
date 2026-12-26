@@ -5,20 +5,30 @@ import {
   Coins,
   Compass,
   Cpu,
+  Files,
+  FileText,
   FlaskConical,
   LayoutGrid,
+  Lightbulb,
   type LucideIcon,
   Map as MapIcon,
+  MessageSquareReply,
+  MessageSquareText,
+  PenLine,
   PencilRuler,
   Route,
   Scale,
+  ScanSearch,
   Shapes,
+  ShieldAlert,
   ShieldCheck,
+  TextQuote,
   TriangleAlert,
+  Workflow,
   Wrench,
 } from "lucide-react";
 
-/** One icon each, for all three teams. The All portals page's picture uses the same set. */
+/** One icon each. The All portals page's picture uses the same set. */
 const ICONS: Partial<Record<string, LucideIcon>> = {
   "chief-architect": Compass,
   "enterprise-architect": Building2,
@@ -30,6 +40,18 @@ const ICONS: Partial<Record<string, LucideIcon>> = {
   "remediation-analyst": Wrench,
   "compliance-analyst": Scale,
   "risk-analyst": TriangleAlert,
+  "control-matcher": Scale,
+  "supplier-checker": TriangleAlert,
+  "threat-analyst": ShieldAlert,
+  "request-helper": MessageSquareText,
+  "request-adviser": Lightbulb,
+  "case-writer": FileText,
+  "design-writer": PenLine,
+  "design-checker": ScanSearch,
+  "document-sorter": Files,
+  "section-rewriter": TextQuote,
+  "finding-answerer": MessageSquareReply,
+  "diagram-redrawer": Workflow,
   "lead-planner": MapIcon,
   "portfolio-planner": LayoutGrid,
   // These four only show on plans from before there were two planners.
@@ -43,7 +65,7 @@ interface AgentIconProps {
   /** The agent's name, such as "chief-architect". One with no icon of its own gets a plain robot. */
   agent: string;
   large?: boolean;
-  /** Its team isn't built or switched on yet, so it's drawn lighter. */
+  /** It isn't on yet, so it's drawn lighter. */
   coming?: boolean;
 }
 

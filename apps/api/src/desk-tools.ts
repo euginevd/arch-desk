@@ -486,7 +486,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
       ({ design }) => (design ? "one system's go-live review" : "the systems going live"),
       async ({ design: id }, worker) => {
         if (!worker.features.includes("assurance-team")) {
-          return { nothing: "Assurance Team is switched off." };
+          return { nothing: "Readiness is switched off." };
         }
         // The same two reads as the pages, so it never tells anyone more than they'd see there.
         const pages = goLivePages(db);

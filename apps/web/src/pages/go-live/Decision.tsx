@@ -282,7 +282,7 @@ function cardFor(props: DecisionProps): Card {
         by: last ? (
           <By agent={last.id}>{agentLabel(last.id)}</By>
         ) : (
-          <By agent="test-analyst">Assurance Team</By>
+          <By agent="test-analyst">AI analysts</By>
         ),
         title: `${stage.says}.`,
         reason: waiting ?? undefined,

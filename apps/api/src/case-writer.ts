@@ -1,19 +1,15 @@
 import { madeUp } from "@arch-desk/checks";
 import {
   type Agent,
+  agentCalled,
   type LanguageModel,
-  loadTeam,
   ModelRefused,
-  resolveAgent,
   runAgent,
-  type Team,
-  withPicks,
 } from "@arch-desk/engine";
 import { z } from "zod";
 import { type CasePage, NOTHING } from "./business-case.ts";
 import { BUSINESS_CASE } from "./cases.ts";
 import type { Db } from "./db.ts";
-import { APP_AGENTS } from "./desk-agent.ts";
 import type { JobHandler } from "./loop.ts";
 import { requests } from "./requests.ts";
 import { startingWith } from "./requirements.ts";
@@ -27,9 +23,7 @@ import { findWorker } from "./workers.ts";
 export const CASE_WRITER = "case-writer";
 export { BUSINESS_CASE };
 
-let agents: Team | null = null;
-export const caseWriter = (): Agent =>
-  resolveAgent((agents ??= withPicks(loadTeam(APP_AGENTS))), CASE_WRITER);
+export const caseWriter = (): Agent => agentCalled(CASE_WRITER);
 
 const MEANS = {
   reuse: "Use or extend something the organisation already has",

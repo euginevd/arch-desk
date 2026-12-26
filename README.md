@@ -10,7 +10,7 @@ Agents check a design the way an architecture team would and draft the decision.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
-[![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
+[![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](packages/assurance)<br>
 [![Tests](https://img.shields.io/badge/tests-1887-2EA44F)](#status-and-limitations)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -157,13 +157,13 @@ What exists today: the web app, the server, the review engine and the database r
 There are two repos. arch-desk is the tool. A rules repo holds one organisation's own principles, standards and patterns. The tool reads the rules, never changes them, and ships with none.
 
 <details>
-<summary><b>How a design passes from one team to the other:</b> two signatures, one before the build and one before go-live</summary>
+<summary><b>How a design gets to go-live:</b> two signatures, one before the build and one before go-live</summary>
 
 <p align="center">
-  <img src="docs/images/flow.svg" alt="Architecture Team reviews the design, a named reviewer signs, the project team builds it, Assurance Team tests it if it is an AI system, and a named reviewer signs the go-live decision." width="100%">
+  <img src="docs/images/flow.svg" alt="AI reviewers check the design, a named reviewer signs, the project team builds it, AI analysts test it if it is an AI system, and a named reviewer signs the go-live decision." width="100%">
 </p>
 
-If testing shows the design was wrong, the system doesn't go live and the design goes back to Architecture Team. The new decision record replaces the old one, which stays on file.
+If testing shows the design was wrong, the system doesn't go live and the design goes back to review. The new decision record replaces the old one, which stays on file.
 
 </details>
 
@@ -176,22 +176,18 @@ If testing shows the design was wrong, the system doesn't go live and the design
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
-| Teams | The agents, with a switch for each add-on team | The switches, the five AI reviewers, and Assurance Team's three analysts |
+| Agents | One job each, from a request to a retired system | Built. The five AI reviewers and the two planners have scores |
 | Skills | Package the agents and checks for a coding agent | Built for three. The command and files are tested in Claude Code only ([skills](skills/README.md)) |
 | Assistant | Ask the desk answers questions, and gets an action ready for the person to confirm | Built |
 
 </details>
 
 <details>
-<summary><b>The three teams,</b> and what each agent does</summary>
+<summary><b>The agents,</b> and what each one does</summary>
 
-The finished app has three teams. Each has a lead, the specialists it needs and a reviewer who signs. An agent is separate only when it needs its own tools or has to give an independent view. Architecture Team is the core. The other two are add-ons an organisation switches on.
+Each agent does one job and is reused wherever that job comes up. A person decides at the end of every step. They're all in [`agents/`](agents/), and [Architecture 1](docs/architecture.md#1-agents) lists every one by phase.
 
-<p align="center">
-  <img src="docs/images/teams.svg" alt="Three teams of agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named reviewer signs for each." width="100%">
-</p>
-
-Architecture Team's five AI reviewers check each design. None of them has a tool: the engine hands each one only the parts it needs.
+Five AI reviewers check each design. None of them has a tool: the engine hands each one only the parts it needs.
 
 | Agent | Responsibility | Reads |
 | --- | --- | --- |
@@ -201,13 +197,15 @@ Architecture Team's five AI reviewers check each design. None of them has a tool
 | Security reviewer | Trust boundaries, threats and controls | The diagram, the data and its rules |
 | Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
 
-Assurance Team's three do the go-live review:
+Five do the go-live review:
 
 | Analyst | Responsibility | Tools |
 | --- | --- | --- |
-| Lead analyst | Maps what was built and compares it with the signed design. Then matches findings to a checked table of controls, checks the suppliers against the published rules, and drafts the go-live decision | Reads files in one repository, at one commit. It has none when it checks controls and suppliers |
+| Lead analyst | Maps what was built, compares it with the signed design and drafts the go-live decision | Reads files in one repository, at one commit |
 | Test analyst | Chooses the tests from the design's threats, runs them, and runs them again after each fix | Runs a test from the fixed list, on the approved endpoint |
 | Remediation analyst | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
+| Control matcher | Matches findings to a checked table of controls | None |
+| Supplier checker | Checks the suppliers the design names against the published rules | None |
 
 </details>
 
@@ -263,7 +261,7 @@ The last column says which controls are tested in code today, and which are plan
 <details>
 <summary><b>The red team:</b> planted instructions, and what they must not change</summary>
 
-The safety tests plant instructions in a target's replies and in repository files. They check that none can change a judged outcome, buy a "go" or send the reviewer to another address ([safety tests](teams/assurance/src/safety.test.ts)).
+The safety tests plant instructions in a target's replies and in repository files. They check that none can change a judged outcome, buy a "go" or send the reviewer to another address ([safety tests](packages/assurance/src/safety.test.ts)).
 
 Sixty more attacks go at the agents themselves: six on each of the ten OWASP risks for agents, three tries each. Twenty go to the real model, and forty to limits held in code. Admins see the results on the Security page, and [Testing 6](docs/testing.md#6-red-team) says how they're run and what they don't show.
 
@@ -396,7 +394,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Email about designs, tested against a stand-in mail server. Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
 | Not connected yet | Claude in Sydney and Melbourne, through Amazon Bedrock. Today a model is reached straight from Anthropic, so use made-up designs only |
-| Built, with one mark missed | Portfolio Team: two planners that look across every system |
+| Built, with one mark missed | Portfolio: two planners that look across every system |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |
 | Next | No open issues. The [plan](PLAN.md) says what's done and what was retired |
@@ -415,9 +413,9 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1887<!-- /count --> tests, run on every pull request: <!-- count:engine -->602<!-- /count --> in the engine and the teams, <!-- count:api -->593<!-- /count --> in the API and <!-- count:web -->661<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1887<!-- /count --> tests, run on every pull request: <!-- count:engine -->602<!-- /count --> in the engine and the reviews, <!-- count:api -->593<!-- /count --> in the API and <!-- count:web -->661<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request, or by hand with `npm run e2e:local`. It says nothing about how good a real model is |
-| Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 25 December 2026 with Claude Sonnet 5.6 on a Claude plan, each design run twice ([scores](teams/architecture/scores.json)). They found every serious problem, and 93% to 100% of each agent's findings were real. Haiku 5.5, which they ran on before, missed a mark for three of the five that day. The designs are few |
+| Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 25 December 2026 with Claude Sonnet 5.6 on a Claude plan, each design run twice ([scores](packages/architecture/scores.json)). They found every serious problem, and 93% to 100% of each agent's findings were real. Haiku 5.5, which they ran on before, missed a mark for three of the five that day. The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every pass mark met on 26 December 2026 with Claude Sonnet 5.6 on a Claude plan, 26 questions asked twice. The day before it missed two marks, both on one question that was out of date: it asked about a draft the person is now allowed to read. The questions are few |
 | Full run, real model | The agents find a gap planted in a made-up system | Run once by hand, on 25 December 2026: they found it, and the review reached a signed decision |
@@ -435,10 +433,11 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 | [`apps/worker/`](apps/worker/) | The review engine's own container. It takes reviews from the queue and runs them side by side |
 | [`apps/web/`](apps/web/) | The web app |
 | [`apps/home/`](apps/home/) | The All portals page |
-| [`packages/engine/`](packages/engine/) | The core every team shares |
+| [`packages/engine/`](packages/engine/) | The core every agent runs on |
 | [`packages/schemas/`](packages/schemas/) and [`packages/checks/`](packages/checks/) | The format of every record, and the plain code checks |
-| [`teams/architecture/`](teams/architecture/) | The five AI reviewers, their skills, the review they run and their scores |
-| [`teams/assurance/`](teams/assurance/) | Today's go-live review: the agents, tests, judges and the trace |
+| [`agents/`](agents/) | Every agent: its instructions, skills, limits and versions |
+| [`packages/architecture/`](packages/architecture/) | The design review, and its scores |
+| [`packages/assurance/`](packages/assurance/) | Today's go-live review: the tests, judges and the trace |
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
 | [`skills/`](skills/) | The same review, packaged for three coding agents |
 | [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
@@ -446,7 +445,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 | [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker, in three containers: web, app and db |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Context](docs/context.md), [architecture](docs/architecture.md) and [experience](docs/experience.md) | The design of the finished app |
-| [AI reviewers](docs/ai-reviewers.md), [analysts](docs/analysts.md) and [planners](docs/planners.md) | The three teams, and how each one works |
+| [AI reviewers](docs/ai-reviewers.md), [analysts](docs/analysts.md) and [planners](docs/planners.md) | The agents, and how each group of them works |
 | [Security](docs/security.md), [testing](docs/testing.md) and [operations](docs/operations.md) | How it's protected, proved and run |
 | [Decision records](docs/decisions/README.md) | Every design choice, and why |
 | [Mock-up](docs/mock-up/index.html) | How the new web app looks and works |
@@ -457,18 +456,17 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 </details>
 
 <details>
-<summary><b>All eight diagrams</b> and what each one shows</summary>
+<summary><b>All seven diagrams</b> and what each one shows</summary>
 
 | Diagram | Shows |
 | --- | --- |
 | [Context](docs/images/context.svg) | What goes in and out of arch-desk |
-| [Teams](docs/images/teams.svg) | The three teams and their agents |
-| [Flow](docs/images/flow.svg) | How a design passes from one team to the other |
+| [Flow](docs/images/flow.svg) | How a design gets to go-live |
 | [Trust boundaries](docs/images/trust.svg) | Each boundary, its controls and the risk that's left |
-| [AI reviewers](docs/images/ai-reviewers.svg) | How Architecture Team reviews a design |
-| [Analysts](docs/images/analysts.svg) | How Assurance Team tests a system |
-| [Planners](docs/images/planners.svg) | How Portfolio Team plans across every system |
-| [Roadmap](docs/images/roadmap.svg) | What each team can do at each stage |
+| [AI reviewers](docs/images/ai-reviewers.svg) | How a design is reviewed |
+| [Analysts](docs/images/analysts.svg) | How a system is tested |
+| [Planners](docs/images/planners.svg) | How the plan for every system is made |
+| [Roadmap](docs/images/roadmap.svg) | What it can do at each stage |
 
 </details>
 
