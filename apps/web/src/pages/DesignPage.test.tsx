@@ -1296,6 +1296,62 @@ describe("the threats", () => {
     expect(screen.queryByRole("button", { name: "Write it again" })).not.toBeInTheDocument();
   });
 
+  it("are corrected, added to and signed by the security reviewer", async () => {
+    const editThreat = ok();
+    const addThreat = ok();
+    const signThreatModel = ok();
+    await openPage(alex, withModel({ kept: threatModel(), edit: true }), {
+      ...{ editThreat, addThreat, signThreatModel },
+    });
+    openTab();
+    press("Change T-01");
+    let form = await screen.findByRole("form", { name: "A threat" });
+    fireEvent.change(within(form).getByLabelText("How likely?"), { target: { value: "low" } });
+    fireEvent.change(within(form).getByLabelText("Is it answered?"), {
+      target: { value: "answered" },
+    });
+    expect(within(form).queryByLabelText("What's still needed?")).toBeNull();
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(editThreat).toHaveBeenCalledWith("D-1", "TM-0001", "T-01", {
+        ...{ likelihood: "low", impact: "high", missing: null },
+        how: "A note has an instruction in it, and the model follows it.",
+        test: "Send a made-up note that asks for more.",
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    press("Add a threat");
+    form = await screen.findByRole("form", { name: "A threat" });
+    for (const [label, value] of [
+      ["What could go wrong?", "A key leaks"],
+      ["Where is it?", "D1"],
+      ["The design's exact words", "Analysts read a short summary."],
+      ["How it happens", "It's in a log."],
+      ["What's still needed?", "Rotate it."],
+      ["How to check it", "Search the logs."],
+    ] as const) {
+      fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+    }
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(addThreat).toHaveBeenCalledWith("D-1", "TM-0001", {
+        ...{ title: "A key leaks", at: ["D1"], quote: "Analysts read a short summary." },
+        ...{ how: "It's in a log.", missing: "Rotate it.", test: "Search the logs." },
+        ...{ likelihood: "medium", impact: "medium" },
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    press("Sign the threat model");
+    await waitFor(() => {
+      expect(signThreatModel).toHaveBeenCalledWith("D-1", "TM-0001");
+    });
+  });
+
   it("are only for reading for the design's own team", async () => {
     await openPage(sam, withModel({ kept: threatModel() }));
     expect(openTab()).toHaveTextContent("Someone reads names in the logs");
