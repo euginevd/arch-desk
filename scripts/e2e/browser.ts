@@ -43,14 +43,16 @@ export async function clickThrough(
   const menuIs = async (p: Page, items: string) => {
     const links = p.getByRole("navigation", { name: "Main" }).getByRole("link");
     // The first line of each. An item can have a count of what's unread after its name.
-    return (await links.allInnerTexts()).map((each) => each.trim().split("\n")[0]).join() === items;
+    const shown = (await links.allInnerTexts()).map((each) => each.trim().split("\n")[0]).join();
+    if (shown !== items) console.log(`The menu has ${shown}, not ${items}`);
+    return shown === items;
   };
   const long = { timeout: 60_000 };
 
   try {
     await signIn(page, "named-architect");
     check(
-      await menuIs(page, "Home,Reviews,Decisions,AI testing"),
+      await menuIs(page, "Home,Requests,Reviews,Decisions,AI testing"),
       "a reviewer's menu is their own",
     );
     const sam = await (

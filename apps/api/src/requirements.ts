@@ -3,7 +3,7 @@ import { type CaseOption, type CasePage, NOTHING } from "./business-case.ts";
 import type { Answers, CheckPage } from "./early-check.ts";
 
 // The business requirements (docs/requests.md): what the chosen option has to do, in the parts of
-// Reef's own form that a design needs. The analyst starts them inside the business case, and finishes
+// The organisation's own form that a design needs. The analyst starts them inside the business case, and finishes
 // them with the solution architect. Plain code, no AI model.
 
 const Text = (max: number) => z.string().trim().max(max);

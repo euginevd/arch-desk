@@ -104,11 +104,11 @@ describe("switching to a model", () => {
       status: 200,
       body: { inUse: { source: "choice", models: [{ id: HAIKU }], tested: true, message: null } },
     });
-    const { teams } = (await call(ADMIN, "GET", "/agents")).body as {
-      teams: { agents: unknown[] }[];
+    const { groups } = (await call(ADMIN, "GET", "/agents")).body as {
+      groups: { agents: { name: string }[] }[];
     };
-    expect(teams[0]?.agents).toHaveLength(5);
-    expect(teams[0]?.agents[0]).toMatchObject({
+    const shown = groups.flatMap((each) => each.agents);
+    expect(shown.find((each) => each.name === "chief-architect")).toMatchObject({
       model: { id: HAIKU },
       score: { passes: true, designs: 1, runs: 2, sameAgain: { got: 1, of: 1, percent: 100 } },
     });
