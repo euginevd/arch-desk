@@ -14,7 +14,7 @@ import { href } from "../../route";
 import { whenSaid } from "../../when";
 import { agentLabel } from "../design/words";
 import { Roadmap } from "./Roadmap";
-import { dollars, flagsOf, KIND, RESULT, STATUS } from "./words";
+import { dollars, flagsOf, KIND, RESULT, STATUS, tidy } from "./words";
 
 /** "No owner: Rates (RTE)." is a row: what's missing, then where. The codes are on the Systems tab. */
 function pointParts({ kind, text }: PlanOpenPoint): [string, string] {
@@ -34,25 +34,41 @@ function named(where: string) {
   return more > 1 ? `${systems.slice(0, NAMED).join(", ")} and ${String(more)} more` : where;
 }
 
+const Points = ({ points }: { points: readonly PlanOpenPoint[] }) => (
+  <dl className="plan-open">
+    {points.map((point) => {
+      const Icon = POINT[point.kind];
+      const [what, where] = pointParts(point);
+      return (
+        <div key={point.text} className={`plan-point-${point.kind}`}>
+          <dt>
+            <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+            {what}
+          </dt>
+          <dd>{tidy(point.kind === "gap" && what !== "Not known" ? named(where) : where)}</dd>
+        </div>
+      );
+    })}
+  </dl>
+);
+
+/** How many disagreements show before they fold away, so the changes aren't a long scroll down. */
+const DISAGREE = 2;
+
 function OpenPoints({ points }: { points: readonly PlanOpenPoint[] }) {
+  const split = points.filter(({ kind }) => kind === "disagreement");
+  const folds = split.length > DISAGREE;
+  const shown = folds ? points.filter(({ kind }) => kind !== "disagreement") : points;
   return (
     <section aria-labelledby="plan-open">
       <h2 id="plan-open">Settle first</h2>
-      <dl className="plan-open">
-        {points.map((point) => {
-          const Icon = POINT[point.kind];
-          const [what, where] = pointParts(point);
-          return (
-            <div key={point.text} className={`plan-point-${point.kind}`}>
-              <dt>
-                <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
-                {what}
-              </dt>
-              <dd>{point.kind === "gap" && what !== "Not known" ? named(where) : where}</dd>
-            </div>
-          );
-        })}
-      </dl>
+      {shown.length > 0 && <Points points={shown} />}
+      {folds && (
+        <details className="plan-split">
+          <summary>{split.length} points the planners disagree on</summary>
+          <Points points={split} />
+        </details>
+      )}
     </section>
   );
 }

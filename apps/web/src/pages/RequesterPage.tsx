@@ -387,7 +387,7 @@ function Row({ design, task }: { design: DesignSummary; task: TeamTask | undefin
           {refOf(design)} · Submitted {day(design.submittedAt)}
         </small>
       </span>
-      <StageLine stages={stagesOf(design.status)} />
+      <StageLine stages={stagesOf(design.status)} done="Review finished" />
       <span
         className={
           task

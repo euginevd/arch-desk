@@ -213,6 +213,10 @@ function Exceptions({
   );
 }
 
+/** What to do about a threat. It leaves out the remark on what the design doesn't show, when there's more. */
+const toDo = ({ missing, title }: ModelledThreat) =>
+  missing?.replace(/^The diagram and data (?:don't|don’t|do not) [^.]*\.\s+(?=\S)/, "") ?? title;
+
 /** High threats nothing in the design answers. They don't stop a decision, but nobody should miss them. */
 function OpenThreats({
   threats,
@@ -514,7 +518,7 @@ function Form({
               onCondition={(threat) => {
                 const rows = words.conditions.filter((row) => row.text.trim());
                 const key = Math.max(-1, ...rows.map((row) => row.key)) + 1;
-                const text = `${threat.id}: ${threat.missing ?? threat.title}`;
+                const text = `${threat.id}: ${toDo(threat)}`;
                 change({
                   conditions: [
                     ...rows,

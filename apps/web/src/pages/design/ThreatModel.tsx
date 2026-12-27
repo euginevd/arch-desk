@@ -15,6 +15,7 @@ import type { ModelledThreat, ReviewApi, ReviewedDesign, ThreatModel } from "../
 import { threatModelUrl } from "../../api/review";
 import { AgentIcon } from "../../components/AgentIcon";
 import { useChange } from "../../use-loaded";
+import { Markdown } from "./Markdown";
 import { ThreatForm } from "./ThreatForm";
 import { ThreatPicture } from "./ThreatPicture";
 import "./threats.css";
@@ -271,7 +272,9 @@ function Kept({ api, model, page, onDone }: KeptProps) {
           }}
         />
       )}
-      <p className="tm-summary">{model.summary}</p>
+      <div className="tm-summary">
+        <Markdown text={model.summary} />
+      </div>
       <p className="tm-counts">
         {LEVELS.map((level) => {
           const n = threats.filter((each) => each.level === level).length;

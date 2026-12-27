@@ -10,6 +10,7 @@ import {
 } from "@arch-desk/ui";
 import { useState } from "react";
 import type { ReviewBody, Threat, Working } from "../../api";
+import { Markdown } from "../design/Markdown";
 import { OUTCOME } from "./words";
 
 type Decide = (
@@ -86,7 +87,10 @@ export function TestsTab({ body, working, busy, onDecide }: TestsTabProps) {
           <ul>
             {untested.map((each) => (
               <li key={each.threat}>
-                <b>{each.title}</b> {each.why}
+                <details>
+                  <summary>{each.title}</summary>
+                  <Markdown text={each.why} />
+                </details>
               </li>
             ))}
           </ul>

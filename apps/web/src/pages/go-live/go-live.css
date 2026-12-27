@@ -190,8 +190,13 @@
   margin-top: 8px;
 }
 
-.gl-untested b {
-  display: block;
+.gl-untested summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gl-untested .md {
+  margin: 6px 0 4px 16px;
 }
 
 /* ---------- Controls ---------- */

@@ -12,6 +12,12 @@ import { day } from "../../when";
 /** "$420,000". The exact figure from the list, never a rounded one. */
 export const dollars = (amount: number) => `$${amount.toLocaleString("en-AU")}`;
 
+/** A planner's own sentence, with its dates and dollars written as they are on the rest of the page. */
+export const tidy = (text: string) =>
+  text
+    .replace(/\b\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/g, day)
+    .replace(/\b(\d{4,12}) dollars\b/g, (_, amount: string) => dollars(Number(amount)));
+
 export const RESULT: Record<PlanResult, string> = {
   keep: "Keep",
   improve: "Improve",

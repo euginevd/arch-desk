@@ -27,7 +27,14 @@ export function Stages({ stages }: { stages: readonly Stage[] }) {
  * The same on one short line, for a row: "Step 3 of 5: Your response". Between two of them, it says
  * which is next.
  */
-export function StageLine({ stages }: { stages: readonly Stage[] }) {
+export function StageLine({
+  stages,
+  done = "All steps done",
+}: {
+  stages: readonly Stage[];
+  /** What it says once none are left. */
+  done?: string;
+}) {
   const at = stages.findIndex(({ state }) => state === "now" || state === "stopped");
   const now = stages[at];
   const next = stages.find(({ state }) => state === "next");
@@ -43,7 +50,7 @@ export function StageLine({ stages }: { stages: readonly Stage[] }) {
           ? `Step ${String(at + 1)} of ${String(stages.length)}: ${now.name}`
           : next
             ? `Next: ${next.name}`
-            : "All steps done"}
+            : done}
       </small>
     </span>
   );

@@ -125,6 +125,11 @@
   background: var(--bg);
 }
 
+/* It grows with its words, so none are hidden from whoever signs. */
+.sign-page .sign-condition textarea {
+  field-sizing: content;
+}
+
 .sign-page .sign-condition .wide {
   grid-column: 1 / -1;
 }

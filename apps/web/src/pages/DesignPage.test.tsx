@@ -535,7 +535,8 @@ describe("the decision", () => {
     const model = threatModel();
     const [first] = model.threats;
     if (!first) throw new Error("No threat");
-    const threat = { ...first, id: "T-01", level: "high" as const, missing: "Limit each order." };
+    const missing = "The diagram and data don't show a limit. Limit each order.";
+    const threat = { ...first, id: "T-01", level: "high" as const, missing };
     await openPage(
       alex,
       design({

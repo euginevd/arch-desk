@@ -78,6 +78,20 @@
   overflow-wrap: anywhere;
 }
 
+.plan-split {
+  margin-top: 12px;
+}
+
+.plan-split > summary {
+  font-size: var(--text-control);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plan-split > .plan-open {
+  margin-top: 10px;
+}
+
 /* ---------- The roadmap ---------- */
 
 .roadmap {

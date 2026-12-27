@@ -8,7 +8,7 @@ import { designSearch } from "./design-search.ts";
 import { type DesignPage, designView } from "./design-view.ts";
 import type { Seen } from "./desk-answer.ts";
 import { type Decision, designs, TEXT_GONE } from "./designs.ts";
-import { followUp } from "./follow-up.ts";
+import { type ConditionView, followUp } from "./follow-up.ts";
 import { goLivePages } from "./go-live-pages.ts";
 import { home } from "./home.ts";
 import { type Action, can, type Worker } from "./roles.ts";
@@ -101,6 +101,18 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
     if (!(await opensDesign(store, worker, id))) return null;
     return designView(db).open(worker, id, version);
   }
+
+  /** The record never changes, so what has happened to each condition since is said beside it. */
+  const withState = (record: Decision["record"], since: readonly ConditionView[]) =>
+    record.conditions.map((each, at) => {
+      const now = since.find(({ decisionId, n }) => decisionId === record.id && n === at + 1);
+      return {
+        ...each,
+        state: now?.state ?? null,
+        met: now?.done ?? null,
+        waitingForReview: now?.done ? false : now?.evidence.at(-1)?.kind === "evidence",
+      };
+    });
 
   return {
     whats_waiting: tool(
@@ -234,7 +246,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
 
     open_design: tool(
       "designs.read",
-      "One design's review: its state, sections, findings and decision. Each finding has its own source. Use read_section for the design's own words. Leave version out for the latest.",
+      "One design's review: its state, sections, findings and decision, with whether each condition has been met since it was signed. A condition with met filled in is done. Each finding has its own source. Use read_section for the design's own words. Leave version out for the latest.",
       z.strictObject({ design: Id, version: z.number().int().positive().optional() }),
       ({ design }) => `design ${design}`,
       async ({ design, version }, worker) => {
@@ -294,6 +306,12 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
             id: decision.id,
             status: decision.status,
             says: decision.says,
+            ...(full?.record.signature && {
+              conditions: withState(
+                full.record,
+                await followUp(db).conditions(worker.orgId, full.record.designId),
+              ),
+            }),
             decided: decision.decided,
             whyNotSigned: decision.blocks.map((each) => each.message),
             canPrepare: full ? preparable(worker, full, decision.blocks) : [],
@@ -380,16 +398,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
           status: record.status,
           result: DESIGN_RESULT_LABEL[record.result],
           summary: record.summary,
-          conditions: record.conditions.map((each, at) => {
-            // The record never changes, so what has happened since is said beside it.
-            const now = since.find(({ decisionId, n }) => decisionId === record.id && n === at + 1);
-            return {
-              ...each,
-              state: now?.state ?? null,
-              met: now?.done ?? null,
-              waitingForReview: now?.done ? false : now?.evidence.at(-1)?.kind === "evidence",
-            };
-          }),
+          conditions: withState(record, since),
           openPoints: record.openPoints.map((each) => each.text),
           tradeOffs: record.tradeOffs,
           findings: record.findings.map(({ id: finding, title, rule, level, status }) => ({
