@@ -14,6 +14,8 @@ const CaseSummarySchema = z.object({
   writes: z.boolean(),
   /** This person could pick it up. */
   takes: z.boolean(),
+  /** Analysts are switched on, so one of them could write it. */
+  analysts: z.boolean(),
   drafting: z.boolean(),
   /** Its sponsor sent it back. */
   returned: z.boolean(),

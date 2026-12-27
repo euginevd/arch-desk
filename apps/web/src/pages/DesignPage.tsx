@@ -53,7 +53,9 @@ type Tab = "brief" | "findings" | "threats" | "design" | "agents" | "messages" |
 function firstTab(page: ReviewedDesign, architect: boolean, security: boolean): Tab {
   const { review } = page;
   if (!review) return "design";
-  if (architect && security && !unfinished(page) && hasThreats(page)) return "threats";
+  // A threat model that's there to check. Until then the findings come first, for everyone.
+  const model = page.threatModel?.kept;
+  if (architect && security && !unfinished(page) && model && !model.signed) return "threats";
   if (architect) return "brief";
   return ["queued", "running", "stopped"].includes(review.status) ? "agents" : "findings";
 }

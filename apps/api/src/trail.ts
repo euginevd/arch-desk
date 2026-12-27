@@ -40,6 +40,13 @@ const HAS_DESIGN: Record<string, string> = {
   drafted: "A reviewer",
 };
 
+/** An analyst had it when analysts were switched off, so it's back with its sponsor. */
+export const caseLeft = (row: Row, analysts: boolean): boolean =>
+  !analysts &&
+  row.case_status === "open" &&
+  row.writer_id !== null &&
+  row.writer_id !== row.sponsor_id;
+
 /** Null once it closed without being backed. */
 export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[] {
   const { approvals, analysts, designs, projects, builds } = facts;
@@ -72,7 +79,8 @@ export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[
     },
     {
       ...{ phase: 1, name: "Write the business case" },
-      who: row.writer_name ?? (analysts ? "An analyst" : sponsor),
+      who:
+        (caseLeft(row, analysts) ? null : row.writer_name) ?? (analysts ? "An analyst" : sponsor),
       ...{ done: signed || row.case_status === "sent", at: iso(row.case_signed_at) },
     },
     { phase: 1, name: "Sign it", who: sponsor, done: signed, at: iso(row.case_signed_at) },

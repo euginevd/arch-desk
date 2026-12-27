@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   changed,
   covered,
+  changedAll,
+  changedBack,
   isThereOnce,
   joined,
   NOT_KNOWN,
@@ -74,6 +76,19 @@ describe("a change to the words", () => {
     expect(changed(DESIGN + before, change)).toBeNull();
     expect(changed("Nothing", change)).toBeNull();
     expect(isThereOnce("a", "")).toBe(false);
+  });
+
+  it("changes every place that says the same thing, and puts them all back", () => {
+    const text = "It runs overseas.\n\n| Model | Overseas |\n\nDone.";
+    const change = {
+      ...{ before: "It runs overseas.", after: "It runs in Sydney.", under: null },
+      also: [{ before: "| Model | Overseas |", after: "| Model | Sydney |" }],
+    };
+    const made = changedAll(text, change) ?? "";
+    expect(made).toBe("It runs in Sydney.\n\n| Model | Sydney |\n\nDone.");
+    expect(changedBack(made, change)).toBe(text);
+    expect(changedAll("It runs overseas.", change)).toBeNull();
+    expect(changedBack("It runs in Sydney.", change)).toBeNull();
   });
 
   it("is added at the end of its section, or as a section of its own", () => {

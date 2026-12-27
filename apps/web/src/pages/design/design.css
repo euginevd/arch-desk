@@ -736,6 +736,11 @@
   white-space: pre-line;
 }
 
+.md h4 {
+  margin-top: 20px;
+  font-weight: 600;
+}
+
 .md ul {
   padding-left: 20px;
   list-style: disc;

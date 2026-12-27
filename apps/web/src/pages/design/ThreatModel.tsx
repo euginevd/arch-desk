@@ -59,35 +59,10 @@ function Threat({ threat, open, onToggle, onChange }: ThreatProps) {
         )}
         <span className="mono fcard-id">{id}</span>
       </div>
-      <p className="fcard-evidence">
-        <small>Quoted from the design</small>
-        <q>{threat.quote}</q>
+      <p className={open || level === "high" ? "tm-need" : "tm-need tm-need-short"}>
+        <b>{missing ? "Still needed" : "Answered by"}</b>{" "}
+        {missing ?? stops.map((each) => each.control).join(", ")}
       </p>
-      <dl className="kv">
-        <dt>What answers it</dt>
-        <dd>
-          {stops.length ? (
-            <ul>
-              {stops.map((each) => (
-                <li key={`${each.control} ${each.quote}`}>
-                  {each.control}
-                  <small>
-                    <q>{each.quote}</q>
-                  </small>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            "Nothing in the diagram or the data."
-          )}
-        </dd>
-        {missing && (
-          <>
-            <dt>Still needed</dt>
-            <dd>{missing}</dd>
-          </>
-        )}
-      </dl>
       <details
         className="tm-more"
         open={open}
@@ -96,7 +71,28 @@ function Threat({ threat, open, onToggle, onChange }: ThreatProps) {
         }}
       >
         <summary>How it happens, and how to check it</summary>
+        <p className="fcard-evidence">
+          <small>Quoted from the design</small>
+          <q>{threat.quote}</q>
+        </p>
         <dl className="kv">
+          <dt>What answers it</dt>
+          <dd>
+            {stops.length ? (
+              <ul>
+                {stops.map((each) => (
+                  <li key={`${each.control} ${each.quote}`}>
+                    {each.control}
+                    <small>
+                      <q>{each.quote}</q>
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              "Nothing in the diagram or the data."
+            )}
+          </dd>
           <dt>Where</dt>
           <dd>{threat.where}</dd>
           <dt>How it happens</dt>

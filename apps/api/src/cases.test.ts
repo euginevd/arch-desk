@@ -274,6 +274,10 @@ it("gives a case to its sponsor when analysts are switched off, and takes the ro
     setFeature(db, { orgId: "financial-group", feature: "analyst", on, byId: "p-jordan" });
   await turn(false);
   expect((await app.call("p-bridget", "GET", "/requests")).status).toBe(403);
+  // Nobody is told it's still with the analyst, or to leave it for one.
+  const left = (await see("p-ruth", id)).body;
+  expect(left.case).toMatchObject({ writer: null, analysts: false, takes: true });
+  expect(left.trail.find((each) => each.name === "Write the business case")?.who).toBe("Ruth");
   expect((await post("p-ruth", `/${id}/case/take`)).body.case).toMatchObject({ writes: true });
   await turn(true);
   expect((await app.call("p-bridget", "GET", "/requests")).status).toBe(200);

@@ -187,8 +187,13 @@ export function stagePage(
           "Standards it has to follow",
           signed.standards
             .map(({ id, name: title, owner }) => `- ${id}: ${flat(title)}. Ask ${flat(owner)}.`)
-            .join("\n"),
+            .join("\n") || "None by name.",
         ),
+        ...(signed.silent
+          ? [
+              `${String(signed.silent)} more must-meet standards aren't clearly answered in the design, and many won't apply. They're in the Architecture library.`,
+            ]
+          : []),
         "## The signed design",
         // Its headings go one level down, under this one.
         signed.text?.replaceAll(/^(#{1,4}) /gm, "#$1 ") ?? "Its words have been deleted.",

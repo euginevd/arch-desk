@@ -435,7 +435,9 @@ export function BusinessCase({
                   >
                     {request.backs ? "Write it myself" : "Pick it up"}
                   </Button>
-                  {request.backs && <small>Or leave it for an analyst to pick up.</small>}
+                  {request.backs && at.analysts && (
+                    <small>Or leave it for an analyst to pick up.</small>
+                  )}
                 </>
               ) : writes ? (
                 <>
@@ -480,18 +482,20 @@ export function BusinessCase({
                       ? `Sign as ${name}`
                       : `Send it to ${request.sponsor ?? "its sponsor"}`}
                   </Button>
-                  <LinkButton
-                    disabled={change.busy}
-                    onClick={() => {
-                      void change.run(async () => {
-                        await save(mine);
-                        await api.releaseCase(id);
-                        onGone();
-                      });
-                    }}
-                  >
-                    {request.backs ? "Leave it for an analyst" : "Put it back in the queue"}
-                  </LinkButton>
+                  {at.analysts && (
+                    <LinkButton
+                      disabled={change.busy}
+                      onClick={() => {
+                        void change.run(async () => {
+                          await save(mine);
+                          await api.releaseCase(id);
+                          onGone();
+                        });
+                      }}
+                    >
+                      {request.backs ? "Leave it for an analyst" : "Put it back in the queue"}
+                    </LinkButton>
+                  )}
                 </>
               ) : at?.status === "sent" && request.backs ? (
                 <>

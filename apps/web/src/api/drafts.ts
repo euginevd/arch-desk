@@ -56,6 +56,8 @@ const ChangeSchema = z.object({
   /** The words it takes the place of, or null when it only adds. */
   before: z.string().nullable(),
   after: z.string(),
+  /** Other places that say the same thing. */
+  also: z.array(z.object({ before: z.string(), after: z.string() })).default([]),
   under: z.string().nullable(),
 });
 const ToResolveSchema = z.object({

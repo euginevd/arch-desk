@@ -83,7 +83,8 @@
     "1.0.0": "114536fcd766478dec8f5a70f7d7022b1ef1cc1087ffd0e3b7f10f394276443b"
   },
   "finding-answerer": {
-    "1.0.0": "2a1fb0e2bf9e54504d93f93abe9ef787a982d8bdce888b57a85f328bb5cf989e"
+    "1.0.0": "2a1fb0e2bf9e54504d93f93abe9ef787a982d8bdce888b57a85f328bb5cf989e",
+    "1.1.0": "ae5b3b4924c68a63800fd086d7a4038e2e9bcb9eae417aade1b0aef5828d5fae"
   },
   "diagram-redrawer": {
     "1.0.0": "40874b340b669705a105483e9f083f5462f296418e1bc43b4c33cc59c9ce8f71"

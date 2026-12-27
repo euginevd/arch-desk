@@ -667,6 +667,13 @@ describe("resolving the findings", () => {
     expect(says({ after: "Back within 24 hours." }).success).toBe(false);
     expect(says({ before: "Not in it.", after: "New." }).success).toBe(false);
     expect(says({ after: "New.", ask: "Is it?" }).success).toBe(false);
+    // Another place that says the same has to be there, and has to come back out again.
+    const also = (before: string, after: string) =>
+      says({ before: QUOTE, after: FIXED, also: [{ before, after }] }).success;
+    expect(also("Not in it.", "New.")).toBe(false);
+    expect(also(QUOTE, "New.")).toBe(false);
+    expect(also("## Summary", "## Summary again")).toBe(true);
+    expect(also("## Summary", FIXED)).toBe(false);
     expect(says({}).success).toBe(false);
   });
 });

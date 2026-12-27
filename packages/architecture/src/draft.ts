@@ -19,6 +19,15 @@ export interface Drafted {
   >;
 }
 
+/**
+ * The agents' own instructions call each other architects. People here know them as reviewers, and a
+ * solution architect is someone who sends designs in, so that one stays as it was written.
+ */
+const asReviewers = (text: string) =>
+  text
+    .replace(/\b(enterprise|domain|security) architect\b/gi, "$1 reviewer")
+    .replace(/\b(four|no|the|every|each|all) architect(s?)\b/gi, "$1 reviewer$2");
+
 const who = (ref: string) => agentWords(ref);
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const list = (items: string[]) =>
@@ -142,7 +151,7 @@ export function draftFrom(given: {
   return {
     findings: findings.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true })),
     draft: {
-      summary: join.summary,
+      summary: asReviewers(join.summary),
       conditions,
       openPoints,
       result: resultFor(findings),

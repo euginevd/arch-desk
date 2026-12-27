@@ -266,7 +266,12 @@ const answering = (over: Parameters<typeof aFinding>[0] = {}) =>
   });
 
 it("resolves a finding: Desk suggests, they change it, and it goes in", async () => {
-  const change = { before: "It sends names overseas.", after: "It runs in Sydney.", under: "Data" };
+  const change = {
+    before: "It sends names overseas.",
+    after: "It runs in Sydney.",
+    also: [],
+    under: "Data",
+  };
   const fix = answers(answering({ is: "suggested", change }));
   const settleFinding = answers(answering({ is: "done", change }));
   const user = open(answering(), { fix, settleFinding });

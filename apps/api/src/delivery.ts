@@ -1,3 +1,4 @@
+import { verdictsIn } from "@arch-desk/architecture";
 import { designSections } from "@arch-desk/checks";
 import { z } from "zod";
 import { accountable } from "./accountable.ts";
@@ -257,7 +258,10 @@ export interface SignedWords {
   version: number;
   /** Null once its words have been deleted. */
   text: string | null;
+  /** The must-meet rules this design named, met or broke. */
   standards: { id: string; name: string; owner: string }[];
+  /** How many more it doesn't clearly answer. Many won't apply. */
+  silent: number;
 }
 
 /** Everyone with one of these roles, or with this specialty. */
@@ -489,12 +493,22 @@ export function delivery({
       const at = await store.version(orgId, designId, record.versions.design);
       const inForce = record.versions.rules.version;
       const set = inForce === null ? null : await rules(db).version(orgId, inForce);
+      const review = found.reviewId ? await store.review(orgId, found.reviewId) : null;
+      const text = at && !at.textDeletedAt ? at.text : null;
+      // "No AI here" is a way to meet an AI rule, so it only counts when no reviewer found it unsaid.
+      const said = (review?.answers ?? []).map(({ checked }) => verdictsIn(checked));
+      const unsaid = new Set(said.flatMap((each) => each.unclear));
+      const named = new Set([
+        ...(text?.match(/\b[A-Z]{2,}-\d+\b/g) ?? []),
+        ...record.findings.map(({ rule }) => rule),
+        ...said.flatMap((each) => each.met.filter((id) => !unsaid.has(id))),
+      ]);
+      const must = (set?.rules ?? []).filter(({ strength }) => strength === "must");
+      const applies = must.filter(({ id }) => named.has(id));
       return {
-        ...{ decision: record.id, version: record.versions.design },
-        text: at && !at.textDeletedAt ? at.text : null,
-        standards: (set?.rules ?? [])
-          .filter(({ strength }) => strength === "must")
-          .map(({ id, name, owner }) => ({ id, name, owner })),
+        ...{ decision: record.id, version: record.versions.design, text },
+        standards: applies.map(({ id, name, owner }) => ({ id, name, owner })),
+        silent: must.length - applies.length,
       };
     },
 

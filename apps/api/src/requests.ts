@@ -38,7 +38,7 @@ import {
   type DeliveryView,
   managesProjects,
 } from "./delivery.ts";
-import { trailOf, type TrailStep } from "./trail.ts";
+import { caseLeft, trailOf, type TrailStep } from "./trail.ts";
 import { secret, secretJson } from "./vault.ts";
 
 // Requests (docs/requests.md): someone says what the problem is, and the desk asks for what's missing
@@ -75,6 +75,8 @@ export interface CaseSummary {
   writes: boolean;
   /** This person could pick it up. */
   takes: boolean;
+  /** Analysts are switched on, so one of them could write it. */
+  analysts: boolean;
   drafting: boolean;
   /** Its sponsor sent it back. */
   returned: boolean;
@@ -231,7 +233,10 @@ const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
   waits: waitsOn(row, worker),
   asks: asksOf(row, worker),
   case: row.case_status && {
-    ...{ status: row.case_status, writer: row.writer_name, writes: row.writer_id === worker.id },
+    status: row.case_status,
+    writer: caseLeft(row, worker.features.includes("analyst")) ? null : row.writer_name,
+    writes: row.writer_id === worker.id,
+    analysts: worker.features.includes("analyst"),
     ...{ takes: couldTake(row, worker), drafting: row.case_draft === "waiting" },
     returned: row.case_returned === true,
   },

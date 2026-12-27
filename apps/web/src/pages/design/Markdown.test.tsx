@@ -18,6 +18,20 @@ describe("someone else's Markdown", () => {
     expect(container).toHaveTextContent("Picture, not loaded: logo (https://example.org/p.png)");
   });
 
+  it("shows a heading as one, and a line break in a table as a new line", () => {
+    const { container } = render(
+      <Markdown
+        text={
+          "Before\n### What could go wrong\n| A | B |\n| --- | --- |\n| One<br>Two | <b>x</b> |"
+        }
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "What could go wrong" })).toBeVisible();
+    expect(container.querySelectorAll("td br")).toHaveLength(1);
+    expect(container).not.toHaveTextContent("<br>");
+    expect(container).toHaveTextContent("<b>x</b>");
+  });
+
   it("draws lists, tables, quotes and code, and leaves a Mermaid diagram as code", () => {
     const { container } = render(
       <Markdown

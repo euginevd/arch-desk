@@ -1,6 +1,7 @@
 import {
   above,
-  changed,
+  changedAll,
+  changedBack,
   type CopyChange,
   covered,
   documentIn,
@@ -1428,7 +1429,7 @@ export function drafts(
           const made = { ...own, after: input.accept ?? own.after };
           if (!made.after) throw new DesignRefused("wrong", "Write what changes first.");
           // A draft that began as a file keeps its words in one place, so the change goes there.
-          const with_ = changed(body, made);
+          const with_ = changedAll(body, made);
           if (with_ === null) {
             throw new DesignRefused(
               "changed",
@@ -1440,13 +1441,14 @@ export function drafts(
         } else if ("undo" in input) {
           const was = now?.change;
           if (now?.is !== "done" || !was) return;
-          if (!isThereOnce(body, was.after)) {
+          const without = changedBack(body, was);
+          if (without === null) {
             throw new DesignRefused(
               "changed",
               "Those words have changed since, so change them there.",
             );
           }
-          body = body.split(was.after).join(was.before ?? "");
+          body = without;
           next = { is: "suggested", change: was };
         } else if ("todo" in input) next = { ...now, is: "todo" };
         else if ("notKnown" in input) {

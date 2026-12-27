@@ -1244,7 +1244,7 @@ describe("the threats", () => {
       .filter((each) => each.id);
     expect(first).toHaveTextContent("HighText in a case changes what the model doesStill open");
     expect(first).toHaveTextContent("Nothing in the diagram or the data.");
-    expect(first).toHaveTextContent("Still neededA check on what it can send.");
+    expect(first).toHaveTextContent("Still needed A check on what it can send.");
     expect(first).toHaveTextContent("F-01, Customer data goes overseas Open");
     expect(first).toHaveTextContent("ASI01, Agent Goal Hijack");
     expect(second).toHaveTextContent("Answered");

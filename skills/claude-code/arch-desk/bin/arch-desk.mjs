@@ -22877,6 +22877,7 @@ function joinSchema(given) {
 var groupOf = (groups, ref) => groups.findIndex((group) => group.findings.includes(ref));
 
 // packages/architecture/src/draft.ts
+var asReviewers = (text2) => text2.replace(/\b(enterprise|domain|security) architect\b/gi, "$1 reviewer").replace(/\b(four|no|the|every|each|all) architect(s?)\b/gi, "$1 reviewer$2");
 var who = (ref) => agentWords(ref);
 var sentence = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
 var list3 = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;
@@ -22972,7 +22973,7 @@ function draftFrom(given) {
   return {
     findings: findings.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true })),
     draft: {
-      summary: join10.summary,
+      summary: asReviewers(join10.summary),
       conditions,
       openPoints,
       result: resultFor(findings),

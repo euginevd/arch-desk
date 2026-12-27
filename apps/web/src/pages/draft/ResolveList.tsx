@@ -221,7 +221,8 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
       ) : item.is === "done" ? (
         <>
           <Before change={change} />
-          <p className="resolve-after">{change?.after}</p>
+          <p className="resolve-after">{readable(change?.after ?? "")}</p>
+          <Also change={change} />
           <div className="draft-choices">
             <LinkButton
               disabled={busy}
@@ -246,6 +247,7 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
               setWords(event.target.value);
             }}
           />
+          <Also change={change} />
           <div className="draft-choices">
             <Button
               small
@@ -300,6 +302,7 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
           )}
         </>
       )}
+      {way === "write" && <Also change={change} />}
       {way === "write" && (
         <Own
           busy={busy}
@@ -352,12 +355,22 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
   );
 }
 
+/** A table row without its bars, for reading. What goes in the design keeps them. */
+const readable = (text: string) =>
+  text.replace(/^\s*\|(.*)\|\s*$/gm, (_, row: string) =>
+    row
+      .split("|")
+      .map((cell) => cell.trim())
+      .filter(Boolean)
+      .join(", "),
+  );
+
 function Before({ change }: { change: ToResolve["change"] }) {
   return change?.before ? (
     <>
       <p className="resolve-before">
         <span className="visually-hidden">Now: </span>
-        {change.before}
+        {readable(change.before)}
       </p>
       <ArrowDown className="resolve-arrow" size={15} strokeWidth={2} aria-hidden="true" />
     </>
@@ -365,6 +378,28 @@ function Before({ change }: { change: ToResolve["change"] }) {
     <p className="resolve-quiet">
       {change?.under ? `Added under ${change.under}` : "Added to your design"}
     </p>
+  );
+}
+
+/** The other places that say the same thing. They go in, and come back out, with it. */
+function Also({ change }: { change: ToResolve["change"] }) {
+  if (!change?.also.length) return null;
+  return (
+    <div className="resolve-also">
+      <p>
+        {change.also.length === 1
+          ? "This place says the same thing, so it changes too:"
+          : `These ${String(change.also.length)} places say the same thing, so they change too:`}
+      </p>
+      <ul>
+        {change.also.map((each) => (
+          <li key={each.before}>
+            <del>{readable(each.before)}</del>
+            <ins>{readable(each.after)}</ins>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
