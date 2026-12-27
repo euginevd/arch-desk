@@ -4,7 +4,7 @@ import type { PlanDraft, PortfolioPlan } from "../../api";
 import { AgentIcon } from "../../components/AgentIcon";
 import { useChange } from "../../use-loaded";
 import { at, plural } from "../design/words";
-import { isMoving, RESULT, RESULTS } from "./words";
+import { tidy, isMoving, RESULT, RESULTS } from "./words";
 
 interface PlanDecisionProps {
   /** Null while nobody has asked for one. */
@@ -81,7 +81,7 @@ function headline(plan: PortfolioPlan | null, ready: boolean): { title: string; 
       const changes = plan.draft?.roadmap.length ?? 0;
       return {
         title: changes ? `Make ${plural(changes, "change")}.` : "Change nothing.",
-        reason: plan.draft?.summary ?? "",
+        reason: tidy(plan.draft?.summary ?? ""),
       };
     }
     case "sent-back":

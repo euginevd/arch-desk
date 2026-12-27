@@ -139,6 +139,26 @@ export interface Change {
 export const isThereOnce = (text: string, words: string) =>
   words !== "" && text.split(words).length === 2;
 
+/** A change, and the other places that say the same thing, which have to change with it. */
+export interface WholeChange extends Change {
+  also?: readonly { before: string; after: string }[] | undefined;
+}
+
+/** The document with every part of a change made, or null when one of them isn't there any more. */
+export const changedAll = (text: string, { also = [], ...change }: WholeChange): string | null =>
+  also.reduce<string | null>(
+    (now, each) => now && changed(now, { ...each, under: null }),
+    changed(text, change),
+  );
+
+/** The document as it was before, or null when what the change wrote has moved on since. */
+export const changedBack = (text: string, { before, after, also = [] }: WholeChange) =>
+  [{ before: before ?? "", after }, ...also].reduceRight<string | null>(
+    (now, each) =>
+      now !== null && isThereOnce(now, each.after) ? now.split(each.after).join(each.before) : null,
+    text,
+  );
+
 /** The document with one change made, or null when what it changes isn't there any more. */
 export function changed(text: string, { before, after, under }: Change): string | null {
   if (before !== null) {

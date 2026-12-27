@@ -16,8 +16,12 @@ import "./connection.css";
 const LATER = [
   { title: "Sources", names: ["Confluence", "SharePoint"] },
   { title: "Authentication", names: ["SAML"] },
+  { title: "Users and roles", names: ["Microsoft Entra ID", "Okta"] },
   { title: "Ticketing", names: ["Jira", "ServiceNow"] },
   { title: "Notifications", names: ["Slack", "Teams"] },
+  { title: "Finance", names: ["SAP"] },
+  // Only ever whether a live system has serious findings open, with a link.
+  { title: "Security", names: ["Wiz"] },
 ];
 
 /** What arch-desk is hooked up to. The standards' versions are in Rules. */

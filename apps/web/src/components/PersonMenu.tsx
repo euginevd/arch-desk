@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { Me, SessionApi } from "../api";
 import { PROJECT_URL } from "../local";
 import { LIBRARY, PASSKEYS } from "../menu";
+import { seesRequests } from "../pages/early-check/words";
 import { href } from "../route";
 
 const ICON = { size: 18, strokeWidth: 1.6, "aria-hidden": true } as const;
@@ -148,19 +149,24 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
                 {PASSKEYS.label}
               </a>
             )}
-            {me.features.includes("emails") && me.can.includes("designs.read") && (
-              <button
-                data-row
-                type="button"
-                role="switch"
-                aria-checked={emails}
-                onClick={() => void switchEmails()}
-              >
-                <Mail {...ICON} />
-                Email me about designs
-                <small className="person-menu-now">{emails ? "On" : "Off"}</small>
-              </button>
-            )}
+            {me.features.includes("emails") &&
+              (me.can.includes("designs.read") || seesRequests(me)) && (
+                <button
+                  data-row
+                  type="button"
+                  role="switch"
+                  aria-checked={emails}
+                  onClick={() => void switchEmails()}
+                >
+                  <Mail {...ICON} />
+                  {me.can.includes("designs.read")
+                    ? seesRequests(me)
+                      ? "Email me about designs and requests"
+                      : "Email me about designs"
+                    : "Email me about requests"}
+                  <small className="person-menu-now">{emails ? "On" : "Off"}</small>
+                </button>
+              )}
             <button data-row type="button" disabled={busy} onClick={() => void signOut()}>
               <LogOut {...ICON} />
               Sign out

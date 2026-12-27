@@ -11,7 +11,6 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "teams/*",
     "evals"
   ],
   "scripts": {
@@ -22,7 +21,7 @@
     "test": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/results.json && node scripts/readme-counts.ts",
     "readme:counts": "node scripts/readme-counts.ts --write",
     "build": "npm run build -w apps/web",
-    "stub": "npm run stub -w teams/assurance",
+    "stub": "npm run stub -w packages/assurance",
     "review": "node scripts/review.ts",
     "test:review": "node scripts/test-review.ts",
     "agent:release": "node scripts/agent-release.ts",

@@ -43,7 +43,7 @@ export function ListHead({
   note,
 }: {
   title: string;
-  waiting?: number;
+  waiting?: number | undefined;
   note?: string;
 }) {
   return (

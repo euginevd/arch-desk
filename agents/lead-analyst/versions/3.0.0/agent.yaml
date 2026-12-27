@@ -1,0 +1,58 @@
+name: lead-analyst
+version: 3.0.0
+model: claude-sonnet-5-6
+tools:
+  - list_files
+  - read_file
+reads:
+  - task
+  - design
+  - system
+  - results
+limits:
+  steps: 26
+  outputTokens: 12000
+  totalTokens: 400000
+  minutes: 6
+jobs:
+  propose-fixes:
+    tools:
+      - list_files
+      - read_file
+    reads:
+      - findings
+      - system
+    limits:
+      steps: 18
+      outputTokens: 24000
+      totalTokens: 400000
+      minutes: 6
+  choose-tests:
+    reads:
+      - threats
+      - system
+      - tests
+    limits:
+      steps: 4
+      outputTokens: 12000
+      totalTokens: 400000
+      minutes: 6
+  match-controls:
+    reads:
+      - findings
+      - changes
+      - controls
+    limits:
+      steps: 4
+      outputTokens: 12000
+      totalTokens: 400000
+      minutes: 6
+  check-suppliers:
+    reads:
+      - design
+      - rules
+    limits:
+      steps: 4
+      outputTokens: 12000
+      totalTokens: 400000
+      minutes: 6

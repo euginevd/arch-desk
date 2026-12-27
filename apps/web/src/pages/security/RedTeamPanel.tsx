@@ -9,8 +9,8 @@ const TEAMS = {
   reviewers: "Reviewers",
   desk: "Ask the desk",
   writer: "Design writer",
-  portfolio: "Portfolio Team",
-  assurance: "Assurance Team",
+  portfolio: "Planners",
+  assurance: "AI testing",
   "desk-app": "The app itself",
 } as const;
 type Team = keyof typeof TEAMS;

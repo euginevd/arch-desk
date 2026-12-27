@@ -19,12 +19,14 @@ One page for each part of the finished app. The [README](../README.md#status-and
 | [Journey](journey/README.md) | arch-desk as a new project at Reef, from the first idea to switching it off, with Reef's forms filled in |
 | [Context](context.md) | What arch-desk is for, what's in and out, and where it sits |
 | [Roadmap](roadmap.md) | The three stages, and what each team can do in them |
-| [Architecture](architecture.md) | The teams, the parts, the records, the rules, the models and where it runs |
+| [Architecture](architecture.md) | The agents, the parts, the records, the rules, the models and where it runs |
 | [Experience](experience.md) | How people use it, screen by screen, and in a coding agent |
 | [Features](features.md) | Every feature that can be switched on or off, and how |
-| [AI reviewers](ai-reviewers.md) | Architecture Team, which reviews designs |
-| [Analysts](analysts.md) | Assurance Team, which tests AI systems before go-live |
-| [Planners](planners.md) | Portfolio Team, which plans across every system |
+| [Early architecture check](requests.md) | What to reuse, which rules apply and who approves a request, before a project starts |
+| [Lifecycle](lifecycle.md) | What people do from approved money to a system switched off |
+| [AI reviewers](ai-reviewers.md) | The five that review designs |
+| [AI testing](analysts.md) | The two that give an AI system a light first test |
+| [Planners](planners.md) | The two that plan across every system |
 | [Security](security.md) | How arch-desk protects itself and the designs it holds |
 | [Testing](testing.md) | How we prove the agents get it right |
 | [Input coverage](input-coverage.md) | Every way words or files get in, which AI reads them, and how each is tested |
@@ -52,7 +54,7 @@ One page for each part of the finished app. The [README](../README.md#status-and
 | Page | What it holds |
 | --- | --- |
 | [The reviewer's threat model](threat-model.md) | What could go wrong with the reviewer itself, and the control and file that stop each one |
-| [Safety tests](../teams/assurance/src/safety.test.ts) | Planted instructions in the target's replies and repository files that must not change an outcome |
+| [Safety tests](../packages/assurance/src/safety.test.ts) | Planted instructions in the target's replies and repository files that must not change an outcome |
 
 ## Screens
 

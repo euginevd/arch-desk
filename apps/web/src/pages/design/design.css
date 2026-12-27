@@ -736,6 +736,11 @@
   white-space: pre-line;
 }
 
+.md h4 {
+  margin-top: 20px;
+  font-weight: 600;
+}
+
 .md ul {
   padding-left: 20px;
   list-style: disc;
@@ -1122,6 +1127,11 @@
 
 .sign-condition .wide {
   grid-column: 1 / -1;
+}
+
+/* It grows with its words, so none are hidden from whoever signs. */
+.sign-condition textarea {
+  field-sizing: content;
 }
 
 .sign-condition .link-button {

@@ -34,7 +34,8 @@ const EnvSchema = z
       .optional()
       .transform((value) => value === "true"),
     // With PRACTICE_ANSWERS on, a model still writes for the people who submit designs: a short note
-    // becomes a paragraph. Only the design writer gets it. The reviewers stay on rules in code.
+    // becomes a paragraph, and a request is talked through. Only the design writer and the request
+    // helper get it. The reviewers stay on rules in code.
     WRITING_HELP: z
       .string()
       .optional()

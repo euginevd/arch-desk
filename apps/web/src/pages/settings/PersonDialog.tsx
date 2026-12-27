@@ -33,8 +33,10 @@ export function PersonDialog(props: PersonDialogProps) {
   const on = chosen ?? (person?.roles.includes("project_team") ? [] : only);
   const [added, setAdded] = useState<ProjectTeam[]>([]);
   const [newTeam, setNewTeam] = useState("");
+  const [security, setSecurity] = useState(person?.specialties.includes("security") ?? false);
   const [removing, setRemoving] = useState(false);
   const { busy, error, run, setError } = useChange();
+  const reviews = picked.some((role) => ["named_architect", "lead_reviewer"].includes(role));
   const onTeams = picked.includes("project_team");
 
   async function save() {
@@ -42,7 +44,11 @@ export function PersonDialog(props: PersonDialogProps) {
       setError("Pick at least one role.");
       return;
     }
-    const access = { roles: picked, teams: onTeams ? on : [] };
+    const access = {
+      roles: picked,
+      teams: onTeams ? on : [],
+      specialties: reviews && security ? ["security"] : [],
+    };
     await run(async () => {
       if (person) {
         await api.changePerson(person.id, access);
@@ -105,7 +111,7 @@ export function PersonDialog(props: PersonDialogProps) {
 
   return (
     <Dialog
-      title={person ? `Change ${person.name}` : "Add a person"}
+      title={person ? `Change ${person.name}` : "Add a user"}
       onClose={onClose}
       actions={
         <>
@@ -182,6 +188,25 @@ export function PersonDialog(props: PersonDialogProps) {
             </label>
           ))}
         </fieldset>
+        {reviews && (
+          <fieldset className="checks">
+            <legend>Specialises in</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={security}
+                disabled={own}
+                onChange={() => {
+                  setSecurity(!security);
+                }}
+              />
+              <span>
+                Security
+                <small>Checks and signs threat models, and sees every open security risk.</small>
+              </span>
+            </label>
+          </fieldset>
+        )}
         {onTeams && (
           <fieldset className="checks">
             <legend>Project teams</legend>

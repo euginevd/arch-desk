@@ -1,0 +1,5 @@
+# Changelog
+
+## 1.0.0 (2026-12-26)
+
+The first version. It works out what kind of request someone has from their own words, picks which of the organisation's own systems and rules bear on it, helps put a number on the problem, and asks for what's missing, one question at a time. It hasn't been scored.

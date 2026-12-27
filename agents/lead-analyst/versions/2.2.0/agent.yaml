@@ -1,0 +1,16 @@
+name: lead-analyst
+version: 2.2.0
+model: claude-sonnet-5-6
+tools:
+  - list_files
+  - read_file
+reads:
+  - task
+  - design
+  - system
+  - results
+limits:
+  steps: 26
+  outputTokens: 12000
+  totalTokens: 400000
+  minutes: 6

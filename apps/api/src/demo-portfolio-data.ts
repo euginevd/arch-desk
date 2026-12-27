@@ -1,6 +1,6 @@
 import type { Found, Join, Roadmap } from "@arch-desk/portfolio";
 import { running } from "@arch-desk/portfolio";
-import type { System } from "@arch-desk/schemas";
+import type { LibraryPage, System } from "@arch-desk/schemas";
 
 // The demo's list of systems, and what the planners say about it. All of it is made up. It's held to
 // the same checks as a real planner's answer, so no figure here is one the list doesn't give.
@@ -23,6 +23,7 @@ const system = (
   recoveryTier: "2",
   yearlyCost: null,
   endOfLife: null,
+  ...{ planned: null, live: null, phaseOut: null, plan: null },
   design: null,
   path: `systems/${code.toLowerCase()}.md`,
   ...over,
@@ -97,6 +98,23 @@ export const demoSystems = (): System[] => [
     about: "Holds the interest rates. The team opens it with one shared login.",
   }),
 ];
+
+/** What the made-up company does, and which systems do it. */
+export const DEMO_CAPABILITIES: LibraryPage = {
+  id: "capabilities",
+  kind: "capabilities",
+  name: "Business capabilities",
+  about: "What the company does, and the systems behind it.",
+  text: `| Capability | Systems | Current | Target |
+| --- | --- | --- | --- |
+| Accounts | [Core banking](../systems/cor.md), [Banking app](../systems/app.md) | Steady | Strong |
+| Lending | [Lending system](../systems/lnd.md), [Interest rates sheet](../systems/rte.md) | Steady | Strong |
+| Payments | [Overnight payments](../systems/pay.md) | Basic | Steady |
+| Customer service | [Contact centre phones](../systems/phn.md) | Basic | Steady |
+| Records | [Document store](../systems/doc.md), [Letter archive](../systems/arc.md) | Steady | Steady |
+| Reporting | [Reporting](../systems/rpt.md), [Interest rates sheet](../systems/rte.md) | Basic | Steady |`,
+  path: "docs/business.md",
+};
 
 const dateOf = (systems: readonly System[], code: string) =>
   systems.find((each) => each.code === code)?.endOfLife ?? "";

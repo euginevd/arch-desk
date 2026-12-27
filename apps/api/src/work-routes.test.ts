@@ -1,4 +1,4 @@
-// The six roles (#82) and taking in a design (#81), through the API as the web app uses it.
+// The seven roles (#82) and taking in a design (#81), through the API as the web app uses it.
 import * as good from "@arch-desk/schemas/samples";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORK } from "./audiences.ts";
@@ -126,6 +126,11 @@ async function draft(byId: string, status: "open" | "fixed" = "open") {
 }
 
 const PEOPLE: Record<Role, string> = {
+  requester: "p-maeve",
+  sponsor: "p-ruth",
+  analyst: "p-bridget",
+  project_manager: "p-petra",
+  delivery_lead: "p-ravi",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -133,9 +138,58 @@ const PEOPLE: Record<Role, string> = {
 };
 
 describe("the roles", () => {
+  // Everyone but the five who see requests and nothing else.
+  const OUTSIDE = ["requester", "sponsor", "analyst", "project_manager", "delivery_lead"];
+  const STAFF = ROLES.filter((role) => !OUTSIDE.includes(role));
+  const TALKS: Role[] = [...(OUTSIDE as Role[]), "project_team", "lead_reviewer"];
+  const ASKS = TALKS;
+  const SIGNS: Role[] = ["named_architect", "lead_reviewer"];
+  const READS: Role[] = [...TALKS, "named_architect"];
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
-    "GET /home": [...ROLES],
+    "GET /home": STAFF,
+    "GET /requests": READS,
+    "GET /requests/sponsors": ASKS,
+    "GET /requests/:id": READS,
+    "POST /requests": ASKS,
+    "PUT /requests/:id/answers": ASKS,
+    "POST /requests/:id/say": ASKS,
+    "POST /requests/:id/send": ASKS,
+    "POST /requests/:id/reuse": ASKS,
+    "POST /requests/:id/join": ASKS,
+    "POST /requests/:id/withdraw": ASKS,
+    "POST /requests/:id/notes": ASKS,
+    "POST /requests/:id/decide": ["sponsor"],
+    "PUT /requests/:id/case": ["analyst", "sponsor"],
+    "POST /requests/:id/case/take": ["analyst", "sponsor"],
+    "POST /requests/:id/case/release": ["analyst", "sponsor"],
+    "POST /requests/:id/case/draft": ["analyst", "sponsor"],
+    "POST /requests/:id/case/send": ["analyst", "sponsor"],
+    "POST /requests/:id/case/return": ["sponsor"],
+    "POST /requests/:id/case/sign": ["sponsor"],
+    "POST /requests/:id/approvals": ["analyst", "sponsor", "project_manager", "delivery_lead"],
+    "PUT /requests/:id/requirements": ["analyst", "sponsor", "project_team"],
+    "POST /requests/:id/requirements/finish": ["analyst", "sponsor", "project_team"],
+    "POST /requests/:id/design/take": ["project_team"],
+    "POST /requests/:id/design": ["project_team"],
+    "GET /requests/:id/pages/:page": READS,
+    "POST /requests/:id/project/take": ["project_manager"],
+    "POST /requests/:id/build/take": ["delivery_lead"],
+    "POST /requests/:id/changes": ["delivery_lead"],
+    "POST /requests/:id/changes/:change/answer": [
+      ...(["project_team", "named_architect", "lead_reviewer"] as const),
+    ],
+    "PUT /requests/:id/musts/:n": ["project_team", "delivery_lead"],
+    "PUT /designs/:id/threat-models/:model/threats/:threat": SIGNS,
+    "POST /designs/:id/threat-models/:model/threats": SIGNS,
+    "POST /designs/:id/threat-models/:model/sign": SIGNS,
+    "GET /security-risks": SIGNS,
+    "GET /systems": SIGNS,
+    "GET /systems/ai-inventory": SIGNS,
+    "GET /checkups": ["lead_reviewer"],
+    "POST /decisions/:id/checkup": ["lead_reviewer"],
+    "GET /settings/ai-inventory": ["administrator"],
+    "PUT /settings/ai-inventory": ["administrator"],
     "GET /messages": ["project_team"],
     "GET /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
     "POST /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
@@ -210,7 +264,7 @@ describe("the roles", () => {
     "POST /decisions/:id/conditions/:n/done": ["named_architect", "lead_reviewer"],
     "POST /decisions/:id/conditions/:n/ask-more": ["named_architect", "lead_reviewer"],
     "PUT /decisions/:id/conditions/:n/owner": ["named_architect", "lead_reviewer"],
-    "POST /decisions/:id/conditions/:n/evidence": ["project_team"],
+    "POST /decisions/:id/conditions/:n/evidence": ["project_team", "delivery_lead"],
     "GET /designs/:id/conditions": ["project_team", "named_architect", "lead_reviewer"],
     "GET /owners": ["named_architect", "lead_reviewer"],
     "GET /designs/:id/versions/:version/brief": ["named_architect", "lead_reviewer"],
@@ -271,11 +325,11 @@ describe("the roles", () => {
     "POST /settings/project-teams": ["administrator"],
     "PUT /settings/project-teams/:id/reviewer": ["administrator"],
     // Ask the desk. What it may read is held to the person's roles, tool by tool (desk.test.ts).
-    "GET /desk": [...ROLES],
-    "GET /desk/conversations/:id": [...ROLES],
-    "POST /desk/questions": [...ROLES],
-    "POST /desk/questions/:id/stop": [...ROLES],
-    "POST /desk/questions/:id/settle": [...ROLES],
+    "GET /desk": STAFF,
+    "GET /desk/conversations/:id": STAFF,
+    "POST /desk/questions": STAFF,
+    "POST /desk/questions/:id/stop": STAFF,
+    "POST /desk/questions/:id/settle": STAFF,
     // Everyone's own
     "GET /workspace/logo": [...ROLES],
     "GET /passkeys": [...ROLES],
@@ -357,9 +411,9 @@ describe("the roles", () => {
         "POST /drafts/:id/send",
       ].map((route) => [route, ["project_team"] as Role[]]),
     ),
-    "GET /templates": [...ROLES],
-    "GET /templates/:id/markdown": [...ROLES],
-    "GET /templates/:id/word": [...ROLES],
+    "GET /templates": STAFF,
+    "GET /templates/:id/markdown": STAFF,
+    "GET /templates/:id/word": STAFF,
     "GET /standards": ["project_team", "named_architect", "lead_reviewer", "administrator"],
     "GET /library": ["project_team", "named_architect", "lead_reviewer", "administrator"],
     "GET /standards/:rule": ["project_team", "named_architect", "lead_reviewer", "administrator"],
@@ -384,12 +438,17 @@ describe("the roles", () => {
     "PUT /settings/markings": ["administrator"],
   };
 
-  // About 500 requests, so it gets longer than the rest.
+  // About 700 requests, so it gets longer than the rest.
   it("refuses the wrong role on every route there is", async () => {
     const t = setUp();
     const { listed } = workRoutes(t.config, workDeps(t.config, db, null, null, memoryStore()));
     expect(listed.map(({ method, path }) => `${method} ${path}`).sort()).toEqual(
       Object.keys(ALLOWED).sort(),
+    );
+    // Changing a threat model takes the security tag as well as the role.
+    await db.query(
+      "INSERT INTO person_specialties (person_id, org_id, specialty) SELECT unnest($1::text[]), $2, 'security' ON CONFLICT DO NOTHING",
+      [SIGNS.map((role) => PEOPLE[role]), ORG],
     );
     for (const [route, allowed] of Object.entries(ALLOWED)) {
       const [method = "", pattern = ""] = route.split(" ");
@@ -406,7 +465,7 @@ describe("the roles", () => {
         else expect(status, `${route}, ${role}`).toBe(403);
       }
     }
-  }, 60_000);
+  }, 120_000);
 
   it("shows a lead reviewer where each design is, without what's in it", async () => {
     const t = setUp();

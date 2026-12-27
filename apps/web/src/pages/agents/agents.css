@@ -1,4 +1,4 @@
-/* ---------- Agents: how a design is reviewed, and one agent beside it ---------- */
+/* ---------- Agents: every one by phase, and one agent beside them ---------- */
 
 .ag-team {
   display: grid;
@@ -7,102 +7,31 @@
   gap: 14px;
 }
 
-.ag-crews {
-  display: grid;
-  gap: 12px;
+/* One panel for each phase, two across where there's room. */
+.ag-phases {
   min-width: 0;
+  columns: 2 380px;
+  column-gap: 14px;
 }
 
-.ag-flow {
-  padding: 26px 0 30px;
+.ag-phases > * {
+  break-inside: avoid;
+  margin-bottom: 14px;
 }
 
-.ag-top {
+.ag-jobs {
   display: grid;
-  grid-template-columns: 130px minmax(20px, 1fr) 262px minmax(20px, 1fr) 186px;
-  align-items: center;
-}
-
-/* An arrow, with what passes along it written above. */
-.ag-line {
-  position: relative;
-  margin-right: 6px;
-  border-top: 1.5px solid var(--acc);
-}
-
-.ag-line::after {
-  position: absolute;
-  top: -5.5px;
-  right: -6px;
-  border: 5px solid transparent;
-  border-right-width: 0;
-  border-left: 7px solid var(--acc);
-  content: "";
-}
-
-.ag-line small {
-  position: absolute;
-  bottom: 5px;
-  width: 100%;
-  color: var(--ink-3);
-  font-size: var(--text-label);
-  text-align: center;
-}
-
-.ag-top > .ag-node {
-  align-content: center;
-  align-self: stretch;
-}
-
-.ag-person {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 4px;
-  font-size: var(--text-control);
-  text-align: center;
-}
-
-.ag-person b {
-  margin-top: 8px;
-  font-weight: 500;
-}
-
-.ag-person .person-icon {
-  width: 48px;
-  height: 48px;
-}
-
-/* The person's box is unlike an agent's: it's where the decision is made. */
-.ag-person.decides {
-  padding: 14px 12px 13px;
-  border: 1.5px solid var(--acc);
-  border-radius: var(--radius-inner);
-  background: var(--bg);
-}
-
-.ag-decides {
-  margin: 3px 0;
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--acc-tint);
-  color: var(--acc-d);
-  font-size: var(--text-label);
-  font-weight: 500;
-}
-
-.ag-person small,
-.ag-node small {
-  color: var(--ink-2);
-  font-size: var(--text-label);
-  line-height: 1.45;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
 }
 
 .ag-node {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   gap: 12px;
-  padding: 15px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-inner);
   background: var(--bg);
@@ -126,135 +55,15 @@
 
 .ag-node b {
   display: block;
-  font-size: 0.95rem;
+  font-size: var(--text-control);
   font-weight: 600;
 }
 
 .ag-node small {
   display: block;
-  margin-top: 2px;
-}
-
-.ag-node .ag-node-score span {
-  display: block;
-}
-
-.ag-node-score {
-  margin-top: 8px;
-}
-
-.ag-fan {
-  display: block;
-  overflow: visible;
-}
-
-.ag-fan line {
-  stroke-width: 1.5;
-}
-
-/* Handed out is dashed, and what comes back is solid, so colour isn't the only difference. */
-.ag-out line {
-  stroke: var(--acc);
-  stroke-dasharray: 4 4;
-}
-
-.ag-out path {
-  fill: var(--acc);
-}
-
-.ag-back-up line {
-  stroke: var(--ink-3);
-}
-
-.ag-back-up path {
-  fill: var(--ink-3);
-}
-
-.ag-key {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 26px;
-  margin-top: 14px;
   color: var(--ink-2);
   font-size: var(--text-label);
-}
-
-.ag-key li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ag-key li::before {
-  width: 24px;
-  border-top: 1.5px dashed var(--acc);
-  content: "";
-}
-
-.ag-key .returns::before {
-  border-top: 1.5px solid var(--ink-3);
-}
-
-/* A column for each, so every card sits under its own arrow however many there are. */
-.ag-others {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-.ag-others .ag-node {
-  justify-self: center;
-  width: 100%;
-  max-width: 320px;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-}
-
-.ag-desk {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 28px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line-2);
-}
-
-.ag-desk h3 {
-  font-size: var(--text-control);
-  font-weight: 600;
-}
-
-/* Another team's agents, which come in after the design is signed. */
-.ag-later {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 18px;
-  padding-top: 18px;
-  border-top: 1px dashed var(--line-3);
-}
-
-/* Boxes in a row are as tall as the tallest, so their words start at the top. */
-.ag-later .ag-node {
-  align-content: start;
-}
-
-.ag-later p {
-  color: var(--ink-3);
-  font-size: var(--text-label);
-}
-
-.ag-desk p {
-  max-width: 52ch;
-  margin-top: 3px;
-  color: var(--ink-2);
-  font-size: var(--text-small);
-}
-
-.ag-desk .ag-node {
-  flex: none;
-  width: min(100%, 330px);
+  line-height: 1.45;
 }
 
 /* ---------- One agent ---------- */

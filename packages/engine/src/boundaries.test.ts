@@ -1,4 +1,4 @@
-// The lines between the parts: the core never depends on a team or an app, and its code never
+// The lines between the parts: the core never depends on the work built on it, or on an app, and its code never
 // names an organisation.
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -13,11 +13,13 @@ const sources = (folder: string) =>
       text: readFileSync(`${root}${folder}/${path}`, "utf8"),
     }));
 
+const CORE = ["checks", "diagrams", "engine", "schemas", "ui"].map((name) => `packages/${name}`);
+
 describe("the core", () => {
-  it("never imports a team, an app or the test designs", () => {
-    const wrong = sources("packages")
+  it("never imports a review, a plan, an app or the test designs", () => {
+    const wrong = CORE.flatMap(sources)
       .filter(({ text }) =>
-        /from "(@arch-desk\/(architecture|assurance|portfolio|api|web|worker|evals)|[^"]*\/(teams|apps|evals)\/)/.test(
+        /from "(@arch-desk\/(architecture|assurance|portfolio|api|web|worker|evals)|[^"]*\/(architecture|assurance|portfolio|apps|evals)\/)/.test(
           text,
         ),
       )
@@ -26,9 +28,9 @@ describe("the core", () => {
   });
 
   // The engine scores a model on them (#97). Nothing that people reach over the network has them,
-  // and an agent's own team never does.
+  // and the code that runs an agent never does.
   it("leaves the test designs to the engine", () => {
-    const wrong = ["apps/api/src", "apps/web/src", "teams/architecture", "teams/assurance"]
+    const wrong = ["apps/api/src", "apps/web/src", "packages/architecture", "packages/assurance"]
       .flatMap(sources)
       .filter(({ text }) => /from "(@arch-desk\/evals|[^"]*\/evals\/src)/.test(text))
       .map(({ path }) => path);
@@ -36,7 +38,7 @@ describe("the core", () => {
   });
 
   it("never names an organisation in the app's code", () => {
-    const wrong = ["packages", "apps", "teams"]
+    const wrong = ["packages", "apps"]
       .flatMap(sources)
       .filter(
         ({ path, text }) =>

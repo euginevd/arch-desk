@@ -110,8 +110,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   align-content: start;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .ov-agent {
@@ -120,7 +120,7 @@
   align-items: center;
   gap: 9px;
   height: 100%;
-  padding: 10px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-inner);
   color: inherit;

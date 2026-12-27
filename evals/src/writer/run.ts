@@ -1,5 +1,5 @@
 import type { Agent, LanguageModel } from "@arch-desk/engine";
-import { askToFix, askToWrite, writerSetTo } from "../../../apps/api/src/draft-writer.ts";
+import { askToFix, askToWrite, writerCalled } from "../../../apps/api/src/draft-writer.ts";
 import { rewriteDesign } from "../../../apps/api/src/rewrite.ts";
 import type { WriterCase } from "./cases.ts";
 import type { Made } from "./score.ts";
@@ -37,7 +37,7 @@ async function make(each: WriterCase, modelFor: WriterRunOptions["modelFor"]): P
   }
   const saved: Record<string, never> = {};
   const out = await rewriteDesign(each.given.document, {
-    agent: writerSetTo,
+    agent: writerCalled,
     model: modelFor,
     store: { load: () => Promise.resolve(saved), save: () => Promise.resolve() },
     signal: new AbortController().signal,

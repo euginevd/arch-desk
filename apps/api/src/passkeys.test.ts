@@ -191,9 +191,9 @@ describe("the enrol command", () => {
       roles: ["administrator"],
     });
     expect(await enrol(db, { email })).toMatchObject({ name: "Sam Lee" });
-    // From then on people are added in People and roles.
+    // From then on people are added in Users and roles.
     expect(await enrol(db, { email: "new@example.org", name: "New" })).toMatchObject({
-      problem: expect.stringContaining("in People and roles") as string,
+      problem: expect.stringContaining("in Users and roles") as string,
     });
   });
 });

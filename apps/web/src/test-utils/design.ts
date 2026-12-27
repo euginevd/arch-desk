@@ -110,6 +110,8 @@ export const threatModel = (
   askedBy: "Alex",
   writtenAt: "2026-12-20T02:00:00.000Z",
   lockedWith: null,
+  edits: null,
+  signed: null,
   own: false,
   summary: "Most of the risk sits where names leave for the model.",
   assets: [{ id: "A1", name: "Customer names", why: "They're personal.", quote: QUOTE }],

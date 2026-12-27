@@ -1,6 +1,6 @@
 // A full threat model of one design, from start to finish through the API with stand-in agents
 // (#114): asked for, written, shown, downloaded, locked with the decision, and kept.
-import { architect } from "@arch-desk/architecture";
+import { threatModeller } from "@arch-desk/architecture";
 import { type Answers, found, THREATS, threatModelFor } from "@arch-desk/architecture/testing";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,10 +13,11 @@ import { retention, runDaily } from "./retention.ts";
 import { pglite, TEST_VAULT, testPg } from "./testing.ts";
 import { RULE, sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
+import { approvedDesign } from "./go-live-design.ts";
 import { threatsOfDesign } from "./threat-models.ts";
 
 const ORG = "financial-group";
-const WRITER = architect("security-architect").ref;
+const WRITER = threatModeller().ref;
 const DESIGN = `# Case summaries
 
 ## Summary
@@ -116,6 +117,7 @@ describe("a threat model of a reviewed design", () => {
       kept: null,
       asked: null,
       ask: { open: true, says: null },
+      edit: false,
     });
     expect(await threats(id)).toBeNull();
     expect((await file(id)).status).toBe(404);
@@ -332,6 +334,9 @@ describe("the decision", () => {
       },
     });
     expect(await ask(id)).toMatchObject({ status: 409, body: { reason: "decided" } });
+    // AI testing tests for the threats that were signed.
+    const tested = await approvedDesign(db, ORG, decision);
+    expect(tested?.threatModel?.threats.map((each) => each.id)).toEqual(["T-01", "T-02"]);
     const pack = await app.call("p-sam", "GET", `/decisions/${decision}/pack`);
     expect(pack.text).toContain("Text in a case changes what the model does");
     expect(pack.text).toContain(threatModel?.kept?.sha256 ?? "none");

@@ -2,9 +2,9 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-Everything about Portfolio Team: who's in it, how it works and what it produces. It looks after every system an organisation runs, not one design at a time, and it gets built last.
+The two agents that plan across every system: what each does, how they work and what they produce. They look at every system an organisation runs, not one design at a time.
 
-![Every system goes in, one signed plan comes out. How Portfolio Team plans across every system](images/planners.svg)
+![Every system goes in, one signed plan comes out. How the plan is made](images/planners.svg)
 
 ## 1. Agents
 
@@ -27,7 +27,7 @@ The steps are *proposed*, apart from the list coming from Git and who signs. The
 
 The planners use only the costs and dates they're given. A missing one is listed as a gap, never guessed. Code checks each answer, and refuses a figure or a date that isn't in the list.
 
-Limits, handoffs and failures work as they do for Architecture Team ([AI reviewers 1.1](ai-reviewers.md#11-limits), [2.2](ai-reviewers.md#22-handoffs) and [2.3](ai-reviewers.md#23-failures)). A gap in the list goes into the plan, but an agent that fails twice stops it.
+Limits, handoffs and failures work as they do for a design review ([AI reviewers 1.1](ai-reviewers.md#11-limits), [2.2](ai-reviewers.md#22-handoffs) and [2.3](ai-reviewers.md#23-failures)). A gap in the list goes into the plan, but an agent that fails twice stops it.
 
 ## 3. Skills
 
@@ -67,4 +67,4 @@ The day before, on five lists, both had missed one mark: the same result each ti
 
 ## 7. Retired planners
 
-Before 25 December 2026 there were five: the application, technology, cost and roadmap planners, and the lead. Their files are in `teams/portfolio/retired/`, as they were released, because saved plans name them. They never run again. A plan that stopped before the change starts again when it's told to carry on.
+Before 25 December 2026 there were five: the application, technology, cost and roadmap planners, and the lead. Their files are in `agents/retired/`, as they were released, because saved plans name them. They never run again. A plan that stopped before the change starts again when it's told to carry on.

@@ -80,7 +80,7 @@ export interface Upload {
 /** A blueprint or the roadmap, to read in the library. */
 export const LibraryPageSchema = z.object({
   id: z.string(),
-  kind: z.enum(["blueprint", "roadmap"]),
+  kind: z.enum(["blueprint", "roadmap", "capabilities"]),
   name: z.string(),
   about: z.string(),
   text: z.string(),

@@ -145,7 +145,7 @@ export function Messages(props: MessagesProps) {
   const loadWrote = useCallback(() => api.messages(page.id), [api, page.id]);
   const { data: wrote, error, reload } = useLoaded(loadWrote);
   usePoll(reload, wrote !== null, EVERY_MS);
-  const comments = useComments(api, page, onRead, may.comments);
+  const comments = useComments(api, page, onRead);
 
   // Seeing them here is reading them.
   const last = wrote?.some((each) => each.unread) ? wrote.at(-1)?.id : undefined;

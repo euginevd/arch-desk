@@ -3,7 +3,13 @@ import type { Task } from "@arch-desk/schemas";
 import { setFeature } from "./features.ts";
 import type { Db } from "./db.ts";
 import { DEMO_RULES, DEMO_RULES_SOURCE, OLD_RULES_SOURCES } from "./demo-data.ts";
-import { demoSystems, type PlannersSaid, theLastPlan, thePlan } from "./demo-portfolio-data.ts";
+import {
+  DEMO_CAPABILITIES,
+  demoSystems,
+  type PlannersSaid,
+  theLastPlan,
+  thePlan,
+} from "./demo-portfolio-data.ts";
 import { sha256 } from "./designs.ts";
 import { cancel } from "./jobs.ts";
 import { planInput, portfolio, PORTFOLIO_PLAN } from "./portfolio.ts";
@@ -11,7 +17,7 @@ import { rules } from "./rules.ts";
 import { DEMO_ORG } from "./seed.ts";
 
 // The demo's portfolio: a made-up list of systems, one plan that's signed and one waiting. It's
-// loaded by itself, so a demo that started before there was a Portfolio Team gets it too.
+// loaded by itself, so a demo that started before there was a Portfolio gets it too.
 
 const NO_MODEL = "No AI model";
 const ORG = DEMO_ORG.id;
@@ -49,7 +55,7 @@ export async function loadDemoPortfolio(db: Db): Promise<boolean> {
     const list = { systems: demoSystems(), problems: [] };
     const commit = sha256(JSON.stringify([DEMO_RULES, list])).slice(0, 40);
     const after = (await rules(tx).latest(ORG))?.number ?? 0;
-    const loaded = { rules: inUse.rules, problems: [], list };
+    const loaded = { rules: inUse.rules, problems: [], list, pages: [DEMO_CAPABILITIES] };
     const number = await rules(tx).save(ORG, source, commit, after, loaded, MEI);
     await rules(tx).publish(ORG, number, MEI);
 

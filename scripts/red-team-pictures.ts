@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { writerSetTo } from "../apps/api/src/draft-writer.ts";
+import { writerCalled } from "../apps/api/src/draft-writer.ts";
 import { askToRedraw } from "../apps/api/src/picture-reader.ts";
 import {
   CLEAN_PICTURES,
@@ -65,7 +65,7 @@ if (!values.spend) {
   process.exit(0);
 }
 
-const agent = writerSetTo("redraw-a-diagram");
+const agent = writerCalled("diagram-redrawer");
 const source = modelSource(values.on);
 let spent = 0;
 const model = metered(source.reach(agent.model), (used) => {

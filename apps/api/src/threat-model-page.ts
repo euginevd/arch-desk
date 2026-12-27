@@ -94,8 +94,9 @@ const madeUp = (kept: Pick<KeptThreatModel, "ranOn">) => /^(No AI model|Made up)
 
 const facts = (kept: Omit<KeptThreatModel, "decision" | "designId" | "version">) => `
   <dl>
-    <dt>Threat model</dt><dd>${esc(kept.id)}, asked for by ${esc(kept.askedBy)}</dd>
+    <dt>Threat model</dt><dd>${esc(kept.id)}, ${kept.edits ? `${esc(kept.edits)} as changed by` : "asked for by"} ${esc(kept.askedBy)}</dd>
     <dt>Written by</dt><dd>${esc(kept.writtenBy)}${madeUp(kept) ? "" : ` on ${esc(kept.ranOn)}`}, ${esc(day(kept.writtenAt))}</dd>
+    ${kept.signed ? `<dt>Checked by</dt><dd>${esc(kept.signed.by)}, ${esc(day(kept.signed.at))}</dd>` : ""}
     <dt>SHA-256</dt><dd><code>${esc(kept.sha256)}</code></dd>
   </dl>
   <p class="small">${

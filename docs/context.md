@@ -40,7 +40,7 @@ These docs are a solution architecture. They link to what's set above them, and 
 ## 1. Project
 
 - **What it is:** an open source project. An organisation runs it for itself, and anyone can try the worked example.
-- **What comes out:** a decision record with the findings, the reasons, the rules used and a named signature. An AI system gets a second one, for go-live. Portfolio Team adds a signed plan for the whole organisation.
+- **What comes out:** a decision record with the findings, the reasons, the rules used and a named signature. An AI system gets a second one, for go-live. Portfolio adds a signed plan for the whole organisation.
 
 ### 1.1 Ways in
 
@@ -63,9 +63,9 @@ There are three, and an organisation picks the one that suits it:
 
 ### 1.3 Teams
 
-- **Architecture Team:** the core, with intake, the decision record and the sign-off. Any team can be switched off, as long as one stays on.
-- **Assurance Team:** an add-on that each organisation switches on if it needs it. It uses the same designs, rules and records, but testing before go-live isn't part of the design review.
-- **Portfolio Team:** a second add-on, switched on the same way. It looks at every system at once, not one design at a time.
+- **Design review:** the core, with intake, the decision record and the sign-off. It can be switched off, as long as Requests, AI testing or Portfolio stays on.
+- **AI testing:** an add-on that each organisation switches on if it wants a light first test of its AI systems. It uses the same designs, rules and records, but testing before go-live isn't part of the design review.
+- **Portfolio:** a second add-on, switched on the same way. It looks at every system at once, not one design at a time.
 
 *Proposed:* an add-on team can add findings, but can't sign, or change a decision record.
 
@@ -80,7 +80,7 @@ Goals:
 - **Faster reviews:** the reviewer opens a design that's already read, checked and written up, which leaves more of the week for strategy.
 - **One standard:** every design is checked against the same rules in the same way.
 - **Proof for auditors:** they can trace a decision to a rule, the evidence and the person who signed.
-- **Room to grow:** new agents and teams are added without rebuilding the core.
+- **Room to grow:** new agents and phases are added without rebuilding the core.
 
 Top risks, each with its answer:
 

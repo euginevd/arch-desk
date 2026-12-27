@@ -246,7 +246,7 @@ it("is sent once it's ready", async () => {
   // Nothing says it has begun until the server does.
   expect(within(box).getAllByText("Waiting")).toHaveLength(5);
   expect(within(box).getByRole("link", { name: "View progress" })).toHaveFocus();
-  expect(send).toHaveBeenCalledExactlyOnceWith("a", later);
+  expect(send).toHaveBeenCalledExactlyOnceWith("a", later, null);
 });
 
 it("deletes one only when they say so twice", async () => {
@@ -266,7 +266,12 @@ const answering = (over: Parameters<typeof aFinding>[0] = {}) =>
   });
 
 it("resolves a finding: Desk suggests, they change it, and it goes in", async () => {
-  const change = { before: "It sends names overseas.", after: "It runs in Sydney.", under: "Data" };
+  const change = {
+    before: "It sends names overseas.",
+    after: "It runs in Sydney.",
+    also: [],
+    under: "Data",
+  };
   const fix = answers(answering({ is: "suggested", change }));
   const settleFinding = answers(answering({ is: "done", change }));
   const user = open(answering(), { fix, settleFinding });

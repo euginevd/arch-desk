@@ -225,7 +225,7 @@ function titleDetails(all: readonly Piece[]): Rewrite["details"] {
 }
 
 /** The design writer's jobs that this needs. */
-export type RewriteJob = "sort-a-document" | "rewrite-a-section";
+export type RewriteJob = "document-sorter" | "section-rewriter";
 export interface RewriteOptions {
   agent: (job: RewriteJob) => Agent;
   model: (agent: Agent) => LanguageModel;
@@ -298,7 +298,7 @@ export async function rewriteDesign(
     await inTurns(sorting, async (batch, i) => {
       const { places, details: found } = await step(
         `sort-${String(i)}`,
-        "sort-a-document",
+        "document-sorter",
         {
           sections: OUTLINE.map(({ id, heading, guide }) => ({ id, heading, guide })),
           pieces: batch.map(asBlock),
@@ -340,7 +340,7 @@ export async function rewriteDesign(
       for (const [i, batch] of turns.entries()) {
         const answer = await step(
           `${section.id}-${String(i)}`,
-          "rewrite-a-section",
+          "section-rewriter",
           {
             section: {
               heading: section.heading,
@@ -367,7 +367,7 @@ export async function rewriteDesign(
     return {
       ok: true,
       rewritten: together(original, all, placed, written, leftBy, details),
-      by: opts.agent("rewrite-a-section").ref,
+      by: opts.agent("section-rewriter").ref,
       ...{ model, tokens },
     };
   } catch (error) {

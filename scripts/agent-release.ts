@@ -1,27 +1,27 @@
 /**
- * npm run agent:release -- <team>/<agent> <major|minor|patch> "what changed and why"
- * npm run agent:release -- <team>/<agent> first
+ * npm run agent:release -- <agent> <major|minor|patch> "what changed and why"
+ * npm run agent:release -- <agent> first
  *
- * The app's own agents are in apps/api/agents, and their team is "app": app/desk-assistant.
- *
- * Releases the changes you've made to an agent's files as its next version. It sets the version
- * in agent.yaml, adds the line to CHANGELOG.md and keeps a copy to go back to. "first" releases
- * a new agent at the version it has. docs/architecture.md 3.1 says which level a change needs.
+ * Releases the changes you've made to an agent's files, in agents/<agent>, as its next version. It
+ * sets the version in agent.yaml, adds the line to CHANGELOG.md and keeps a copy to go back to.
+ * "first" releases a new agent at the version it has. docs/architecture.md 3.1 says which level a
+ * change needs.
  */
-import { fileURLToPath } from "node:url";
-import { type Level, loadTeam, releaseAgent } from "../packages/engine/src/agents/index.ts";
+import {
+  AGENTS_FOLDER,
+  type Level,
+  loadTeam,
+  releaseAgent,
+} from "../packages/engine/src/agents/index.ts";
 
-const [target = "", level = "", why] = process.argv.slice(2);
-const [, team, name] = /^([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(target) ?? [];
-if (!team || !name || !["first", "major", "minor", "patch"].includes(level)) {
+const [name = "", level = "", why] = process.argv.slice(2);
+if (!/^[a-z][a-z0-9-]*$/.test(name) || !["first", "major", "minor", "patch"].includes(level)) {
   console.error(
-    'Use: npm run agent:release -- <team>/<agent> <first|major|minor|patch> "what changed and why"',
+    'Use: npm run agent:release -- <agent> <first|major|minor|patch> "what changed and why"',
   );
   process.exit(1);
 }
-const folder = fileURLToPath(
-  new URL(team === "app" ? "../apps/api/agents" : `../teams/${team}`, import.meta.url),
-);
+const folder = AGENTS_FOLDER;
 try {
   const agent = releaseAgent({
     folder,

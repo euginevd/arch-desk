@@ -29,8 +29,8 @@ export function AuditorPack({ signed, error }: AuditorPackProps) {
     <Panel title="Auditor pack" className="gov-pack">
       <p className="muted small">
         One zip of the decisions signed in a period: the list, each evidence pack as it was at
-        signing, and fingerprints to check them by. Go-live decisions aren&apos;t in it. Each
-        download is logged.
+        signing, and fingerprints to check them by. It has design decisions only. Each download is
+        logged.
       </p>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!signed && !error && <Loading>Counting the signed decisions…</Loading>}

@@ -15,6 +15,7 @@ const work = (over: Partial<Work> = {}): Work => ({
   exceptions: [],
   conditions: [],
   pattern: null,
+  checkups: [],
   goLive: [],
   figures: { underWay: 0, stuck: 0, withTeams: 0, exceptionsEnding: 0, signedThisMonth: 0 },
   ...over,

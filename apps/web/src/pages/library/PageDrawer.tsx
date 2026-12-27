@@ -29,7 +29,13 @@ export function partsOf(text: string): { heading: string | null; text: string }[
   return parts.filter((each) => each.heading ?? each.text.trim());
 }
 
-/** A blueprint or the roadmap. There's nothing to edit: it changes in its own file. */
+const TITLE: Record<LibraryPage["kind"], string> = {
+  blueprint: "Blueprint",
+  roadmap: "Roadmap",
+  capabilities: "Capabilities",
+};
+
+/** A blueprint, the roadmap or the capability map. There's nothing to edit: it changes in its own file. */
 export function PageDrawer({
   page,
   onClose,
@@ -38,7 +44,7 @@ export function PageDrawer({
   onClose: () => void;
 }) {
   return (
-    <Drawer title={page?.kind === "roadmap" ? "Roadmap" : "Blueprint"} onClose={onClose}>
+    <Drawer title={TITLE[page?.kind ?? "blueprint"]} onClose={onClose}>
       {!page && <ErrorNotice>That page isn&apos;t in the library now.</ErrorNotice>}
       {page && (
         <div className="library-page">

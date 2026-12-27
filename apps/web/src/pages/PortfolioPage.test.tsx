@@ -4,6 +4,7 @@ import { ApiError, type Portfolio, type PortfolioApi, type PortfolioPlan } from 
 import { at, openApp, someone } from "../test-utils/open";
 import { plan, portfolio, running, signed, system } from "../test-utils/portfolio";
 import { placed } from "./portfolio/words";
+import { tidy } from "./portfolio/words";
 
 const TEAMS = ["assurance-team", "portfolio-team"];
 const alex = someone("named_architect", { features: TEAMS });
@@ -64,6 +65,13 @@ describe("a plan to sign", () => {
     expect(screen.getByText("No owner", { selector: "dt" })).toBeVisible();
     expect(screen.getByText("$160,000, 1 not known")).toBeVisible();
     expect(aside().getByText("Signing locks it, with 1 gap still open.")).toBeVisible();
+  });
+
+  it("writes a planner's dates and dollars as the page does", () => {
+    expect(tidy("115444000 dollars a year, by 2027-09-22.")).toBe(
+      "$115,444,000 a year, by 22 Sept 2027.",
+    );
+    expect(tidy("D-0001 has 22 systems.")).toBe("D-0001 has 22 systems.");
   });
 
   it("shows each change in order, with who owns it and what it waits for", async () => {

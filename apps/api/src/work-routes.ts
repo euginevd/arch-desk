@@ -32,6 +32,7 @@ import { redTeamRoutes } from "./red-team.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
+import { requestRoutes } from "./request-routes.ts";
 import { featureFor, featureOf, onSubscription } from "./features.ts";
 import { emailRoutes } from "./email-routes.ts";
 import { featureRoutes } from "./feature-routes.ts";
@@ -154,10 +155,18 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     };
     routes.get("/test-accounts", async (c) => {
       const people = await Promise.all(
-        TEST_ACCOUNTS.map(async ({ key, personId }) => {
+        TEST_ACCOUNTS.map(async ({ key, personId, needs }) => {
           const worker = await starter(personId);
-          return worker
-            ? [{ key, role: rolesOf(worker.roles), name: worker.name, company: worker.orgName }]
+          return worker && (!needs || needs.some((each) => worker.features.includes(each)))
+            ? [
+                {
+                  key,
+                  job: jobOf(personId, worker.roles, config),
+                  specialties: worker.specialties,
+                  name: worker.name,
+                  company: worker.orgName,
+                },
+              ]
             : [];
         }),
       );
@@ -305,6 +314,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   gateRoutes(on, deps.db);
   redTeamRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
+  requestRoutes(on, deps);
   portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules, sending.startWaiting);
   standardsRoutes(on, deps.db, deps.rules);
@@ -349,7 +359,20 @@ const jobOf = (id: string, roles: readonly Role[], config: Config) =>
 
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
 const me = (
-  { id, name, email, orgName, roles, teams, features, logo, named, workLogin, emails }: Worker,
+  {
+    id,
+    name,
+    email,
+    orgName,
+    roles,
+    teams,
+    features,
+    logo,
+    named,
+    workLogin,
+    emails,
+    specialties,
+  }: Worker,
   config: Config,
 ) => ({
   name,
@@ -359,6 +382,8 @@ const me = (
   named,
   logo: logo && `${WORK.prefix}/workspace/logo?v=${logo.slice(0, 12)}`,
   roles,
+  /** What they specialise in as a reviewer, such as security. */
+  specialties,
   teams,
   features,
   can: allowed(roles),

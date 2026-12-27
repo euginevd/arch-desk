@@ -213,7 +213,13 @@ describe("an email", () => {
   });
 
   it("keeps a name from adding a line to the subject", () => {
-    const row = { kind: "changes", detail: {}, by: null, design_id: "D-1" } as const;
+    const row = {
+      kind: "changes",
+      detail: {},
+      by: null,
+      design_id: "D-1",
+      request_id: null,
+    } as const;
     const to = { name: "Sam", email: "sam@example.org", roles: ["project_team" as const] };
     const { subject } = letterFor({ ...row, design: "A\r\nBcc: x@example.org" }, to, DESK);
     expect(subject).toBe("Changes requested: A Bcc: x@example.org");

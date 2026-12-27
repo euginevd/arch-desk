@@ -8,9 +8,9 @@
     "packages/schemas",
     "packages/checks",
     "packages/diagrams",
-    "teams/architecture",
-    "teams/assurance",
-    "teams/portfolio",
+    "packages/architecture",
+    "packages/assurance",
+    "packages/portfolio",
     "skills",
     "eslint.config.js",
     "vitest.config.ts"

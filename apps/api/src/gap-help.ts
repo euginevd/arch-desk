@@ -208,6 +208,8 @@ export function suggested(
   const seen = new Set<string>();
   const best = all
     .map((each, at) => ({ ...each, at }))
+    // A rule's own name says nothing about this design, except in the part that's about the rules.
+    .filter(({ quote }) => section === "security" || !/\([A-Z]{2,}-\d+\)\W*$/.test(quote))
     .filter(({ quote, score }) => score > 0 && !seen.has(quote) && seen.add(quote))
     .sort((a, b) => b.score - a.score || a.at - b.at)
     .slice(0, MOST)

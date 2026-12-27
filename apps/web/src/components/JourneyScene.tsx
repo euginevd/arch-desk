@@ -1,8 +1,8 @@
+import { Clock, Copy, Recycle, Route, ScrollText } from "lucide-react";
 import {
   DesignSheet,
   type Point,
-  REVIEWERS,
-  SceneAgent,
+  SceneCheck,
   SceneFrame,
   SceneGroup,
   ScenePerson,
@@ -10,42 +10,49 @@ import {
 } from "./scene";
 import { between, useSceneClock } from "./scene-clock";
 
-// The Requester portal's sign-in picture. A design leaves Sam and each AI reviewer lights up as it
-// gets there. Security asks a question, Sam answers, the Chief brings the findings together, and
-// Alex makes the decision. With reduced motion it stays on the signed moment.
+// The Requester portal's sign-in picture. A request leaves Maeve and each check lights up as it gets
+// there. The desk asks what it takes today, Maeve answers, the path comes together, and Ruth decides.
+// With reduced motion it stays on the moment it's backed.
 
-const SAM: Point = [84, 372];
-const ALEX: Point = [676, 372];
+const MAEVE: Point = [84, 372];
+const RUTH: Point = [676, 372];
 const BENDS: readonly [Point, Point] = [
   [190, 156],
   [570, 156],
 ];
-const PATH = `M${SAM.join(" ")} C${BENDS.map((each) => each.join(" ")).join(" ")} ${ALEX.join(" ")}`;
+const PATH = `M${MAEVE.join(" ")} C${BENDS.map((each) => each.join(" ")).join(" ")} ${RUTH.join(" ")}`;
 
-/** A point on the path, from 0 at Sam to 1 at Alex. */
+/** A point on the path, from 0 at Maeve to 1 at Ruth. */
 function pointAt(t: number): Point {
   const u = 1 - t;
   const on = (axis: 0 | 1) =>
-    u ** 3 * SAM[axis] +
+    u ** 3 * MAEVE[axis] +
     3 * u * u * t * BENDS[0][axis] +
     3 * u * t * t * BENDS[1][axis] +
-    t ** 3 * ALEX[axis];
+    t ** 3 * RUTH[axis];
   return [on(0), on(1)];
 }
 
 const STEPS_ALONG = 200;
 const POINTS = Array.from({ length: STEPS_ALONG + 1 }, (_, index) => pointAt(index / STEPS_ALONG));
 
-/** The AI reviewers sit in a row over the curve. The design reaches each one straight below it. */
-const STOPS_AT = REVIEWERS.map(([agent], index) => {
+/** What's looked at, in a row over the curve. The request reaches each one straight below it. */
+const CHECKS = [
+  ["Duplicates", Copy],
+  ["Reuse", Recycle],
+  ["Rules", ScrollText],
+  ["Cost today", Clock],
+  ["Path", Route],
+] as const;
+const STOPS_AT = CHECKS.map(([name, Icon], index) => {
   const x = 164 + index * 108;
-  return { agent, x, at: POINTS.findIndex((point) => point[0] >= x) / STEPS_ALONG };
+  return { name, Icon, x, at: POINTS.findIndex((point) => point[0] >= x) / STEPS_ALONG };
 });
 // It starts and ends beside a person, not on top of them.
 const FROM = 0.1;
 const TO = 0.89;
 const ASKS = STOPS_AT[3]?.at ?? 0.6;
-const CHIEF = STOPS_AT[4]?.at ?? 0.8;
+const PATH_AT = STOPS_AT[4]?.at ?? 0.8;
 
 // When each part starts, in milliseconds.
 const LEAVES = 1500;
@@ -53,23 +60,23 @@ const STOPS = 5200;
 const ANSWERS = 7400;
 const ANSWERED = 9000;
 const GOES_ON = 10_600;
-const CHIEF_HAS = 11_600;
-const CHIEF_DONE = 13_600;
+const PATH_READ = 11_600;
+const PATH_DONE = 13_600;
 const ARRIVES = 14_600;
 const SIGNS = 16_800;
 const SIGNED = 17_900;
 const LOOP = 21_000;
 
 const STEPS = [
-  { until: LEAVES, says: "Sam submits a solution design" },
-  { until: STOPS, says: "AI reviewers check it against the standards" },
-  { until: ANSWERS, says: "Security reviewer requests clarification" },
-  { until: ANSWERED, says: "Sam explains how payment references are protected" },
-  { until: CHIEF_HAS, says: "Security reviewer accepts the answer" },
-  { until: CHIEF_DONE, says: "Chief reviewer brings the findings together" },
-  { until: SIGNS, says: "Review complete. Alex has a decision to make." },
-  { until: SIGNED, says: "Alex signs the decision" },
-  { until: LOOP, says: "Decision signed. Sam can go ahead." },
+  { until: LEAVES, says: "Maeve says what she'd like to change" },
+  { until: STOPS, says: "The desk looks at past requests, what we have and the rules" },
+  { until: ANSWERS, says: "The desk asks how long it takes today" },
+  { until: ANSWERED, says: "Maeve says how often it comes up" },
+  { until: PATH_READ, says: "The desk works out the hours a year" },
+  { until: PATH_DONE, says: "The page shows who has to agree next" },
+  { until: SIGNS, says: "It's with Ruth. She has a decision to make." },
+  { until: SIGNED, says: "Ruth backs it" },
+  { until: LOOP, says: "Backed, and ready for a business case" },
 ];
 
 export function JourneyScene() {
@@ -77,8 +84,8 @@ export function JourneyScene() {
   const along =
     FROM +
     (ASKS - FROM) * between(now, LEAVES, STOPS) +
-    (CHIEF - ASKS) * between(now, GOES_ON, CHIEF_HAS) +
-    (TO - CHIEF) * between(now, CHIEF_DONE, ARRIVES);
+    (PATH_AT - ASKS) * between(now, GOES_ON, PATH_READ) +
+    (TO - PATH_AT) * between(now, PATH_DONE, ARRIVES);
   const [x, y] = pointAt(along);
   const [atX, atY] = pointAt(ASKS);
   const asking = now >= STOPS && now < ANSWERED;
@@ -95,21 +102,26 @@ export function JourneyScene() {
           strokeDashoffset={1 - trailAt(along)}
         />
         {asking && now >= ANSWERS && (
-          <path className="journey-answer" d={`M${SAM.join(" ")} L${String(atX)} ${String(atY)}`} />
+          <path
+            className="journey-answer"
+            d={`M${MAEVE.join(" ")} L${String(atX)} ${String(atY)}`}
+          />
         )}
       </svg>
-      <SceneGroup at={[380, 20]}>AI architecture reviewers</SceneGroup>
+      <SceneGroup at={[380, 20]}>Checked before anyone is asked</SceneGroup>
       {STOPS_AT.map((each) => (
-        <SceneAgent
-          key={each.agent}
-          agent={each.agent}
+        <SceneCheck
+          key={each.name}
+          icon={<each.Icon strokeWidth={1.7} />}
           at={[each.x, 78]}
           lit={now >= LEAVES && along >= each.at - 0.005}
           asks={asking && each.at === ASKS}
-        />
+        >
+          {each.name}
+        </SceneCheck>
       ))}
-      <ScenePerson name="Sam" does="Requester" at={SAM} />
-      <ScenePerson name="Alex" does="Human reviewer" at={ALEX} signs />
+      <ScenePerson name="Maeve" does="Asks" at={MAEVE} />
+      <ScenePerson name="Ruth" does="Executive sponsor" at={RUTH} signs />
       <svg className="journey-front" viewBox={VIEW}>
         <g transform={`translate(${x.toFixed(1)} ${(y - 4).toFixed(1)})`}>
           <DesignSheet
@@ -120,7 +132,7 @@ export function JourneyScene() {
         </g>
         {asking && now >= ANSWERS && (
           <g
-            transform={`translate(${(SAM[0] + (atX - SAM[0]) * answer).toFixed(1)} ${(SAM[1] + (atY - SAM[1]) * answer).toFixed(1)})`}
+            transform={`translate(${(MAEVE[0] + (atX - MAEVE[0]) * answer).toFixed(1)} ${(MAEVE[1] + (atY - MAEVE[1]) * answer).toFixed(1)})`}
           >
             <path
               className="journey-reply"

@@ -40,6 +40,11 @@
   font-size: var(--text-label);
 }
 
+.tm-sign {
+  align-items: center;
+  margin-top: 14px;
+}
+
 .tm-summary {
   max-width: 62ch;
   margin: 16px 0 12px;
@@ -69,6 +74,19 @@
 
 .tm-count-low b {
   color: var(--good);
+}
+
+/* What's still needed, on one line until it's opened. A high one is never cut short. */
+.tm-need {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.tm-need-short {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---------- The picture ---------- */
@@ -282,7 +300,11 @@
 /* ---------- The threats ---------- */
 
 .tm-threats {
-  margin-top: 26px;
+  margin-top: 18px;
+}
+
+.tm-threats .fcard:not(:first-child) {
+  padding-block: 14px;
 }
 
 .tm-threats .fcard:focus {
@@ -304,7 +326,7 @@
 }
 
 .tm-more {
-  margin-top: 12px;
+  margin-top: 6px;
   font-size: var(--text-control);
 }
 

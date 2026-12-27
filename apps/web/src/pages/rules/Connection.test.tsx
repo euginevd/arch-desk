@@ -286,6 +286,9 @@ describe("an admin", () => {
     expect(planned).toHaveTextContent("AuthenticationSAML");
     expect(planned).toHaveTextContent("TicketingJira, ServiceNow");
     expect(planned).toHaveTextContent("NotificationsSlack, Teams");
+    expect(planned).toHaveTextContent("Users and rolesMicrosoft Entra ID, Okta");
+    expect(planned).toHaveTextContent("FinanceSAP");
+    expect(planned).toHaveTextContent("SecurityWiz");
   });
 
   it("says that uploading takes the place of the repo", async () => {

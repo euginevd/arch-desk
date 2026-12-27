@@ -1,18 +1,18 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { type AgentTeam, ApiError } from "../api";
-import { anAgent, theTeams } from "../test-utils/agents";
+import { type AgentGroup, ApiError } from "../api";
+import { anAgent, theGroups } from "../test-utils/agents";
 import { at, openApp, someone } from "../test-utils/open";
 import { aBudget } from "../test-utils/rules-and-models";
 
 const JORDAN = someone("administrator");
-const open = (path = "agents", list = theTeams(), budget = aBudget()) => {
+const open = (path = "agents", list = theGroups(), budget = aBudget()) => {
   at(path);
   return {
     user: userEvent.setup(),
     ...openApp(JORDAN, {
-      agents: { teams: () => Promise.resolve(list) },
+      agents: { groups: () => Promise.resolve(list) },
       models: { budget: () => Promise.resolve(budget) },
     }),
   };
@@ -22,46 +22,18 @@ const row = async (name: RegExp) =>
   within(await screen.findByRole("table")).findByRole("row", { name });
 
 describe("Agents", () => {
-  it("shows the built agents with the first one open, and nothing for a team that isn't built", async () => {
-    open();
+  it("shows every agent by phase, with the first one open", async () => {
+    const operate: AgentGroup = {
+      ...{ id: "operate", name: "Operate" },
+      agents: [anAgent("lead-planner", "Lead planner", null)],
+    };
+    const { user } = open("agents", [...theGroups(), operate]);
     expect(await aside("Chief reviewer")).toHaveTextContent(
       "High-severity finding recall95%19 of 20 known problems found",
     );
-    expect(screen.queryByText(/Portfolio|Assurance/)).toBeNull();
-  });
-
-  it("gives a team that's switched on its own picture, with its lead first", async () => {
-    const planners: AgentTeam = {
-      ...{ id: "portfolio", name: "Portfolio Team", does: "Plans", state: "on" },
-      agents: [
-        anAgent("lead-planner", "Lead planner", null),
-        anAgent("portfolio-planner", "Portfolio planner", null),
-      ],
-    };
-    const { user } = open("agents", [...theTeams().slice(0, 2), planners]);
-    const design = await screen.findByRole("region", { name: "How a design is reviewed" });
-    expect(within(design).queryByRole("link", { name: /planner/ })).toBeNull();
-    await user.click(screen.getByRole("tab", { name: "Portfolio Team" }));
-    const plan = screen.getByRole("region", { name: "How every system is planned" });
-    expect(within(plan).getAllByRole("link")).toHaveLength(2);
-    expect(plan).toHaveTextContent(/Asks for a plan.*Lead planner.*Portfolio planner/);
-    expect(await aside("Lead planner")).toBeVisible();
-  });
-
-  it("draws the test analyst with the rest of Assurance Team", async () => {
-    const [architecture] = theTeams();
-    const analysts: AgentTeam = {
-      ...{ id: "assurance", name: "Assurance Team", does: "Tests it", state: "on" },
-      agents: [
-        anAgent("lead-analyst", "Lead analyst", null),
-        anAgent("test-analyst", "Test analyst", null),
-      ],
-    };
-    const { user } = open("agents", architecture ? [architecture, analysts] : []);
-    await user.click(await screen.findByRole("tab", { name: "Assurance Team" }));
-    const built = await screen.findByRole("region", { name: "How a built system is tested" });
-    expect(within(built).getAllByRole("link")).toHaveLength(2);
-    expect(within(built).getByRole("link", { name: /^Test analyst/ })).toBeVisible();
+    const plan = within(screen.getByRole("region", { name: "Operate" }));
+    await user.click(plan.getByRole("link", { name: /^Lead planner/ }));
+    expect(await aside("Lead planner")).toHaveTextContent("Helps: The reviewer");
   });
 
   it("opens one agent: what fell, every measure, its limits, and why each version was released", async () => {
@@ -86,7 +58,7 @@ describe("Agents", () => {
   });
 
   it("keeps an agent's instructions from anyone but an admin, and shows its last run", async () => {
-    const [team, ...rest] = theTeams();
+    const [team, ...rest] = theGroups();
     const chief = anAgent("chief-architect", "Chief reviewer", null);
     const agents = [
       {
@@ -122,24 +94,22 @@ describe("Agents", () => {
   });
 
   it("says why the desk assistant has no score", async () => {
-    const desk: AgentTeam = {
-      ...{ id: "desk", name: "Ask the desk", does: "Answers", state: "on" },
+    const desk: AgentGroup = {
+      ...{ id: "every-phase", name: "Every phase" },
       agents: [anAgent("desk-assistant", "Desk assistant", null)],
     };
-    open("agents/scores", [...theTeams(), desk]);
+    open("agents/scores", [...theGroups(), desk]);
     expect(await row(/^Desk assistant/)).toHaveTextContent("for the five who review designs");
   });
 
   it("opens the agents, with their versions, at the old address for versions", async () => {
     open("agents/versions");
-    expect(await screen.findByRole("link", { name: /^Chief reviewer/ })).toHaveTextContent(
-      "Version 1.1.0",
-    );
+    expect(await screen.findByRole("link", { name: /^Chief reviewer/ })).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows what reviewers marked wrong, with a share only once there's enough", async () => {
-    const [team, ...rest] = theTeams();
+    const [team, ...rest] = theGroups();
     const agents = [
       { ...anAgent("chief-architect", "Chief reviewer", null), marks: { right: 9, wrong: 3 } },
       {
@@ -158,7 +128,7 @@ describe("Agents", () => {
     expect(screen.getByText("No review has finished on an AI model this month")).toBeVisible();
     unmount();
     const reviews = { count: 14, averageUsd: 0.21, mostUsd: 0.44 };
-    open("agents/cost", theTeams(), aBudget({ reviews }));
+    open("agents/cost", theGroups(), aBudget({ reviews }));
     expect(await screen.findByText("US$0.21")).toBeVisible();
     expect(screen.getByText("Average of 14 this month. The dearest was US$0.44")).toBeVisible();
   });
@@ -166,7 +136,7 @@ describe("Agents", () => {
   it("shows what each agent has spent this month", async () => {
     open(
       "agents/cost",
-      theTeams(),
+      theGroups(),
       aBudget({
         ...{ monthlyUsd: 50, spentUsd: 3, spentOn: { review: 3 }, state: "ok" },
         spentBy: [{ agent: "domain-architect", usd: 3, calls: 2, tokens: 900 }],
@@ -185,7 +155,7 @@ describe("Agents", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("no agent called nobody");
     unmount();
     openApp(JORDAN, {
-      agents: { teams: () => Promise.reject(new ApiError(500, "It's down.")) },
+      agents: { groups: () => Promise.reject(new ApiError(500, "It's down.")) },
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("It's down.");
   });
@@ -211,7 +181,7 @@ it("shows the one model that suits every AI reviewer, and the results that decid
   at("agents/models");
   openApp(JORDAN, {
     agents: {
-      teams: () => Promise.resolve(theTeams()),
+      groups: () => Promise.resolve(theGroups()),
       comparison: () =>
         Promise.resolve({
           ...{ testedOn: "2026-12-25", designs: 22, clean: 8, problems: 47, rules: 54 },

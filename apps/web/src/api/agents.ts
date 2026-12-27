@@ -1,4 +1,4 @@
-/* Agents: each team's agents, with their versions, models and accuracy scores. */
+/* Agents: each one by the phase its job comes up in, with their versions, models and accuracy scores. */
 import { z } from "zod";
 import type { Call } from "./client";
 
@@ -38,6 +38,8 @@ export const AgentSchema = z.object({
   name: z.string(),
   title: z.string(),
   does: z.string(),
+  /** Who uses what it hands over, and where. */
+  helps: z.string(),
   version: z.string(),
   released: ReleaseSchema,
   /** Newest first. */
@@ -79,14 +81,13 @@ export const AgentSchema = z.object({
 });
 export type AgentDetails = z.infer<typeof AgentSchema>;
 
-export const AgentTeamSchema = z.object({
+/** The agents whose jobs come up in one phase. */
+export const AgentGroupSchema = z.object({
   id: z.string(),
   name: z.string(),
-  does: z.string(),
-  state: z.enum(["on", "off", "not-built"]),
   agents: z.array(AgentSchema),
 });
-export type AgentTeam = z.infer<typeof AgentTeamSchema>;
+export type AgentGroup = z.infer<typeof AgentGroupSchema>;
 
 const PartSchema = z.object({ got: z.number(), of: z.number() });
 export type Part = z.infer<typeof PartSchema>;
@@ -127,9 +128,9 @@ export const ComparisonSchema = z.object({
 export type Comparison = z.infer<typeof ComparisonSchema>;
 
 export function createAgents(call: Call) {
-  const answer = z.object({ teams: z.array(AgentTeamSchema) });
+  const answer = z.object({ groups: z.array(AgentGroupSchema) });
   return {
-    teams: async () => answer.parse(await call("/agents")).teams,
+    groups: async () => answer.parse(await call("/agents")).groups,
     comparison: async () => ComparisonSchema.parse(await call("/agents/comparison")),
   };
 }

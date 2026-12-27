@@ -1,16 +1,16 @@
 import { flowchart } from "@arch-desk/diagrams";
-import { memo, type ReactNode } from "react";
+import { Fragment, memo, type ReactNode } from "react";
 import { Flowchart } from "./Flowchart";
 
 /*
  * Someone else's Markdown, shown safely. React writes every word as text, so HTML shows as the
  * characters it is, and nothing is hidden from the person reading. A link or a picture shows its
- * address, and is never followed or loaded. It covers what designs use: paragraphs, lists,
- * tables, quotes and code. A Mermaid diagram stays as its code, unless the page asks for it drawn.
+ * address, and is never followed or loaded. A line break in a table is the one tag that's read. It
+ * covers what designs use: headings, paragraphs, lists, tables, quotes and code. A Mermaid diagram stays as its code, unless the page asks for it drawn.
  */
 
 type Block =
-  | { is: "text" | "quote"; text: string }
+  | { is: "text" | "quote" | "heading"; text: string }
   | { is: "code"; text: string; language: string }
   | { is: "list"; items: Item[] }
   | { is: "table"; head: string[]; rows: string[][] }
@@ -25,6 +25,9 @@ interface Item {
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 const ITEM = /^(\s*)(?:[-*+]|(\d{1,9})[.)])\s+(\S.*)$/;
+/** Under a page's own headings, so every level looks the same. */
+const HEADING = /^ {0,3}#{1,6}\s+(\S.*?)\s*#*$/;
+const BREAK = /<br\s*\/?>/i;
 const RULE = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const DIVIDER = /^[\s|:-]+$/;
 
@@ -60,6 +63,12 @@ export function blocks(source: string): Block[] {
       while (i < lines.length && !lineAt(i).trim().startsWith(mark)) inside.push(lineAt(i++));
       i++;
       found.push({ is: "code", text: inside.join("\n"), language: (fence[2] ?? "").trim() });
+      continue;
+    }
+    const heading = HEADING.exec(line);
+    if (heading?.[1]) {
+      found.push({ is: "heading", text: heading[1] });
+      i++;
       continue;
     }
     if (RULE.test(line)) {
@@ -109,7 +118,10 @@ export function blocks(source: string): Block[] {
       lineAt(i).trim() &&
       !(
         inside.length &&
-        (FENCE.test(lineAt(i)) || ITEM.test(lineAt(i)) || isTable(lineAt(i), lines[i + 1]))
+        (HEADING.test(lineAt(i)) ||
+          FENCE.test(lineAt(i)) ||
+          ITEM.test(lineAt(i)) ||
+          isTable(lineAt(i), lines[i + 1]))
       )
     ) {
       inside.push(lineAt(i++));
@@ -207,6 +219,12 @@ export const Markdown = memo(function Markdown({ text, quote = null, drawn }: Ma
               </figure>
             );
           }
+          case "heading":
+            return (
+              <h4 key={at} className={marked(block.text)}>
+                {inline(block.text)}
+              </h4>
+            );
           case "quote":
             return (
               <blockquote key={at} className={marked(block.text)}>
@@ -247,7 +265,14 @@ export const Markdown = memo(function Markdown({ text, quote = null, drawn }: Ma
                     {block.rows.map((row, n) => (
                       <tr key={n} className={marked(row.join(" | "))}>
                         {row.map((cell, m) => (
-                          <td key={m}>{inline(cell)}</td>
+                          <td key={m}>
+                            {cell.split(BREAK).map((line, k) => (
+                              <Fragment key={k}>
+                                {k > 0 && <br />}
+                                {inline(line)}
+                              </Fragment>
+                            ))}
+                          </td>
                         ))}
                       </tr>
                     ))}

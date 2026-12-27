@@ -30,7 +30,7 @@ interface SystemTabProps {
   onChanged?: ((words: string) => Promise<void>) | undefined;
 }
 
-/** What a review reads and tests, and what the lead analyst saw in it. */
+/** What a review reads and tests, and what the drafter saw in it. */
 export function SystemTab({ api, page, onConnect, onChanged }: SystemTabProps) {
   const { system, review, design } = page;
   const [correcting, setCorrecting] = useState(false);

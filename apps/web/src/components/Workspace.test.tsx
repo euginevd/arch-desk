@@ -24,24 +24,64 @@ interface Sees {
   opens: string[];
 }
 const SEES: Record<Role, Sees> = {
+  requester: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
+  sponsor: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
+  analyst: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
+  project_manager: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
+  delivery_lead: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
+  },
   project_team: {
     portal: "Requester portal",
-    menu: ["Home", "Designs"],
+    menu: ["Home", "Designs", "Requests"],
     first: "requester",
-    opens: ["requester", "requests"],
+    opens: ["requester", "requests", "early-checks"],
   },
   named_architect: {
     portal: "Reviewer portal",
-    menu: ["Home", "Reviews", "Decisions", "Go-live"],
+    menu: ["Home", "Requests", "Reviews", "Decisions", "Security risks", "AI testing", "Systems"],
     first: "home",
-    opens: ["home", "designs", "go-live", "decisions"],
+    opens: ["home", "early-checks", "designs", "go-live", "decisions", "security-risks", "systems"],
   },
   // All a reviewer has, and Governance.
   lead_reviewer: {
     portal: "Reviewer portal",
-    menu: ["Home", "Reviews", "Decisions", "Go-live", "Governance"],
+    menu: ["Home", "Requests", "Reviews", "Decisions", "AI testing", "Systems", "Governance"],
     first: "home",
-    opens: ["home", "designs", "go-live", "decisions", "governance", "standards", "audit"],
+    opens: [
+      "home",
+      "early-checks",
+      "designs",
+      "go-live",
+      "decisions",
+      "systems",
+      "governance",
+      "standards",
+      "audit",
+    ],
   },
   administrator: {
     portal: "Admin portal",
@@ -93,7 +133,7 @@ describe("who sees what", () => {
       return links.map((link) => link.textContent);
     };
     expect(pages("Platform")).toEqual([
-      ...["Features", "People and roles", "Connections", "Workspace"],
+      ...["Features", "Users and roles", "Connections", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Security", "Cost"],
@@ -125,8 +165,15 @@ describe("who sees what", () => {
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
     expect(sectionsFor(casey())).toHaveLength(4);
-    const features = ["architecture-team", "assurance-team", "portfolio-team"];
-    const everyTeam = { ...casey(), features };
+    const features = [
+      "threat-models",
+      "systems",
+      "requests",
+      "architecture-team",
+      "assurance-team",
+      "portfolio-team",
+    ];
+    const everyTeam = { ...casey(), features, specialties: ["security"] };
     expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
   });
 });
@@ -253,6 +300,8 @@ describe("each page", () => {
     openApp(me, {
       decisions: fakeDecisions(),
       templates: { list: loading },
+      review: { securityRisks: loading },
+      systems: { list: loading, checkups: loading },
     });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(document.title).toBe(`${label} · ${SEES[role].portal}`);
@@ -275,18 +324,18 @@ describe("the menu under your name", () => {
     at("home");
     openApp(
       someone("administrator", {
-        job: "Application admin",
+        job: "Admin",
         logo: "/api/work/workspace/logo?v=1",
       }),
     );
     // The company is on the left already, so the name on the right has the job under it.
     const who = screen.getByRole("button", { name: /Jordan/ });
-    expect(who).toHaveTextContent("Application admin");
+    expect(who).toHaveTextContent("Admin");
     expect(who).not.toHaveTextContent("Financial Group");
     // The company's name and the portal's are enough here.
     expect(screen.queryByText("arch-desk", { selector: ".topbar *" })).toBeNull();
     const { user, box } = await openMenu();
-    for (const words of ["Jordan", "Application admin", "Financial Group"]) {
+    for (const words of ["Jordan", "Admin", "Financial Group"]) {
       expect(within(box).getByText(words)).toBeVisible();
     }
     expect(box.querySelector("img")).toHaveAttribute("src", "/api/work/workspace/logo?v=1");

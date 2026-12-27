@@ -23,7 +23,7 @@ const engine = engineFor(config, db);
 if (config.PRACTICE_ANSWERS) {
   log("engine-practice", {
     says: config.WRITING_HELP
-      ? `PRACTICE_ANSWERS is on, and WRITING_HELP too: only the design writer calls a model, on ${
+      ? `PRACTICE_ANSWERS is on, and WRITING_HELP too: only the design writer and the request helper call a model, on ${
           config.CLAUDE_CODE_OAUTH_TOKEN ? "the owner's Claude plan" : "the API key"
         }`
       : "PRACTICE_ANSWERS is on: no model is called, and nothing is spent",

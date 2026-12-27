@@ -30,7 +30,7 @@ const SECTIONS: readonly Section[] = [
   },
   {
     id: "people",
-    label: "People and roles",
+    label: "Users and roles",
     line: "Who can use arch-desk, and what each person can do. Nobody can sign a design they submitted.",
     needs: "people.manage",
     Section: PeopleSection,

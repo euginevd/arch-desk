@@ -11,10 +11,9 @@ import {
   SAVED_REVIEW,
   type SavedReview,
   toAnswer,
-  wasReleased,
 } from "@arch-desk/architecture";
 import { DESIGN_LIMITS } from "@arch-desk/checks";
-import { rulesFingerprint } from "@arch-desk/engine";
+import { rulesFingerprint, wasReleased } from "@arch-desk/engine";
 import type { Design, Finding, Rule, RulesVersion, Task } from "@arch-desk/schemas";
 import { agentName, inWords } from "./board.ts";
 import type { Db } from "./db.ts";

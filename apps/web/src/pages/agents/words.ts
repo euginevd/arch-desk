@@ -1,20 +1,17 @@
-import type { AgentTeam, Measured } from "../../api";
-import { TEAMS } from "../../teams";
+import type { AgentDetails, Measured } from "../../api";
 import { day } from "../../when";
 
-/** The teams whose agents are built. The rest show nothing: there's nothing to see yet. */
-export const builtTeams = (teams: readonly AgentTeam[]): AgentTeam[] =>
-  teams.filter(
-    ({ id, state }) => state === "on" && !(id in TEAMS && TEAMS[id as keyof typeof TEAMS].preview),
-  );
-
-const SUGGESTS = ["design-writer", "design-checker"];
+const SUGGESTS = [
+  ...["design-writer", "design-checker", "document-sorter"],
+  ...["section-rewriter", "finding-answerer", "diagram-redrawer", "threat-analyst"],
+  ...["request-helper", "request-adviser", "case-writer"],
+];
 
 /** What the main measure is called. It's how many of the known problems it found, and not how often it's right. */
 export const RECALL = "High-severity finding recall";
 
 /** An agent's evaluation in a few words. */
-export function scoreWords({ name, score }: Pick<AgentTeam["agents"][number], "name" | "score">) {
+export function scoreWords({ name, score }: Pick<AgentDetails, "name" | "score">) {
   // It only suggests words for a person to check, and code checks where each came from.
   if (SUGGESTS.includes(name)) return "Checked by the person";
   return score ? `Evaluated ${day(score.scoredOn)}` : "Not evaluated";

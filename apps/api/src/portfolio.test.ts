@@ -33,6 +33,7 @@ const ALEX = "p-alex";
 const SOURCE = { repo: "demo/rules", branch: "main", installationId: null };
 
 const system = (code: string, over: Partial<System> = {}): System => ({
+  ...{ planned: null, live: null, phaseOut: null, plan: null },
   ...{ code, name: `The ${code} system`, company: null, owner: "Head of moorings" },
   ...{ lifecycle: "in use", runsOn: "Own servers", dataClass: null, recoveryTier: null },
   ...{ yearlyCost: 50_000, endOfLife: "2039-06-30", about: `Does the ${code} work.` },

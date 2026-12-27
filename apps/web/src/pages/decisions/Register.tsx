@@ -158,7 +158,7 @@ export function Register({ api, filter, onFilter, version = 0 }: RegisterProps) 
   };
   const more = [
     { key: "system", label: "Design", any: "Any design", options: facts?.systems },
-    { key: "team", label: "AI team", any: "Any AI team", options: facts?.teams },
+    { key: "team", label: "Reviewed by", any: "Reviewed by anyone", options: facts?.teams },
     {
       key: "projectTeam",
       label: "Business domain",

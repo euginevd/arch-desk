@@ -81,29 +81,33 @@ async function scored(over: (score: Score) => Partial<Score> = () => ({}), model
   );
 }
 
-interface Teams {
-  teams: {
-    id: string;
-    state: string;
-    agents: { name: string; score: Record<string, unknown> | null }[];
-  }[];
+interface Groups {
+  groups: { id: string; agents: { name: string; score: Record<string, unknown> | null }[] }[];
 }
-const teams = async (person = "p-alex") =>
-  ((await call(person, "GET", "/agents")).body as unknown as Teams).teams;
+/** Every agent whose feature is on, whichever phase it's under. */
+const agents = async (person = "p-alex") =>
+  ((await call(person, "GET", "/agents")).body as unknown as Groups).groups.flatMap(
+    (each) => each.agents,
+  );
+const agent = async (name: string, person?: string) =>
+  (await agents(person)).find((each) => each.name === name);
 
 describe("the Agents page", () => {
-  it("shows each team's agents, and never makes up a score", async () => {
-    const [architecture, assurance, portfolio] = await teams();
-    expect(architecture).toMatchObject({ id: "architecture", state: "on" });
-    expect(architecture?.agents).toHaveLength(5);
+  it("shows the agents whose features are on, and never makes up a score", async () => {
+    const shown = await agents();
+    const names = shown.map((each) => each.name);
+    expect(names).toEqual(expect.arrayContaining(theFive().map((each) => each.name)));
+    expect(new Set(names).size).toBe(names.length);
+    expect(shown.every((each) => each.score === null)).toBe(true);
     const { version, changelog } = architect("security-architect");
     const [now, ...earlier] = changelog.map((each) => ({
       ...{ version: each.version, on: each.date, why: each.note },
     }));
-    expect(architecture?.agents[3]).toEqual({
+    expect(await agent("security-architect")).toEqual({
       name: "security-architect",
       title: "Security reviewer",
-      does: "Threat modelling, trust boundaries and controls.",
+      does: "Trust boundaries, threats and controls.",
+      helps: "The reviewer, on each design",
       version,
       released: { on: now?.on, why: now?.why },
       earlier,
@@ -124,22 +128,17 @@ describe("the Agents page", () => {
       },
     });
     // Only an admin reads what an agent is told.
-    expect((await teams(ADMIN))[0]?.agents[3]).toMatchObject({
+    expect(await agent("security-architect", ADMIN)).toMatchObject({
       made: { persona: expect.stringMatching(/\S/) as string },
     });
-    expect(assurance).toMatchObject({ id: "assurance", state: "on" });
-    expect(assurance?.agents.length).toBeGreaterThan(0);
-    expect(assurance?.agents.every((agent) => agent.score === null)).toBe(true);
-    expect(portfolio).toMatchObject({ id: "portfolio", state: "off", agents: [] });
+    const planners = ["lead-planner", "portfolio-planner"];
+    expect(names).toContain("test-analyst");
+    expect(names).not.toContain("lead-planner");
     await setFeature(db, { orgId: ORG, feature: "portfolio-team", on: true, byId: "p-jordan" });
-    const planners = (await teams())[2];
-    expect(planners).toMatchObject({ state: "on" });
-    expect(planners?.agents.map((agent) => [agent.name, agent.score])).toEqual(
-      ["lead", "portfolio"].map((name) => [`${name}-planner`, null]),
-    );
+    expect((await agents()).map((each) => each.name)).toEqual(expect.arrayContaining(planners));
 
     await db.query("DELETE FROM org_features WHERE org_id = $1", [ORG]);
-    expect((await teams())[1]).toMatchObject({ state: "off", agents: [] });
+    expect((await agents()).map((each) => each.name)).not.toContain("test-analyst");
   });
 
   it("shows the score for the version and model in use, and what fell since the last version", async () => {
@@ -150,9 +149,9 @@ describe("the Agents page", () => {
     }));
     await scored();
     // Scored, but on a model nobody has switched to.
-    expect((await teams())[0]?.agents[4]?.score).toBeNull();
+    expect((await agent("chief-architect"))?.score).toBeNull();
     expect((await call(ADMIN, "PUT", "/models/choice", { model: HAIKU })).status).toBe(200);
-    expect((await teams())[0]?.agents[4]?.score).toEqual({
+    expect((await agent("chief-architect"))?.score).toEqual({
       version: architect("chief-architect").version,
       scoredOn: "2026-12-23",
       designs: 16,

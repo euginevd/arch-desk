@@ -2,13 +2,13 @@
 // what a planted instruction can't make it do. The model is a stand-in that does as it's told, so
 // what holds here holds in code, whatever a real one says.
 import type { Play, ToolCall, ToolResult } from "@arch-desk/architecture/testing";
-import { checkReleases } from "@arch-desk/engine";
+import { AGENTS_FOLDER, checkReleases } from "@arch-desk/engine";
 import * as good from "@arch-desk/schemas/samples";
 import type { Finding } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setBudget } from "./budget.ts";
 import type { Db } from "./db.ts";
-import { APP_AGENTS, deskAssistant } from "./desk-agent.ts";
+import { deskAssistant } from "./desk-agent.ts";
 import { Seen } from "./desk-answer.ts";
 import { COULD_NOT, type Desk, type DeskConversation, MAX_A_DAY } from "./desk.ts";
 import { deskTools } from "./desk-tools.ts";
@@ -293,6 +293,11 @@ describe("what it can read", () => {
         ],
       ],
       administrator: ["p-jordan", ["list_rules"]],
+      requester: ["p-maeve", []],
+      sponsor: ["p-ruth", []],
+      analyst: ["p-bridget", []],
+      project_manager: ["p-petra", []],
+      delivery_lead: ["p-ravi", []],
     } satisfies Record<Role, [string, string[]]>;
     for (const [role, [person, can]] of Object.entries(roles)) {
       for (const tool of [
@@ -681,5 +686,5 @@ describe("whose it is, and how much", () => {
 });
 
 it("hasn't changed without a new version", () => {
-  expect(checkReleases(APP_AGENTS)).toEqual([]);
+  expect(checkReleases(AGENTS_FOLDER)).toEqual([]);
 });

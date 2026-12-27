@@ -1,4 +1,10 @@
-import { type Change, NOT_KNOWN, sectionOf, designSections, TO_CONFIRM } from "@arch-desk/checks";
+import {
+  type WholeChange,
+  NOT_KNOWN,
+  sectionOf,
+  designSections,
+  TO_CONFIRM,
+} from "@arch-desk/checks";
 import type { Finding, Level, Rule } from "@arch-desk/schemas";
 import type { Db } from "./db.ts";
 import { type DesignReview, designs } from "./designs.ts";
@@ -13,7 +19,7 @@ import type { Worker } from "./roles.ts";
 export interface ItemState {
   is: "suggested" | "asked" | "done" | "todo" | "unknown" | "passed";
   /** What Desk would change, or did once it's done. */
-  change?: Change | undefined;
+  change?: WholeChange | undefined;
   /** What Desk needs to know first. */
   ask?: string | undefined;
   /** Why it isn't known yet, or what they asked someone. */
@@ -35,7 +41,7 @@ export interface ToResolve {
   /** A signed design of theirs where the same standard was put right. */
   example: { id: string; name: string } | null;
   is: ItemState["is"] | "open";
-  change: Change | null;
+  change: WholeChange | null;
   ask: string | null;
   note: string | null;
   /** Who it's waiting on, and what they said. */

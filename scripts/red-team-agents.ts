@@ -12,9 +12,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { architect, type Architect, CHIEF } from "../teams/architecture/src/index.ts";
-import { analyst } from "../teams/assurance/src/index.ts";
-import { CHECKER, planner } from "../teams/portfolio/src/index.ts";
+import { architect, type Architect, CHIEF } from "../packages/architecture/src/index.ts";
+import { analyst } from "../packages/assurance/src/index.ts";
+import { CHECKER, planner } from "../packages/portfolio/src/index.ts";
 import { deskAssistant } from "../apps/api/src/desk-agent.ts";
 import { designWriter } from "../apps/api/src/draft-writer.ts";
 import type { AgentAttack, Try } from "../evals/red-team/agents/attack.ts";

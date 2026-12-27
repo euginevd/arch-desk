@@ -1,6 +1,7 @@
 import {
   above,
-  changed,
+  changedAll,
+  changedBack,
   type CopyChange,
   covered,
   documentIn,
@@ -396,10 +397,12 @@ export interface Started {
   buried: string[];
   marking: Marking | null;
   returned?: Returned;
+  /** What earlier phases already say. Each part is marked to check. */
+  sections?: Partial<Record<SectionId, string>>;
 }
 export const startedFrom = (
   read: readonly DesignFile[],
-): Omit<Started, "files" | "marking" | "returned"> => ({
+): Omit<Started, "files" | "marking" | "returned" | "sections"> => ({
   body: joined(read),
   pictures: read.some((each) => each.pictures),
   unseen: read.flatMap((each) => each.unseen ?? []),
@@ -911,8 +914,9 @@ export function drafts(
         const { rows } = await tx.query<{ id: string }>(
           `INSERT INTO solution_drafts
              (org_id, person_id, team_id, design_id, name, ai_system, body, files, pictures, unseen, buried,
-              marking, returned)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12, $13::jsonb)
+              marking, returned, sections)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12, $13::jsonb,
+                   $14::jsonb)
            RETURNING id`,
           [
             who.orgId,
@@ -930,6 +934,14 @@ export function drafts(
             secretJson(from.buried),
             from.marking,
             from.returned ? secretJson(from.returned) : null,
+            secretJson(
+              Object.fromEntries(
+                Object.entries(from.sections ?? {}).map(([id, text]): [string, Written] => [
+                  id,
+                  { text, from: null, by: "desk", ok: false },
+                ]),
+              ),
+            ),
           ],
         );
         const id = rows[0]?.id;
@@ -1417,7 +1429,7 @@ export function drafts(
           const made = { ...own, after: input.accept ?? own.after };
           if (!made.after) throw new DesignRefused("wrong", "Write what changes first.");
           // A draft that began as a file keeps its words in one place, so the change goes there.
-          const with_ = changed(body, made);
+          const with_ = changedAll(body, made);
           if (with_ === null) {
             throw new DesignRefused(
               "changed",
@@ -1429,13 +1441,14 @@ export function drafts(
         } else if ("undo" in input) {
           const was = now?.change;
           if (now?.is !== "done" || !was) return;
-          if (!isThereOnce(body, was.after)) {
+          const without = changedBack(body, was);
+          if (without === null) {
             throw new DesignRefused(
               "changed",
               "Those words have changed since, so change them there.",
             );
           }
-          body = body.split(was.after).join(was.before ?? "");
+          body = without;
           next = { is: "suggested", change: was };
         } else if ("todo" in input) next = { ...now, is: "todo" };
         else if ("notKnown" in input) {

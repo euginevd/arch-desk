@@ -12,9 +12,13 @@ import { z } from "zod";
 import { type DecisionFilter, designs } from "./designs.ts";
 import { auditorPack, MOST_DECISIONS } from "./auditor-pack.ts";
 import { accountable } from "./accountable.ts";
+import { buildFrom, conditionMet, designSigned } from "./delivery.ts";
+import { checkups, CheckupSchema } from "./checkups.ts";
+import { aiSystemsCsv, liveSystems } from "./live-systems.ts";
 import { followUp } from "./follow-up.ts";
 import { inputGate } from "./gate.ts";
 import { decisionsCsv, register } from "./register.ts";
+import type { Worker } from "./roles.ts";
 import {
   check,
   decisionsSeen,
@@ -99,6 +103,32 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
   const after = followUp(deps.db);
   const owed = accountable(deps.db);
   const gate = inputGate(deps.db);
+  /** With the last condition confirmed, the sponsor of what's being built has the next step. */
+  const tellSponsor = async (worker: Worker, decision: string) => {
+    const found = await store.decision(worker.orgId, decision);
+    if (found) await conditionMet(deps.db, worker, found.record.designId);
+  };
+  const again = checkups(deps.db);
+  on("GET", "/checkups", "checkups.read", async (c) =>
+    c.json(await again.list(c.get("worker").orgId)),
+  );
+  on("POST", "/decisions/:id/checkup", "checkups.say", async (c) => {
+    const worker = c.get("worker");
+    const said = check(CheckupSchema, await json(c));
+    await gate.words(worker, "note", said.note);
+    await again.say(worker, param(c, "id"), said);
+    return c.body(null, 204);
+  });
+
+  // Every system, for a reviewer (live-systems.ts).
+  on("GET", "/systems", "systems.read", async (c) =>
+    c.json(await liveSystems(deps.db, c.get("worker").orgId)),
+  );
+  on("GET", "/systems/ai-inventory", "systems.read", async (c) => {
+    c.header("Content-Type", "text/csv; charset=utf-8");
+    c.header("Content-Disposition", 'attachment; filename="ai-systems.csv"');
+    return c.body(await aiSystemsCsv(deps.db, c.get("worker").orgId));
+  });
   const noDecision = (c: WorkContext) => c.json({ error: "No such decision." }, 404);
 
   // Drafts are the reviewers'.
@@ -275,6 +305,9 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     });
     // The signature stands even if this fails. The owner can still be picked under Decisions.
     await owed.ownNamed(orgId, id, byId).catch(() => undefined);
+    if (result !== "reject" && c.get("worker").features.includes("delivery-lead")) {
+      await designSigned(deps.db, orgId, signed.record.designId, byId).catch(() => undefined);
+    }
     return c.json(signed);
   });
 
@@ -286,6 +319,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const { orgId, id: byId } = c.get("worker");
     const { proof } = check(ProofSchema, await json(c));
     await after.meet(orgId, param(c, "id"), Number(param(c, "n")), proof, byId);
+    await tellSponsor(c.get("worker"), param(c, "id"));
     return c.body(null, 204);
   });
 
@@ -302,7 +336,12 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const id = param(c, "id");
     const { note, reference = null } = check(EvidenceSchema, await json(c));
     const decision = await store.decision(worker.orgId, id);
-    if (!decision || !(await opensDesign(store, worker, decision.record.designId))) {
+    const about = decision?.record.designId;
+    // The project team, or whoever is building it.
+    if (
+      !about ||
+      !((await opensDesign(store, worker, about)) || (await buildFrom(deps.db, worker, about)))
+    ) {
       return noDecision(c);
     }
     await gate.words(worker, "note", [note, reference ?? ""].join("\n"));

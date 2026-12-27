@@ -1,4 +1,6 @@
 import {
+  changedAll,
+  changedBack,
   isThereOnce,
   madeUp,
   NOT_KNOWN,
@@ -10,19 +12,14 @@ import {
 } from "@arch-desk/checks";
 import {
   type Agent,
+  agentCalled,
   type LanguageModel,
-  loadTeam,
   ModelRefused,
-  mustForJob,
-  resolveAgent,
   runAgent,
-  type Team,
-  withPicks,
 } from "@arch-desk/engine";
 import { type Finding, Line, Paragraph, type Rule } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { Db } from "./db.ts";
-import { APP_AGENTS } from "./desk-agent.ts";
 import {
   type Checked,
   type DraftRow,
@@ -51,14 +48,12 @@ export const REWRITE_COULD_NOT =
   "The desk couldn't write your document into the template. Try again, or send it as it is.";
 export const DRAFT_COULD_NOT = "The desk couldn't write that. Try again, or write it yourself.";
 
-let agents: Team | null = null;
-const own = (name: string): Agent =>
-  resolveAgent((agents ??= withPicks(loadTeam(APP_AGENTS))), name);
+const own = (name: string): Agent => agentCalled(name);
 export const designWriter = () => own(DESIGN_WRITER);
-/** The design writer's other jobs. Each one gets only its own parts of the work. */
-export type WriterJob =
-  "sort-a-document" | "rewrite-a-section" | "answer-a-finding" | "redraw-a-diagram";
-export const writerSetTo = (job: WriterJob): Agent => mustForJob(designWriter(), job);
+/** The four that help with one part of a design each. */
+export type WritingJob =
+  "document-sorter" | "section-rewriter" | "finding-answerer" | "diagram-redrawer";
+export const writerCalled = (name: WritingJob): Agent => agentCalled(name);
 
 /** What the agent hands over. A section with no real quote behind it is turned down. */
 export const writtenSchema = (given: {
@@ -121,9 +116,13 @@ export const fixSchema = (given: { document: string; said: string }) =>
     .strictObject({
       before: Paragraph.nullable(),
       after: Paragraph.nullable(),
+      also: z
+        .array(z.strictObject({ before: Paragraph, after: Paragraph }))
+        .max(8)
+        .default([]),
       ask: z.string().trim().min(1).max(400).nullable(),
     })
-    .superRefine(({ before, after, ask }, c) => {
+    .superRefine(({ before, after, also, ask }, c) => {
       const say = (path: string, message: string) => {
         c.addIssue({ code: "custom", path: [path], message });
       };
@@ -131,10 +130,23 @@ export const fixSchema = (given: { document: string; said: string }) =>
       if (before !== null && after === null) say("before", "There's no change to put in its place");
       if (before !== null && !isThereOnce(given.document, before)) {
         say("before", "Copy the words exactly from the document, enough of them to be there once");
+      } else if (also.length) {
+        // Made and taken back out here, so the person never meets one that can't be.
+        const whole = after === null ? null : { before, after, also, under: null };
+        const made = whole && changedAll(given.document, whole);
+        if (!whole || !made) {
+          const all =
+            "Copy each before exactly, enough of it to be there once, with none overlapping";
+          say("also", all);
+        } else if (changedBack(made, whole) === null) {
+          say("also", "Use the whole line or table row in each, so every after is there once");
+        }
       }
       // The likeliest thing to be made up, and the easiest to check.
       const known = new Set(numbersIn(`${given.document}\n${given.said}`));
-      const made = numbersIn(after ?? "").filter((each) => !known.has(each));
+      const made = numbersIn([after ?? "", ...also.map((each) => each.after)].join("\n")).filter(
+        (each) => !known.has(each),
+      );
       if (made.length) {
         say("after", `Nobody gave ${made.join(" or ")}. Ask for it, or leave it out`);
       }
@@ -207,14 +219,17 @@ export function askToFix(
     finding: Pick<Finding, "title" | "why" | "where" | "evidence" | "fix">;
     rule: Pick<Rule, "name" | "text" | "passes" | "fails"> | null;
     document: string;
+    /** Everything they've said about this finding, oldest first. */
     said: string;
+    /** What it asked last, which a short answer only makes sense beside. */
+    asked?: string | undefined;
   },
   { model, signal }: RunOn,
 ) {
-  const { finding, rule, document, said } = given;
+  const { finding, rule, document, said, asked } = given;
   const { title, why, where, evidence, fix } = finding;
   return runAgent({
-    ...{ agent: writerSetTo("answer-a-finding"), model, signal },
+    ...{ agent: writerCalled("finding-answerer"), model, signal },
     input: {
       finding: { title, why, where, evidence, suggested: fix },
       standard: rule
@@ -222,6 +237,7 @@ export function askToFix(
         : "Not in use any more.",
       document,
       said: said || "Nothing yet.",
+      ...(asked && { youAskedLast: asked }),
     },
     output: fixSchema({ document, said }),
   });
@@ -270,7 +286,7 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
     let out;
     try {
       out = await rewriteDesign(draft.body, {
-        agent: writerSetTo,
+        agent: writerCalled,
         model: (agent) => context.meter(opts.modelFor(agent), agent.name),
         ...{ store: context.store, signal: context.signal },
         onProgress: async (done, of) => {
@@ -329,12 +345,22 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
       return;
     }
     const { finding, rule, under } = about;
-    const agent = writerSetTo("answer-a-finding");
-    const said = turn.said ?? "";
+    const agent = writerCalled("finding-answerer");
+    // Each answer comes as its own turn, so the ones before go too, or it asks for them again.
+    const { rows: before } = await context.db.query<Pick<TurnRow, "said">>(
+      `SELECT said FROM draft_turns
+        WHERE draft_id = $1 AND finding = $2 AND id <> $3 AND said IS NOT NULL
+        ORDER BY asked_at DESC LIMIT 6`,
+      [draft.id, id, turn.id],
+    );
+    const said = [...before.reverse().map((each) => each.said), turn.said]
+      .filter(Boolean)
+      .join("\n");
+    const asked = draft.items[id]?.ask;
     let run;
     try {
       run = await askToFix(
-        { finding, rule, document: fixedIn(draft), said },
+        { finding, rule, document: fixedIn(draft), said, asked },
         { model: context.meter(opts.modelFor(agent), agent.name), signal: context.signal },
       );
     } catch (error) {
@@ -349,7 +375,10 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
     }
     const { answer, agent: by, model, tokens } = run;
     const next: ItemState = answer.after
-      ? { is: "suggested", change: { before: answer.before, after: answer.after, under } }
+      ? {
+          is: "suggested",
+          change: { before: answer.before, after: answer.after, also: answer.also, under },
+        }
       : { is: "asked", ask: answer.ask ?? undefined };
     await context.finish({ status: "done" }, async (tx) => {
       const { rows } = await tx.query<DraftRow>(

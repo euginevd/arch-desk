@@ -50,7 +50,7 @@ export async function enrol(
           AND NOT EXISTS (SELECT 1 FROM work_logins w WHERE w.person_id = r.person_id) LIMIT 1`,
     );
     if (admins.rows.length) {
-      return { problem: `${email} has no access. An admin can add them in People and roles.` };
+      return { problem: `${email} has no access. An admin can add them in Users and roles.` };
     }
     if (!name) return { problem: `No one has the email ${email} yet. Add --name "Their Name".` };
 
@@ -67,7 +67,7 @@ export async function enrol(
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
       [id, name, email],
     );
-    // The first person is an admin and nothing more. They add the reviewers in People and roles.
+    // The first person is an admin and nothing more. They add the reviewers in Users and roles.
     const roles = ["administrator"];
     await tx.query(
       `INSERT INTO person_roles (person_id, org_id, role)

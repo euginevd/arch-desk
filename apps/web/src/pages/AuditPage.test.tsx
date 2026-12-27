@@ -100,7 +100,7 @@ describe("Audit", () => {
     expect(await to("Added Sam")).toBe("#/settings/people");
     expect(await to("Signed in")).toBeUndefined();
     unmount();
-    // A lead reviewer can't open People and roles.
+    // A lead reviewer can't open Users and roles.
     open({ audit }, someone("lead_reviewer"));
     expect(await to("Added Sam")).toBeUndefined();
   });

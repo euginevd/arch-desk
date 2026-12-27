@@ -20,6 +20,7 @@ const ABOUT: Record<string, string> = {
   pattern: "Proven ways to solve a problem we've met before",
   Blueprints: "Whole solutions, ready to build from",
   Roadmap: "Where the enterprise is heading",
+  Capabilities: "What the enterprise does, and the systems behind it",
   Templates: "Blank documents to fill in",
 };
 
@@ -39,6 +40,7 @@ export function LibraryPage({ api, path }: PageProps) {
   const groups = [
     { name: "Blueprints", pages: shown.filter((each) => each.kind === "blueprint") },
     { name: "Roadmap", pages: shown.filter((each) => each.kind === "roadmap") },
+    { name: "Capabilities", pages: shown.filter((each) => each.kind === "capabilities") },
   ].filter((each) => each.pages.length);
   const papers = (templates ?? []).filter((each) => has(each.name, each.about));
   // By topic inside each kind, so what belongs together sits together.

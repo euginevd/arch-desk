@@ -48,7 +48,7 @@ const EnvSchema = z
     ...TLS_ENV,
     ...DATA_KEY_ENV,
     // The whole install is a demo: anyone can sign in as a role. It turns on LOCAL_SIGN_IN, and
-    // starts with five people and no designs. The server won't start if there's a real organisation too (demo.ts).
+    // starts with seven people and no designs. The server won't start if there's a real organisation too (demo.ts).
     DEMO: flag,
     // The worker answers with simple rules in code instead of a model. Here it's only shown.
     PRACTICE_ANSWERS: flag,

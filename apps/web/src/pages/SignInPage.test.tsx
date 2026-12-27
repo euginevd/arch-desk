@@ -13,11 +13,24 @@ vi.mock("@simplewebauthn/browser", async (load) => ({
 }));
 
 const PEOPLE: TestAccount[] = [
-  { key: "project-team", role: "Requester", name: "Sam", company: "Acme Bank" },
-  { key: "named-architect", role: "Reviewer", name: "Alex", company: "Acme Bank" },
+  {
+    key: "project-team",
+    job: "Solution architect",
+    specialties: [],
+    name: "Sam",
+    company: "Acme Bank",
+  },
+  {
+    key: "named-architect",
+    job: "Enterprise security architect",
+    specialties: [],
+    name: "Alex",
+    company: "Acme Bank",
+  },
   {
     key: "administrator",
-    role: "Admin",
+    job: "Admin",
+    specialties: [],
     name: "Jordan",
     company: "Acme Bank",
   },
@@ -48,17 +61,21 @@ beforeEach(() => {
 
 describe("each portal's own door", () => {
   it.each([
-    ["requester", "Requester portal", "From design to decision.", "Sam", "Requester"],
-    ["home", "Reviewer portal", "Reviewed by AI, signed by you.", "Alex", "Reviewer"],
+    ["requester", "Requester portal", "From idea to decision.", "Sam", "Solution architect"],
+    [
+      "home",
+      "Reviewer portal",
+      "Reviewed by AI, signed by you.",
+      "Alex",
+      "Enterprise security architect",
+    ],
     ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Admin"],
-  ])("%s", async (page, portal, title, name, role) => {
+  ])("%s", async (page, portal, title, name, job) => {
     at(page);
     open();
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeVisible();
     expect(screen.getByText(portal)).toBeVisible();
-    expect(
-      await screen.findByRole("button", { name: `Continue as ${name}${role} · Acme Bank` }),
-    ).toBeVisible();
+    expect(await screen.findByRole("button", { name: `Continue as ${name}${job}` })).toBeVisible();
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 

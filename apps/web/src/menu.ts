@@ -4,13 +4,16 @@ import {
   FileText,
   FlaskConical,
   House,
+  Lightbulb,
   LayoutDashboard,
   Map as MapIcon,
   type LucideIcon,
   Plug,
   Scale,
   ScrollText,
+  Server,
   ShieldCheck,
+  ShieldAlert,
   UsersRound,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -24,6 +27,7 @@ import { DesignsPage } from "./pages/DesignsPage";
 import { GoLivePage } from "./pages/GoLivePage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { HomePage } from "./pages/HomePage";
+import { EarlyChecksPage } from "./pages/EarlyChecksPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
@@ -31,8 +35,11 @@ import { PortfolioPage } from "./pages/PortfolioPage";
 import { RequesterPage } from "./pages/RequesterPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
+import { SecurityRisksPage } from "./pages/SecurityRisksPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
+import { SystemsPage } from "./pages/SystemsPage";
+import { onlyRequests, seesRequests } from "./pages/early-check/words";
 import { sectionsFor } from "./pages/settings/sections";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
@@ -89,7 +96,8 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["requester"],
     bar: ["requester"],
     icon: FileText,
-    shows: opens("requester"),
+    product: "architecture-team",
+    shows: opens("requester", "designs.read"),
     Page: RequestsPage,
   },
   {
@@ -100,6 +108,15 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: House,
     shows: opens("architect", "designs.read"),
     Page: HomePage,
+  },
+  {
+    id: "early-checks",
+    label: "Requests",
+    portals: ["requester", "architect"],
+    bar: ["requester", "architect"],
+    icon: Lightbulb,
+    shows: seesRequests,
+    Page: EarlyChecksPage,
   },
   {
     id: "designs",
@@ -121,15 +138,37 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     shows: can("decisions.read"),
     Page: DecisionsPage,
   },
+  // For a reviewer who specialises in security.
+  {
+    id: "security-risks",
+    label: "Security risks",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: ShieldAlert,
+    shows: (me) =>
+      opens("architect", "security-risks.read")(me) &&
+      me.specialties.includes("security") &&
+      me.features.includes("threat-models"),
+    Page: SecurityRisksPage,
+  },
   // Each add-on team brings its own item while an admin has it switched on.
   {
     id: "go-live",
-    label: "Go-live",
+    label: "AI testing",
     portals: ["architect"],
     bar: ["architect"],
     icon: FlaskConical,
     shows: (me) => opens("architect", "testing.read")(me) && me.features.includes("assurance-team"),
     Page: GoLivePage,
+  },
+  {
+    id: "systems",
+    label: "Systems",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: Server,
+    shows: (me) => opens("architect", "systems.read")(me) && me.features.includes("systems"),
+    Page: SystemsPage,
   },
   {
     id: "portfolio",
@@ -212,6 +251,8 @@ export const barFor = (portal: PortalId, me: Me) =>
     (page) =>
       page.bar.includes(portal) &&
       page.shows(me) &&
+      // Someone who only checks requests has them as their Home already.
+      (page.id !== "early-checks" || portal !== "requester" || !onlyRequests(me)) &&
       (!page.product || me.features.includes(page.product)),
   );
 

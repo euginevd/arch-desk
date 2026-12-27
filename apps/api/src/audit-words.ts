@@ -1,5 +1,5 @@
 import type { Db } from "./db.ts";
-import { FEATURE_LIST } from "./features.ts";
+import { FEATURE_LIST, PHASES } from "./features.ts";
 import { ROLE_WORDS, type Role } from "./roles.ts";
 
 // The audit log in words. Every action the code logs has a line here, and a test fails when one
@@ -28,6 +28,37 @@ const GONE: Readonly<Record<string, string>> = {
   operator: "Operator",
   rules_owner: "Rules owner",
   risk_audit: "Risk and audit",
+};
+/** What each step someone writes down is about. */
+const STEP_SAID: Record<string, string> = {
+  board: "Recorded the review board's answer",
+  money: "Recorded whether the money is approved",
+  team: "Recorded the team",
+  plan: "Recorded whether the plan is signed",
+  release: "Recorded whether the money is released",
+  results: "Answered on the test results",
+  live: "Put it live",
+  benefits: "Answered whether it delivered",
+};
+const REQUEST_RESULT: Readonly<Record<string, string>> = {
+  "go-ahead": "go ahead",
+  "use-existing": "use what we have",
+  "not-now": "not now",
+};
+/** Features that lost their switch. They're always on now, and the log still names them. */
+const ALWAYS_ON: Readonly<Record<string, string>> = {
+  comments: "Comments on a design",
+  templates: "Design templates",
+  "design-search": "Search inside designs",
+  "auditor-pack": "Auditor's pack",
+  "model-evaluations": "Model evaluations",
+  "model-choice": "Model choice",
+};
+const switched = (id: unknown) => {
+  const phase = PHASES.find((each) => each.id === id);
+  return phase
+    ? `the ${phase.name} phase`
+    : (FEATURE_LIST.find((each) => each.id === id)?.name ?? ALWAYS_ON[text(id)] ?? text(id));
 };
 const roles = (value: unknown) => {
   const names = list(value).map((role) =>
@@ -132,10 +163,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     typeof d.to === "number"
       ? `Set designs to be deleted after ${count(d.to, "day")}`
       : "Set designs to be kept for good",
-  "module.switch": (d) => {
-    const name = FEATURE_LIST.find((each) => each.id === d.feature)?.name ?? text(d.feature);
-    return `Turned ${name} ${d.on ? "on" : "off"}`;
-  },
+  "module.switch": (d) => `Turned ${switched(d.feature)} ${d.on ? "on" : "off"}`,
   "person.add": (d, n) =>
     `Added ${n.person(d.person)}${d.from === "work-login" ? ", who signed in with their work login" : ""}${list(d.roles).length ? ` with the ${roles(d.roles)}` : ""}`,
   "person.link": (d, n) =>
@@ -149,6 +177,10 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     const from = d.from === "work-login" ? ", because their work login says so" : "";
     return words.charAt(0).toUpperCase() + words.slice(1) + from;
   },
+  "person.specialties": (d, n) =>
+    list(d.now).length
+      ? `Made ${n.person(d.person)} a ${several(list(d.now).map(text))} reviewer`
+      : `Took the security tag off ${n.person(d.person)}`,
   "person.teams": (d, n) => {
     const joined = several(list(d.joined).map(n.team));
     const left = several(list(d.left).map(n.team));
@@ -283,11 +315,42 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   // Portfolio plans
   "plan.ask": (d) => `Asked for ${text(d.plan)}, a plan for ${count(d.systems, "system")}`,
   "plan.carry-on": (d) => `Told ${text(d.plan)} to carry on`,
+  "request.check": (d) => `Checked request ${text(d.request)}`,
+  "request.send": (d) => `Sent request ${text(d.request)} to its sponsor`,
+  "request.reuse": (d) => `Closed request ${text(d.request)}, to use what's already there`,
+  "request.decide": (d) =>
+    `Decided request ${text(d.request)}: ${REQUEST_RESULT[text(d.result)] ?? text(d.result)}`,
+  "request.join": (d) => `Joined request ${text(d.joined)}, and closed ${text(d.request)}`,
+  "request.withdraw": (d) => `Took back request ${text(d.request)}`,
+  "request.approval": (d) =>
+    `${STEP_SAID[text(d.step)] ?? text(d.step)}: ${d.agreed ? "yes" : "no"}, for request ${text(d.request)}`,
+  "request.project": (d) => `Picked up request ${text(d.request)} to run`,
+  "request.build": (d) => `Picked up request ${text(d.request)} to build`,
+  "delivery.change": (d) => `Said something changed while building ${text(d.request)}`,
+  "delivery.answer": (d) =>
+    `Answered a change on ${text(d.request)}: the signed design ${d.covered ? "still covers it" : "doesn't cover it"}`,
+  "requirement.link": (d) =>
+    `Added the ${d.what === "section" ? "part of the design" : "test"} for must-have ${text(d.requirement)} of ${text(d.request)}`,
+  "request.design": (d) => `Picked up request ${text(d.request)} to design`,
+  "request.draft": (d) => `Started the design for request ${text(d.request)}`,
+  "requirements.finish": (d) => `Finished the business requirements for ${text(d.request)}`,
+  "case.take": (d) => `Started writing the business case for ${text(d.request)}`,
+  "case.release": (d) => `Put the business case for ${text(d.request)} back in the queue`,
+  "case.send": (d) => `Sent the business case for ${text(d.request)} to its sponsor`,
+  "case.return": (d) => `Sent the business case for ${text(d.request)} back`,
+  "case.sign": (d) => `Signed the business case for ${text(d.request)}`,
   "plan.send-back": (d) => `Sent portfolio plan ${text(d.plan)} back`,
   "plan.sign": (d) =>
     `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,
 
   // Ask the desk. The question itself is only the person's to read.
+  "decision.checkup": (d) =>
+    `Checked ${text(d.decision)} again: it ${d.holds ? "still holds" : "needs changing"}. Next on ${text(d.nextOn)}`,
+  "workspace.ai-inventory": (d) =>
+    d.url ? `Linked the AI inventory at ${text(d.url)}` : "Took away the link to the AI inventory",
+  "threat-model.edit": (d) =>
+    `Changed threat model ${text(d.before)} of ${text(d.design)}, which made ${text(d.threatModel)}`,
+  "threat-model.sign": (d) => `Signed threat model ${text(d.threatModel)} of ${text(d.design)}`,
   "threat-model.ask": (d) =>
     `Asked for a threat model of ${text(d.design)}, version ${text(d.version)}`,
   "threat-model.write": (d) =>
@@ -366,6 +429,11 @@ export const AUDIT_KINDS = {
     "desk.",
     "system.",
     "draft.",
+    "request.",
+    "case.",
+    "requirements.",
+    "requirement.",
+    "delivery.",
   ],
   rules: ["rules."],
   settings: [

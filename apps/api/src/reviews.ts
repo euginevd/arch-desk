@@ -67,7 +67,7 @@ export interface Review {
   retest: unknown;
   /** The controls the findings affect and the suppliers, or null before the analysts checked. */
   controls: { mappings?: ControlMapping[]; suppliers?: SupplierCheck | null } | null;
-  /** What the lead analyst saw in the build, and the threats nothing here can test. */
+  /** What the drafter saw in the build, and the threats nothing here can test. */
   scope: PlanScope | null;
   /** The drafted go-live decision, or null before one. */
   draft: GoLiveDraft | null;
@@ -191,7 +191,7 @@ export interface ReviewFinding {
   test: string;
   title: string;
   severity: Severity;
-  /** What it means for people, in the test analyst's words. Old findings have none. */
+  /** What it means for people, in the tester's words. Old findings have none. */
   impact?: string;
   threats: string[];
   asi: string | null;
@@ -803,7 +803,7 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The remediation analyst's proposals: saved, and the review waits for the reviewer again. */
+    /** The drafter's proposals: saved, and the review waits for the reviewer again. */
     async proposed(
       review: Review,
       end: {

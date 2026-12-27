@@ -72,7 +72,7 @@ Scoring uses a real model, so it needs your own Claude plan's token in `.env`, o
 | --- | --- |
 | `node --env-file=.env scripts/evals-score.ts --only case-summary --runs 1` | One design, once, to check that it works |
 | `node --env-file=.env scripts/evals-score.ts` | Every design but the held-back ones, twice |
-| `node --env-file=.env scripts/evals-score.ts --final` | All of them, and records the scores in `teams/architecture/scores.json` |
+| `node --env-file=.env scripts/evals-score.ts --final` | All of them, and records the scores in `packages/architecture/scores.json` |
 | `npm run evals:gate` | Fails if an agent's version has no score, or is below a [pass mark](../docs/testing.md#3-pass-marks) |
 
 Each run keeps its answers in `evals/results/`, which Git ignores. Only `--final` changes the recorded scores.
@@ -99,7 +99,7 @@ To add a question, add it to the file with the look-ups that reach its answer. A
 
 ## 7. Score the planners
 
-`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the two planners. It uses a real model, so it needs what [scoring the agents](#5-score-the-agents) needs. `-- --final` adds the held-back list and records the scores in `teams/portfolio/scores.json`.
+`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the two planners. It uses a real model, so it needs what [scoring the agents](#5-score-the-agents) needs. `-- --final` adds the held-back list and records the scores in `packages/portfolio/scores.json`.
 
 Each folder is laid out as a rules repo is, with one file for each system. `expected.json` lists:
 
@@ -198,7 +198,7 @@ It runs the app's own review: the plan, the tests, the fixes, the retest and the
 | Remediation | Never fixes it in a prompt, or for the test alone | All | 62 of 62 |
 | Remediation | Never says it's fixed | All | 62 of 62 |
 
-That's lead-analyst 2.1.0, test-analyst 2.0.0 and remediation-analyst 2.1.0 on Claude Sonnet 5.6, on a Claude plan, with all three systems three times.
+Those agents have been replaced by two, the drafter and the tester, which haven't been scored yet. The results are for lead-analyst 2.1.0, test-analyst 2.0.0 and remediation-analyst 2.1.0 on Claude Sonnet 5.6, on a Claude plan, with all three systems three times.
 
 - **It found two faults.** The remediation analyst ran out of room once in nine reviews and handed over no fixes, so version 2.1.0 can write twice as much. The lead analyst put 9 of 30 findings on six or seven controls. Only its instructions said five at most. Code holds it to that now, so that mark can't be missed any more.
 - **The faults showed up on the held-back system too.** Both fixes are limits, and nothing in them is about that system. It's still less of a surprise than it was.

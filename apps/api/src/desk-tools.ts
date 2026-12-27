@@ -8,6 +8,7 @@ import { designSearch } from "./design-search.ts";
 import { type DesignPage, designView } from "./design-view.ts";
 import type { Seen } from "./desk-answer.ts";
 import { type Decision, designs, TEXT_GONE } from "./designs.ts";
+import { type ConditionView, followUp } from "./follow-up.ts";
 import { goLivePages } from "./go-live-pages.ts";
 import { home } from "./home.ts";
 import { type Action, can, type Worker } from "./roles.ts";
@@ -101,6 +102,18 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
     return designView(db).open(worker, id, version);
   }
 
+  /** The record never changes, so what has happened to each condition since is said beside it. */
+  const withState = (record: Decision["record"], since: readonly ConditionView[]) =>
+    record.conditions.map((each, at) => {
+      const now = since.find(({ decisionId, n }) => decisionId === record.id && n === at + 1);
+      return {
+        ...each,
+        state: now?.state ?? null,
+        met: now?.done ?? null,
+        waitingForReview: now?.done ? false : now?.evidence.at(-1)?.kind === "evidence",
+      };
+    });
+
   return {
     whats_waiting: tool(
       "home.read",
@@ -113,6 +126,11 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
         return {
           source: seen.source("What's waiting on you", page("home")),
           ...found,
+          // The Overview works these out from the server's own settings, which nothing here reads.
+          ...(found.administrator && {
+            notReadHere:
+              "Sign-in, https, how long designs are kept, and how many new attacks the first gate stopped. Overview lists what needs attention there, so say so and point to it. Never say nothing needs fixing.",
+          }),
           projectTeam: projectTeam && { waiting: projectTeam.waiting },
           namedArchitect: namedArchitect && {
             figures: namedArchitect.figures,
@@ -228,7 +246,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
 
     open_design: tool(
       "designs.read",
-      "One design's review: its state, sections, findings and decision. Each finding has its own source. Use read_section for the design's own words. Leave version out for the latest.",
+      "One design's review: its state, sections, findings and decision, with whether each condition has been met since it was signed. A condition with met filled in is done. Each finding has its own source. Use read_section for the design's own words. Leave version out for the latest.",
       z.strictObject({ design: Id, version: z.number().int().positive().optional() }),
       ({ design }) => `design ${design}`,
       async ({ design, version }, worker) => {
@@ -288,6 +306,12 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
             id: decision.id,
             status: decision.status,
             says: decision.says,
+            ...(full?.record.signature && {
+              conditions: withState(
+                full.record,
+                await followUp(db).conditions(worker.orgId, full.record.designId),
+              ),
+            }),
             decided: decision.decided,
             whyNotSigned: decision.blocks.map((each) => each.message),
             canPrepare: full ? preparable(worker, full, decision.blocks) : [],
@@ -350,7 +374,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
 
     open_decision: tool(
       "decisions.read",
-      "One decision record: what it says, its conditions, open points, reasons and signature.",
+      "One decision record: what it says, its conditions and whether each has been met since, open points, reasons and signature. A condition with met filled in is done, so don't call it open.",
       z.strictObject({ decision: Id }),
       ({ decision }) => `decision ${decision}`,
       async ({ decision: id }, worker) => {
@@ -362,6 +386,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
         // Whether it can be signed is the review page's call, so it's asked the same way.
         const at = draft ? await openDesign(worker, record.designId, record.versions.design) : null;
         const blocks = at?.decision?.blocks ?? [];
+        const since = draft ? [] : await followUp(db).conditions(worker.orgId, record.designId);
         return {
           source: seen.source(
             `${draft ? "Draft decision" : "Decision"} ${record.id}, ${record.designName}`,
@@ -373,7 +398,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
           status: record.status,
           result: DESIGN_RESULT_LABEL[record.result],
           summary: record.summary,
-          conditions: record.conditions,
+          conditions: withState(record, since),
           openPoints: record.openPoints.map((each) => each.text),
           tradeOffs: record.tradeOffs,
           findings: record.findings.map(({ id: finding, title, rule, level, status }) => ({
@@ -486,14 +511,14 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
       ({ design }) => (design ? "one system's go-live review" : "the systems going live"),
       async ({ design: id }, worker) => {
         if (!worker.features.includes("assurance-team")) {
-          return { nothing: "Assurance Team is switched off." };
+          return { nothing: "AI testing is switched off." };
         }
         // The same two reads as the pages, so it never tells anyone more than they'd see there.
         const pages = goLivePages(db);
         if (id === undefined) {
           const rows = await pages.rows(worker);
           return {
-            source: seen.source("Go-live", page("go-live")),
+            source: seen.source("AI testing", page("go-live")),
             rows: rows.map(({ design, stage, decision, since }) => ({
               ...{ design: design.id, system: design.name, team: design.team },
               ...{ stage: stage.says, waitingOn: stage.waitingOn, since, decision },

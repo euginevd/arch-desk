@@ -1,22 +1,23 @@
 import { BAR, CHIEF, clearsBar, COMPARISON, recommended, theFive } from "@arch-desk/architecture";
 import type { Task } from "@arch-desk/schemas";
-import { DOES as ANALYST_DOES, theAnalysts } from "@arch-desk/assurance";
-import { type Agent, modelIdFor } from "@arch-desk/engine";
-import { DOES as PLANNER_DOES, type Planner, thePlanners } from "@arch-desk/portfolio";
-import { agentScore, allScores, doesOf, modelName, type ScoreView, titleOf } from "./accuracy.ts";
+import { type Agent, agentCalled, modelIdFor } from "@arch-desk/engine";
+import { agentScore, allScores, modelName, type ScoreView, titleOf } from "./accuracy.ts";
+import { type Job, JOBS } from "./catalogue.ts";
 import type { Db } from "./db.ts";
-import { deskAssistant } from "./desk-agent.ts";
+import { PHASES } from "./features.ts";
 import { modelChoice } from "./model-choice.ts";
 import { type Marks, realMarks } from "./real-marks.ts";
 import { can } from "./roles.ts";
 import type { On } from "./work.ts";
 
-// The Agents page: each team, and each agent's version, model and accuracy score.
+// The Agents page: every agent, by the phase its job comes up in, and each one's version, model and accuracy score.
 
 export interface AgentView {
   name: string;
   title: string;
   does: string;
+  /** Who uses what it hands over, and where. */
+  helps: string;
   version: string;
   /** When this version was released, and why. */
   released: { on: string; why: string };
@@ -84,13 +85,10 @@ async function lastRuns(db: Db, orgId: string): Promise<Map<string, LastRun>> {
   return newest;
 }
 
-export interface TeamView {
-  /** desk: the assistant, which belongs to the app and not to a team. */
-  id: "architecture" | "assurance" | "portfolio" | "desk";
+/** The agents whose jobs come up in one phase. Those of a feature that's off are left out. */
+export interface AgentGroup {
+  id: Job["phase"];
   name: string;
-  does: string;
-  /** on: its agents are listed. off: switched off here. */
-  state: "on" | "off";
   agents: AgentView[];
 }
 
@@ -145,95 +143,39 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
       lastRuns(deps.db, orgId),
       realMarks(deps.db, orgId),
     ]);
-    const madeOf = (agent: Agent) => partsOf(agent, can(roles, "agents.instructions"));
-    const desk = deskAssistant();
-    const assistant: AgentView = {
-      name: desk.name,
-      title: titleOf(desk.name),
-      does: "Answers questions, with its sources.",
-      version: desk.version,
-      ...released(desk.changelog),
-      model: { id: desk.model, name: modelName(desk.model) },
-      // The accuracy tests are for the five who review designs.
-      score: null,
-      marks: null,
-      made: madeOf(desk),
-      ran: null,
+    const reviewers = theFive().map((each) => each.name);
+    const instructions = can(roles, "agents.instructions");
+    /** Only the five who review designs can be moved to another model. */
+    const modelOf = (agent: Agent, { feature }: Job) =>
+      reviewers.includes(agent.name)
+        ? modelIdFor(agent, choice)
+        : feature === "assurance-team"
+          ? deps.goLiveModel
+          : agent.model;
+    const view = (job: Job): AgentView => {
+      const agent = agentCalled(job.name);
+      const model = modelOf(agent, job);
+      const reviews = reviewers.includes(agent.name);
+      return {
+        name: agent.name,
+        title: titleOf(agent.name),
+        ...{ does: job.does, helps: job.helps, version: agent.version },
+        ...released(agent.changelog),
+        model: { id: model, name: modelName(model) },
+        score: agentScore(agent, model, scores),
+        marks: reviews ? (byAgent.get(agent.name) ?? { right: 0, wrong: 0 }) : null,
+        made: partsOf(agent, instructions),
+        ran: ran.get(agent.name) ?? null,
+      };
     };
-    const assurance = features.includes("assurance-team");
-    const portfolio = features.includes("portfolio-team");
-    const teams: TeamView[] = [
-      {
-        id: "architecture",
-        name: "Architecture Team",
-        does: "Reviews the design",
-        state: "on",
-        agents: theFive().map((agent) => {
-          const model = modelIdFor(agent, choice);
-          return {
-            name: agent.name,
-            title: titleOf(agent.name),
-            does: doesOf(agent),
-            version: agent.version,
-            ...released(agent.changelog),
-            model: { id: model, name: modelName(model) },
-            score: agentScore(agent, model, scores),
-            marks: byAgent.get(agent.name) ?? { right: 0, wrong: 0 },
-            made: madeOf(agent),
-            ran: ran.get(agent.name) ?? null,
-          };
-        }),
-      },
-      {
-        id: "assurance",
-        name: "Assurance Team",
-        does: "Tests what was built",
-        state: assurance ? "on" : "off",
-        // The analysts all run on the one model in the server's settings. Nobody has scored them yet.
-        agents: assurance
-          ? theAnalysts().map((agent) => ({
-              name: agent.name,
-              title: titleOf(agent.name),
-              does: ANALYST_DOES[agent.name as keyof typeof ANALYST_DOES],
-              version: agent.version,
-              ...released(agent.changelog),
-              model: { id: deps.goLiveModel, name: modelName(deps.goLiveModel) },
-              score: null,
-              marks: null,
-              made: madeOf(agent),
-              ran: null,
-            }))
-          : [],
-      },
-      {
-        id: "portfolio",
-        name: "Portfolio Team",
-        does: "Plans across every system",
-        state: portfolio ? "on" : "off",
-        // Each planner stays on the model in its own file until there are scores for them.
-        agents: portfolio
-          ? thePlanners().map((agent) => ({
-              name: agent.name,
-              title: titleOf(agent.name),
-              does: PLANNER_DOES[agent.name as Planner],
-              version: agent.version,
-              ...released(agent.changelog),
-              model: { id: agent.model, name: modelName(agent.model) },
-              score: agentScore(agent, agent.model, scores),
-              marks: null,
-              made: madeOf(agent),
-              ran: null,
-            }))
-          : [],
-      },
-      {
-        id: "desk",
-        name: "Ask the desk",
-        does: "Answers the people here",
-        state: "on",
-        agents: [assistant],
-      },
-    ];
-    return c.json({ teams });
+    const on = JOBS.filter((each) => features.includes(each.feature));
+    const groups: AgentGroup[] = [...PHASES, { id: "every-phase", name: "Every phase" } as const]
+      .map(({ id, name }) => ({
+        id,
+        name,
+        agents: on.filter((each) => each.phase === id).map(view),
+      }))
+      .filter((each) => each.agents.length > 0);
+    return c.json({ groups });
   });
 }

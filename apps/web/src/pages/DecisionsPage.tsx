@@ -5,6 +5,7 @@ import { exportUrl, type RegisterFilter } from "../api";
 import type { PageProps } from "../menu";
 import { go } from "../route";
 import { useLoaded } from "../use-loaded";
+import { Checkups } from "./decisions/Checkups";
 import { Conditions } from "./decisions/Conditions";
 import { DecisionDrawer } from "./decisions/DecisionDrawer";
 import { ExceptionDrawer } from "./decisions/ExceptionDrawer";
@@ -12,10 +13,13 @@ import { Exceptions } from "./decisions/Exceptions";
 import { Register } from "./decisions/Register";
 import "./DecisionsPage.css";
 
+/** Someone who has none to look at again. */
+const none = () => Promise.resolve([]);
+
 /**
  * What was decided, and what's still owed on it. #/decisions/<id> opens one record's trail over it.
  */
-export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) {
+export function DecisionsPage({ api: { decisions: api, systems }, me, path }: PageProps) {
   const can = (action: string) => me.can.includes(action);
   const [filter, setFilter] = useState<RegisterFilter>({});
   /** Goes up when a record may have changed, so the register is read again. */
@@ -25,9 +29,12 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
   const exceptions = useLoaded(api.exceptions);
   const conditions = useLoaded(api.conditions);
 
+  const checks = me.can.includes("checkups.say");
+  const again = useLoaded(checks ? systems.checkups : none);
+
   const refresh = () => {
     setVersion((now) => now + 1);
-    for (const each of [exceptions, conditions]) each.reload().catch(() => undefined);
+    for (const each of [exceptions, conditions, again]) each.reload().catch(() => undefined);
   };
   // #/decisions/conditions is this page, at the dates to follow up.
   const id = path[0] === "conditions" ? undefined : path[0];
@@ -67,6 +74,18 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
       )}
       {exceptions.error && <ErrorNotice>Exceptions: {exceptions.error}</ErrorNotice>}
       {exceptions.data && <Exceptions list={exceptions.data} opensRules={can("rules.read")} />}
+
+      {again.error && <ErrorNotice>Decisions to check again: {again.error}</ErrorNotice>}
+      {again.data && (
+        <Checkups
+          api={systems}
+          list={again.data}
+          onDone={(words) => {
+            setSays(words);
+            refresh();
+          }}
+        />
+      )}
 
       <Register api={api} filter={filter} onFilter={setFilter} version={version} />
 

@@ -1,0 +1,14 @@
+name: threat-analyst
+version: 1.0.0
+model: claude-sonnet-5-6
+tools: []
+reads:
+  - diagram
+  - data
+  - rules
+  - findings
+limits:
+  steps: 4
+  outputTokens: 32000
+  totalTokens: 900000
+  minutes: 10

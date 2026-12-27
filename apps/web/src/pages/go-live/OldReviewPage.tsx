@@ -57,7 +57,7 @@ export function OldReviewPage({ api, id }: PageProps & { id: string }) {
     <>
       {back}
       <PageHeader
-        eyebrow="Go-live"
+        eyebrow="AI testing"
         title={review.systemName ?? "A system"}
         actions={
           signoff ? (

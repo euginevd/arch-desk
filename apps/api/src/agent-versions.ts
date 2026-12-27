@@ -1,23 +1,10 @@
-import { theFive } from "@arch-desk/architecture";
-import { ANALYSTS } from "@arch-desk/assurance";
-import { checkPicks } from "@arch-desk/engine";
-import { PLANNERS } from "@arch-desk/portfolio";
-import { DESK_ASSISTANT } from "./desk-agent.ts";
-import { DESIGN_CHECKER, DESIGN_WRITER } from "./draft-writer.ts";
+import { allAgents, checkPicks } from "@arch-desk/engine";
 
 /**
  * Checks the versions the install picked in AGENT_VERSIONS, as the server and the engine start, and
  * says which they are. A version or a name that isn't there stops the start.
  */
 export function startAgents(): void {
-  const known = [
-    ...theFive().map((agent) => agent.name),
-    ...ANALYSTS,
-    ...PLANNERS,
-    DESK_ASSISTANT,
-    DESIGN_WRITER,
-    DESIGN_CHECKER,
-  ];
-  const picked = checkPicks(known);
+  const picked = checkPicks([...allAgents().agents.keys()]);
   if (picked.length) console.log(`Agents held at a version: ${picked.join(", ")}`);
 }

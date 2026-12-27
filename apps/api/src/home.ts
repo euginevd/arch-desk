@@ -3,6 +3,7 @@ import type { DesignResult, Finding, Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, toAdd } from "./board.ts";
 import { comments } from "./comments.ts";
 import { conversation, type TeamAsks } from "./conversation.ts";
+import { type Checkup, checkups } from "./checkups.ts";
 import type { Db } from "./db.ts";
 import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
 import { type ConditionView, followUp, type Pattern, SOON_DAYS } from "./follow-up.ts";
@@ -78,6 +79,8 @@ export interface Home {
     exceptions: ExceptionView[];
     /** Late or due within two weeks, then the rest. The ones that are done aren't here. */
     conditions: ConditionView[];
+    /** Decisions to look at again within a month. Only a lead reviewer has any. */
+    checkups: Checkup[];
     /** The rule that the most designs have broken lately, when there's more than one design. */
     pattern: Pattern | null;
     /** Systems on their way to going live that wait for a reviewer. */
@@ -109,7 +112,7 @@ const since = (at: string) => ({
 
 /** Why a project team is asked for each thing before go-live. */
 const WHY_NOW: Partial<Record<GoLiveRow["stage"]["key"], string>> = {
-  connect: "The design is signed. The Assurance Team tests what you built before it goes live.",
+  connect: "The design is signed. What you built is tested before it goes live.",
   "make-fixes": "A reviewer approved it. The same test runs again after.",
   "new-version": "The tests showed the design itself was wrong.",
 };
@@ -303,7 +306,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
   async function asking(worker: Worker): Promise<TeamAsks[]> {
     const [wrote, said] = await Promise.all([
       conversation(db).waiting(worker),
-      worker.features.includes("comments") ? comments(db).waiting(worker) : [],
+      comments(db).waiting(worker),
     ]);
     const newest = new Map<string, TeamAsks>();
     for (const each of [...wrote, ...said.map((one) => ({ ...one, finding: null }))]) {
@@ -364,7 +367,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
   async function architectHome(worker: Worker, all: DesignSummary[], goLive: GoLiveRow[]) {
     const { orgId } = worker;
     const after = followUp(db);
-    const [exceptions, signed, own, messages, conditions, patterns] = await Promise.all([
+    const [exceptions, signed, own, messages, conditions, patterns, again] = await Promise.all([
       store.exceptions(orgId),
       db.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM decision_records
@@ -380,6 +383,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
       asking(worker),
       after.conditions(orgId),
       after.patterns(orgId),
+      can(worker.roles, "checkups.say") ? checkups(db).list(orgId) : [],
     ]);
     const mine = new Set(own.rows.map((row) => row.design_id));
     const ending = exceptions.filter((each) => each.state === "ending");
@@ -392,6 +396,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
       messages,
       exceptions: [...ending, ...exceptions.filter((each) => each.state === "ended")],
       conditions: conditions.filter((each) => each.state !== "done"),
+      checkups: again.filter((each) => each.state !== "later"),
       pattern: patterns[0] ?? null,
       goLive: can(worker.roles, "testing.run")
         ? goLive.filter((each) => each.stage.waitingOn === "architect")

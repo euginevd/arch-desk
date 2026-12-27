@@ -98,7 +98,7 @@ export const aTrail = (over: Partial<Trail> = {}): Trail => ({
   rules: { source: "example-org/rules", version: 3, commit: "b".repeat(40) },
   agents: ["chief-architect@1.1.0", "security-architect@1.1.0"],
   models: ["a-model"],
-  reviewedBy: "Architecture Team",
+  reviewedBy: "AI reviewers",
   findings: [
     {
       id: "F-01",
@@ -177,7 +177,7 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
     Promise.resolve({
       counts: { all: 4, draft: 1, "sent-back": 1, signed: 1, superseded: 1, rejected: 0 },
       systems: [{ id: "D-0001", name: "Policy search" }],
-      teams: [{ id: "architecture", name: "Architecture Team" }],
+      teams: [{ id: "architecture", name: "AI reviewers" }],
       projectTeams: [CLAIMS],
       signers: [ALEX],
       agents: [{ id: "chief-architect@1.1.0", name: "chief-architect@1.1.0" }],

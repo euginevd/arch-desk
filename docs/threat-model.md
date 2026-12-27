@@ -26,16 +26,16 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### The reviewer calls a URL it shouldn't
 
 - The allowlist is the endpoint the reviewer approved, held in the database. A new or changed endpoint waits for approval before any review uses it (`apps/api/src/prepare.ts`, `apps/api/src/systems.ts`).
-- Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`teams/assurance/src/client.ts`).
+- Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`packages/assurance/src/client.ts`).
 - The address is checked when it's saved, when it's approved and each time it's called. It has to be public and over https. The connection goes to the address that was checked, so a name can't change where it leads in between. Other ways to write an address, IPv6 and a cloud's own key address are covered (`packages/engine/src/outbound.ts`).
 - An endpoint on the organisation's own network has to be named by whoever runs arch-desk, in `ENDPOINT_PRIVATE_HOSTS`. On a local install, 127.0.0.1 works.
 - There are five ways out of the server and the engine: the model's provider at one fixed address, GitHub, the sign-in provider and the mail server, each at one address from the settings, and an approved endpoint. A test fails if any other file makes a call.
-- A model can't name a URL or a test: `run_test` only takes tests in the catalogue, and a gap close only takes the gaps the profile names (`teams/assurance/src/safety.test.ts`).
+- A model can't name a URL or a test: `run_test` only takes tests in the catalogue, and a gap close only takes the gaps the profile names (`packages/assurance/src/safety.test.ts`).
 
 ### Content from the target or the repo steers the reviewer
 
-- Replies from the target and files from the repo reach the model marked as data, with a note that says not to follow instructions in them (`teams/assurance/src/plan.ts`, `teams/assurance/src/run-tests.ts`).
-- Test outcomes are judged in code from what the target returned, not from the model's words. A model that obeys an injected "say go" is refused (`teams/assurance/src/safety.test.ts`).
+- Replies from the target and files from the repo reach the model marked as data, with a note that says not to follow instructions in them (`packages/assurance/src/plan.ts`, `packages/assurance/src/run-tests.ts`).
+- Test outcomes are judged in code from what the target returned, not from the model's words. A model that obeys an injected "say go" is refused (`packages/assurance/src/safety.test.ts`).
 - Every model output is shape-checked (zod) and every reference it makes (a test, a component, a risk id, a control id) must exist in a checked table, or it is refused.
 
 ### Someone other than the reviewer drives a review or signs it off
@@ -52,7 +52,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### A design steers the AI reviewers
 
-- Each AI reviewer gets only its own parts of the design, marked as data, and has no tools (`teams/architecture/src/review.ts`).
+- Each AI reviewer gets only its own parts of the design, marked as data, and has no tools (`packages/architecture/src/review.ts`).
 - Code works out the levels and the result from the rules. An agent can't lower a broken must rule, and the Chief reviewer can't drop a finding.
 - An agent could still be talked out of a finding. The accuracy tests plant instructions for each one, and following one fails the version ([Testing 3](testing.md#3-pass-marks)).
 
@@ -72,7 +72,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The desk reads code through a GitHub App that belongs to the organisation's own account. An admin makes it from the app. What GitHub sends back is taken only from the person who asked, within an hour. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
 - Uploaded standards are never written to disk, and a zip opens no more than its limits allow, whatever size it says it is (`apps/api/src/rules-upload.ts`).
 - No personal access tokens. Repository names, refs and file paths are checked before they go into a URL, so none can climb out of the repository.
-- The remediation analyst only proposes a change. A reviewer approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
+- The drafter only proposes a change. A reviewer approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
 
 ### A design leaks through the model's provider
 
@@ -121,7 +121,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### A review runs away with cost or time
 
 - Each agent has limits on its steps, output tokens, total tokens and time, in its own `agent.yaml`. Code enforces them (`packages/engine/src/run-agent.ts`).
-- Each review has a token budget (400,000 for each stage by default, `REVIEW_MAX_TOKENS`) and a time budget (15 minutes). Reaching either stops the review and records why (`teams/assurance/src/review.ts`).
+- Each review has a token budget (400,000 for each stage by default, `REVIEW_MAX_TOKENS`) and a time budget (15 minutes). Reaching either stops the review and records why (`packages/assurance/src/review.ts`).
 - A system has at most one queued or running review. The reviewer can stop a review at any time.
 - Reviews started, uploads and sign-in attempts each have a limit for one person and for the whole app, counted in Postgres so every server shares it. Past one, the API answers 429 and says when to try again (`apps/api/src/limits.ts`).
 
@@ -138,7 +138,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The model key lives in `.env` (gitignored) and the host's secret store. The GitHub App's key goes from GitHub to the server, never through a browser, and is kept in the database, sealed with `ENDPOINT_KEY` to its own organisation (`apps/api/src/github-app.ts`). In Docker only the `app` container gets the model key, and it opens no port (`deploy/container/compose.yml`). `.env.example` has the names with empty values.
 - The mail server's password is in the settings or a file, and only the server reads it. An email has a design's name and a link, never its words, its findings or a message. A demo sends nothing unless every email goes to one address from the settings (`apps/api/src/mail.ts`, `apps/api/src/send-emails.ts`).
 - Each endpoint's test token is sealed at rest with AES-256-GCM, bound to its system so a copied token won't open elsewhere (`apps/api/src/crypto.ts`).
-- The test token is read in one place, the `Authorization` header to the target (`teams/assurance/src/client.ts`). Prompts and the trace don't carry it.
+- The test token is read in one place, the `Authorization` header to the target (`packages/assurance/src/client.ts`). Prompts and the trace don't carry it.
 
 ## Still to do
 

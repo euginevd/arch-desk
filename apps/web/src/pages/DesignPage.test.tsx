@@ -531,6 +531,30 @@ describe("the decision", () => {
     expect(await screen.findByText("Requested changes to Case summaries")).toBeVisible();
   });
 
+  it("shows a high threat nothing answers, and makes it a condition", async () => {
+    const model = threatModel();
+    const [first] = model.threats;
+    if (!first) throw new Error("No threat");
+    const missing = "The diagram and data don't show a limit. Limit each order.";
+    const threat = { ...first, id: "T-01", level: "high" as const, missing };
+    await openPage(
+      alex,
+      design({
+        ...{ review: review({ findings: [] }), decision: decision({ blocks: [] }) },
+        threatModel: {
+          kept: { ...model, threats: [threat] },
+          ...{ asked: null, ask: null, edit: false },
+        },
+      }),
+      {},
+      SIGN,
+    );
+    press("Make it a condition, T-01");
+    expect(screen.getByRole("radio", { name: /Approve with conditions/ })).toBeChecked();
+    expect(screen.getByDisplayValue("T-01: Limit each order.")).toBeVisible();
+    expect(screen.getByText("Added as a condition")).toBeVisible();
+  });
+
   it("rejects one that shouldn't go ahead, with a reason, whatever is still open", async () => {
     const decide = ok();
     await openPage(
@@ -1175,7 +1199,10 @@ describe("a design whose words were deleted", () => {
 
 describe("the threats", () => {
   const withModel = (threat: Partial<NonNullable<ReviewedDesign["threatModel"]>>, over = {}) =>
-    design({ threatModel: { kept: null, asked: null, ask: null, ...threat }, ...over });
+    design({
+      threatModel: { kept: null, asked: null, ask: null, edit: false, ...threat },
+      ...over,
+    });
   const open = { open: true, says: null };
   const tab = () => screen.queryByRole("tab", { name: /^Threats/ });
   const openTab = () => {
@@ -1218,7 +1245,7 @@ describe("the threats", () => {
       .filter((each) => each.id);
     expect(first).toHaveTextContent("HighText in a case changes what the model doesStill open");
     expect(first).toHaveTextContent("Nothing in the diagram or the data.");
-    expect(first).toHaveTextContent("Still neededA check on what it can send.");
+    expect(first).toHaveTextContent("Still needed A check on what it can send.");
     expect(first).toHaveTextContent("F-01, Customer data goes overseas Open");
     expect(first).toHaveTextContent("ASI01, Agent Goal Hijack");
     expect(second).toHaveTextContent("Answered");
@@ -1267,6 +1294,62 @@ describe("the threats", () => {
     await openPage(alex, withModel({ kept: threatModel(over), ask: open }));
     expect(openTab()).toHaveTextContent(says);
     expect(screen.queryByRole("button", { name: "Write it again" })).not.toBeInTheDocument();
+  });
+
+  it("are corrected, added to and signed by the security reviewer", async () => {
+    const editThreat = ok();
+    const addThreat = ok();
+    const signThreatModel = ok();
+    await openPage(alex, withModel({ kept: threatModel(), edit: true }), {
+      ...{ editThreat, addThreat, signThreatModel },
+    });
+    openTab();
+    press("Change T-01");
+    let form = await screen.findByRole("form", { name: "A threat" });
+    fireEvent.change(within(form).getByLabelText("How likely?"), { target: { value: "low" } });
+    fireEvent.change(within(form).getByLabelText("Is it answered?"), {
+      target: { value: "answered" },
+    });
+    expect(within(form).queryByLabelText("What's still needed?")).toBeNull();
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(editThreat).toHaveBeenCalledWith("D-1", "TM-0001", "T-01", {
+        ...{ likelihood: "low", impact: "high", missing: null },
+        how: "A note has an instruction in it, and the model follows it.",
+        test: "Send a made-up note that asks for more.",
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    press("Add a threat");
+    form = await screen.findByRole("form", { name: "A threat" });
+    for (const [label, value] of [
+      ["What could go wrong?", "A key leaks"],
+      ["Where is it?", "D1"],
+      ["The design's exact words", "Analysts read a short summary."],
+      ["How it happens", "It's in a log."],
+      ["What's still needed?", "Rotate it."],
+      ["How to check it", "Search the logs."],
+    ] as const) {
+      fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+    }
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(addThreat).toHaveBeenCalledWith("D-1", "TM-0001", {
+        ...{ title: "A key leaks", at: ["D1"], quote: "Analysts read a short summary." },
+        ...{ how: "It's in a log.", missing: "Rotate it.", test: "Search the logs." },
+        ...{ likelihood: "medium", impact: "medium" },
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    press("Sign the threat model");
+    await waitFor(() => {
+      expect(signThreatModel).toHaveBeenCalledWith("D-1", "TM-0001");
+    });
   });
 
   it("are only for reading for the design's own team", async () => {

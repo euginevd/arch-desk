@@ -2,6 +2,7 @@ import type { ApprovedDesign } from "@arch-desk/assurance";
 import { DecisionRecordSchema } from "@arch-desk/schemas";
 import type { Db } from "./db.ts";
 import { designs } from "./designs.ts";
+import { threatModels } from "./threat-models.ts";
 
 // The signed design a go-live review starts from. It's read from the record exactly as it was
 // issued, so the tests come from what the reviewer signed and nothing later.
@@ -46,6 +47,15 @@ export async function approvedDesign(
   if (!row) return null;
   const record = DecisionRecordSchema.parse(JSON.parse(row.issued));
   const version = await designs(db).version(orgId, row.design_id, record.versions.design);
+  // Only the one that was locked with this decision. One written later isn't what was signed, and
+  // without any, the tests come from the security reviewer's findings (design-threats.ts).
+  const kept = await threatModels(db).current(orgId, row.design_id, record.versions.design);
+  const threatModel = kept?.decision === record.id && {
+    threats: kept.model.threats.map(({ id, title, where, how, level, findings }) => ({
+      ...{ id, title, where, level, findings },
+      why: how,
+    })),
+  };
   return {
     recordId: record.id,
     designId: row.design_id,
@@ -56,8 +66,6 @@ export async function approvedDesign(
     findings: record.findings,
     // Old text is deleted when the organisation says so. The record, and its threats, stay.
     text: version && !version.textDeletedAt ? version.text : null,
-    // The threat helper's full model of the design goes here once it's saved. Until then the tests
-    // come from the security reviewer's findings (design-threats.ts).
-    threatModel: null,
+    threatModel: threatModel || null,
   };
 }

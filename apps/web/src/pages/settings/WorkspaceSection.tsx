@@ -3,6 +3,7 @@ import { useState } from "react";
 import { LogoPicker } from "../../components/LogoPicker";
 import type { PageProps } from "../../menu";
 import { useChange } from "../../use-loaded";
+import { AiInventory } from "./AiInventory";
 import { EmailsSection } from "./EmailsSection";
 import { KeepDesigns } from "./KeepDesigns";
 import { ThisInstall } from "./ThisInstall";
@@ -58,6 +59,7 @@ export function WorkspaceSection(props: PageProps) {
             </div>
           </form>
         </Panel>
+        {me.features.includes("systems") && <AiInventory api={api.settings} />}
         {me.can.includes("overview.read") && <ThisInstall api={api.home} me={me} />}
       </div>
       <KeepDesigns api={api.settings} />

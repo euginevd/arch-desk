@@ -9,8 +9,8 @@ import { PersonIcon } from "../../components/PersonIcon";
 // saved steps through once, then rests on the last. While the analysts work, it follows them.
 
 const PLACES = [
-  ["lead-analyst", "Lead analyst"],
-  ["test-analyst", "Test analyst"],
+  ["lead-analyst", "Drafter"],
+  ["test-analyst", "Tester"],
   ["system", "The system"],
   ["remediation-analyst", "Remediation analyst"],
   ["compliance-analyst", "Compliance analyst"],
@@ -19,7 +19,7 @@ const PLACES = [
 ] as const;
 type Place = (typeof PLACES)[number][0];
 /** Retired: only a review they worked on still shows them. */
-const RETIRED: readonly Place[] = ["compliance-analyst", "risk-analyst"];
+const RETIRED: readonly Place[] = ["remediation-analyst", "compliance-analyst", "risk-analyst"];
 
 /** The whole review plays in about this long, however many steps it has. */
 const PLAY_MS = 14_000;

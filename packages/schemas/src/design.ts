@@ -46,7 +46,7 @@ export const DesignSchema = z.strictObject({
   id: z.string().min(1).max(60),
   name: Line,
   version: z.number().int().positive(),
-  /** True when the design is an AI system, so Assurance Team tests it before go-live. */
+  /** True when the design is an AI system, so go-live testing tests it before go-live. */
   aiSystem: z.boolean(),
   stage: z.enum(STAGES),
   source: SourceSchema,

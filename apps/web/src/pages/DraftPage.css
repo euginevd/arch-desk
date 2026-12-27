@@ -353,6 +353,10 @@
   font-size: var(--text-control);
 }
 
+.draft-fast {
+  margin-top: 18px;
+}
+
 .draft-ai input {
   width: 18px;
   height: 18px;

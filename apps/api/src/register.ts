@@ -9,8 +9,8 @@ import { threatModels } from "./threat-models.ts";
 // The register of decisions: what to filter it by, the trail behind one record, and the signed
 // ones as a file for risk and audit (docs/experience.md 2.3).
 
-/** The team of agents that reviewed it. Assurance Team's go-live decisions join these later. */
-export const REVIEWED_BY = "Architecture Team";
+/** Who reviewed it before a person decided. Go-live decisions join these later. */
+export const REVIEWED_BY = "AI reviewers";
 
 /** Where a record is in its life. What was decided is its outcome, which is a column of its own. */
 const STATUS_LABEL: Record<RecordStatus, string> = {

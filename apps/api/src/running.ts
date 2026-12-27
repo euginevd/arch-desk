@@ -49,7 +49,7 @@ export interface AdministratorHome {
     /** From a complete design coming in to its draft, for reviews that ran here. */
     drafts: { count: number; averageMinutes: number | null; inTime: number; target: number };
   };
-  /** Architecture Team's agents on the models they use now. Not scored counts as not above. */
+  /** the reviewers' agents on the models they use now. Not scored counts as not above. */
   accuracy: { above: number; scored: number; agents: number };
   /** What reviewers said about the agents' findings lately. */
   marks: RealMarks;

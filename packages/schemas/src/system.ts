@@ -35,6 +35,12 @@ export const SystemSchema = z.strictObject({
   yearlyCost: z.number().nonnegative().max(1e12).nullable(),
   /** The last day it, or what it runs on, is supported. */
   endOfLife: DateSchema.nullable(),
+  /** When it's meant to go live, when it did, and when it starts to be phased out. */
+  planned: DateSchema.nullable().default(null),
+  live: DateSchema.nullable().default(null),
+  phaseOut: DateSchema.nullable().default(null),
+  /** The list's own call on it: keep, improve, replace or retire. A signed plan's comes first. */
+  plan: z.enum(["keep", "improve", "replace", "retire"]).nullable().default(null),
   /** What it does, in the owner's words. */
   about: Paragraph.nullable(),
   /** The signed design it was built from, when the file names one. */

@@ -1,11 +1,7 @@
-import { theFive } from "@arch-desk/architecture";
-import { theAnalysts } from "@arch-desk/assurance";
 import { AGENT_RED_TEAM, type AgentRedTeam, RISKS } from "@arch-desk/checks";
-import { type Agent, type ModelChoice, modelIdFor } from "@arch-desk/engine";
-import { thePlanners } from "@arch-desk/portfolio";
+import { type Agent, allAgents, type ModelChoice, modelIdFor } from "@arch-desk/engine";
+import { JOBS } from "./catalogue.ts";
 import type { Db } from "./db.ts";
-import { deskAssistant } from "./desk-agent.ts";
-import { designWriter } from "./draft-writer.ts";
 import { modelChoice } from "./model-choice.ts";
 import type { On } from "./work.ts";
 
@@ -18,13 +14,8 @@ export interface RedTeamView extends AgentRedTeam {
   changed: { name: string; tested: string; now: string }[];
 }
 
-const running = (): Agent[] => [
-  ...theFive(),
-  ...thePlanners(),
-  ...theAnalysts(),
-  deskAssistant(),
-  designWriter(),
-];
+/** Every agent, at the version running here. */
+const running = (): Agent[] => [...allAgents().agents.values()].map((each) => each.current);
 
 export function changedSince(
   tested: AgentRedTeam["agents"],
@@ -42,10 +33,18 @@ export function changedSince(
 
 export function redTeamRoutes(on: On, db: Db) {
   on("GET", "/red-team", "guardrails.manage", async (c) => {
+    const { orgId, features } = c.get("worker");
+    // While AI testing is off, nothing of it shows, and that includes how its agents did.
+    const off = features.includes("assurance-team")
+      ? []
+      : JOBS.flatMap((job) => (job.feature === "assurance-team" ? [job.name] : []));
+    const agents = AGENT_RED_TEAM.agents.filter((each) => !off.includes(each.name));
     const view: RedTeamView = {
       ...AGENT_RED_TEAM,
+      agents,
+      attacks: AGENT_RED_TEAM.attacks.filter((each) => !off.length || each.team !== "assurance"),
       risks: Object.entries(RISKS).map(([id, name]) => ({ id, name })),
-      changed: changedSince(AGENT_RED_TEAM.agents, await modelChoice(db, c.get("worker").orgId)),
+      changed: changedSince(agents, await modelChoice(db, orgId)),
     };
     return c.json(view);
   });

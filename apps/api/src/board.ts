@@ -168,7 +168,7 @@ function at(facts: PlaceFacts): Omit<Place, "status" | "days" | "answerIn" | "du
     return missing.length
       ? {
           column: "intake",
-          who: turn("project-team", "Waiting on the requester."),
+          who: turn("project-team", "Waiting on the solution architect."),
           since: submittedAt,
           stuck: { kind: "intake", reason: `Intake sent it back. ${toAdd(missing)}.` },
         }
@@ -199,7 +199,7 @@ function at(facts: PlaceFacts): Omit<Place, "status" | "days" | "answerIn" | "du
         who: turn(
           "named-architect",
           toAnswer
-            ? `The requester has ${String(toAnswer)} finding${toAnswer === 1 ? "" : "s"} to address before ${architect} decides.`
+            ? `The solution architect has ${String(toAnswer)} finding${toAnswer === 1 ? "" : "s"} to address before ${architect} decides.`
             : `Waiting for ${architect} to decide.`,
         ),
       };

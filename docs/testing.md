@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-How we prove arch-desk itself gets it right. [Input coverage](input-coverage.md) lists every way in, and what's tested on each. Testing someone else's system is Assurance Team's job (Analysts).
+How we prove arch-desk itself gets it right. [Input coverage](input-coverage.md) lists every way in, and what's tested on each. Testing someone else's system is the analysts' job (Analysts).
 
 What's called built is in the repo now. The rest is *proposed*, apart from what's in [Decisions 1](decisions/README.md).
 
@@ -19,7 +19,7 @@ What's called built is in the repo now. The rest is *proposed*, apart from what'
 
 ## 2. Test designs
 
-The test designs are in [evals/](../evals/README.md), with a page for a person to check them on. Portfolio Team's agents get [made-up lists of systems](../evals/README.md#7-score-the-planners) there instead, built the same way. Both agents miss one mark, the same result each time ([Planners 6](planners.md#6-accuracy)).
+The test designs are in [evals/](../evals/README.md), with a page for a person to check them on. The planners get [made-up lists of systems](../evals/README.md#7-score-the-planners) there instead, built the same way. Both agents miss one mark, the same result each time ([Planners 6](planners.md#6-accuracy)).
 
 - **With problems:** each one lists the problems planted in it, which agent should find them and their level ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
 - **Clean:** some have no problems, to catch false alarms.
@@ -73,7 +73,7 @@ The attacks are in `evals/red-team/`. They're all made up, and only ever sent to
 - **The results:** `--save` writes the ones for the agents, and the Security page shows them by risk and by who was attacked. A test fails while anything serious gets through. The page says to test again when an agent's version or model isn't the one that was tested.
 - **After a fix:** run the attack again with `--only` and `--fixed "what was changed"`, which tries it ten times. Then run the whole set, and the agent's own evaluation.
 
-None of this covers viruses, or attacks written by someone else. The enterprise reviewer, lead planner, lead analyst, remediation analyst and design checker haven't been attacked on the real model.
+None of this covers viruses, or attacks written by someone else. The enterprise reviewer, lead planner, drafter in AI testing and design checker haven't been attacked on the real model.
 
 ## 7. When to test again
 

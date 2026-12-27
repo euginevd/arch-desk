@@ -46,16 +46,41 @@ describe("health", () => {
 describe("demo sign-in", () => {
   it("lists someone with every role, then the people a demo starts with", async () => {
     const list = (await (await app.request("/api/work/test-accounts")).json()) as {
-      role: string;
+      job: string;
       name: string;
     }[];
-    expect(list.map((each) => [each.role, each.name])).toEqual([
-      ["Admin, Lead reviewer, Reviewer, Requester", "Casey"],
-      ["Requester", "Sam"],
-      ["Reviewer", "Alex"],
+    expect(list.map((each) => [each.job, each.name])).toEqual([
+      ["Every role", "Casey"],
+      ["Business requester", "Maeve"],
+      ["Executive sponsor", "Ruth"],
+      ["Business analyst", "Bridget"],
+      ["Project manager", "Petra"],
+      ["Solution architect", "Sam"],
+      ["Security reviewer", "Alex"],
+      ["Delivery lead", "Ravi"],
       ["Lead reviewer", "Grace"],
       ["Admin", "Jordan"],
     ]);
+  });
+
+  it("leaves out whoever has nothing to do while their features are off", async () => {
+    const names = async () =>
+      ((await (await app.request("/api/work/test-accounts")).json()) as { name: string }[]).map(
+        (each) => each.name,
+      );
+    const put = (phase: string, on: boolean) =>
+      db.query(
+        `INSERT INTO org_features (org_id, feature, is_on) VALUES ('financial-group', $1, $2)
+         ON CONFLICT (org_id, feature) DO UPDATE SET is_on = EXCLUDED.is_on`,
+        [phase, on],
+      );
+    const later = ["design", "transition", "operate"];
+    for (const phase of later) await put(phase, false);
+    expect(await names()).toEqual(["Casey", "Maeve", "Ruth", "Bridget", "Petra", "Jordan"]);
+    for (const phase of later) await put(phase, true);
+    await put("initiate", false);
+    expect(await names()).toEqual(["Casey", "Sam", "Alex", "Ravi", "Grace", "Jordan"]);
+    await put("initiate", true);
   });
 
   it("signs one in, with a locked-down cookie and what the web app needs to know", async () => {
@@ -69,12 +94,19 @@ describe("demo sign-in", () => {
       named: false,
       emails: true,
       roles: ["project_team"],
+      specialties: [],
       teams: [{ id: "claims", name: "Financial crime" }],
       // Everything but what starts off (features.ts), and the demo has the second team on.
       features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),
       featuresPage: true,
       can: [
         "home.read",
+        "requests.check",
+        "requests.message",
+        "requests.read",
+        "builds.answer",
+        "builds.link",
+        "requirements.write",
         "messages.read",
         "conversation.read",
         "conversation.write",

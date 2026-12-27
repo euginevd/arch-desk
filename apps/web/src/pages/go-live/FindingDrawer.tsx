@@ -53,7 +53,7 @@ export function FindingDrawer({
   const controls = body.working?.controls.filter((each) => each.findings.includes(id)) ?? [];
   const threat = body.working?.threats.find((each) => finding.threats.includes(each.id));
   return (
-    <Drawer title="Test analyst" mark={<AgentIcon agent="test-analyst" />} onClose={onClose}>
+    <Drawer title="Tester" mark={<AgentIcon agent="test-analyst" />} onClose={onClose}>
       <div className="finding">
         <div className="chips">
           <LevelBadge level={levelOf(finding)} />
@@ -263,7 +263,7 @@ function Change({
   return (
     <section className="gl-change" aria-label={kind === "fix" ? "The fix" : "The guardrail"}>
       <p className="gl-by">
-        <AgentIcon agent="remediation-analyst" />
+        <AgentIcon agent="lead-analyst" />
         {kind === "fix" ? "The fix" : "And a guardrail"}
         {status === "approved" && <Badge tone="good">Approved</Badge>}
       </p>

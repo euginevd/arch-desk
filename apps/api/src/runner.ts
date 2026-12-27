@@ -236,7 +236,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
               await data.proposals(review.id),
             ).map(toFinding),
           });
-          const reason = whyNot("The remediation analyst didn't finish", outcome);
+          const reason = whyNot("The drafter didn't finish", outcome);
           await back(job, review, outcome, reason, (tx) =>
             tx.proposed(review, {
               tokens: tokens(outcome),

@@ -13,7 +13,7 @@
  * EVALS_ON in .env sets it for every script here, and --on wins. The scores say which way they ran.
  *
  * Without --final it leaves out the held-back designs and records nothing, for working on an agent.
- * With --final it runs every design and writes each agent's score to teams/architecture/scores.json.
+ * With --final it runs every design and writes each agent's score to packages/architecture/scores.json.
  *
  * --set scores the designs in evals/<set> against an organisation's own rules. They aren't in this
  * repo, so --rules is a copy of theirs, at the commit in evals/<set>/source.json. --save records the
@@ -47,7 +47,7 @@ import {
   type Score,
   SCORES,
   theFive,
-} from "../teams/architecture/src/index.ts";
+} from "../packages/architecture/src/index.ts";
 import { modelSource } from "./model-source.ts";
 
 const { values } = parseArgs({
@@ -235,9 +235,9 @@ if (values.final) {
         (now) => now.agent === was.agent && now.version === was.version && now.model === was.model,
       ),
   );
-  const file = fileURLToPath(new URL("../teams/architecture/scores.json", import.meta.url));
+  const file = fileURLToPath(new URL("../packages/architecture/scores.json", import.meta.url));
   writeFileSync(file, `${JSON.stringify([...kept, ...scores], null, 2)}\n`);
-  console.log("\nSaved to teams/architecture/scores.json.");
+  console.log("\nSaved to packages/architecture/scores.json.");
 }
 
 sayCost();

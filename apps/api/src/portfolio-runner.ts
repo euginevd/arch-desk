@@ -18,7 +18,7 @@ export interface PortfolioPlanOptions {
   limits?: { tokens: number; minutes: number };
 }
 
-const OFF = "Portfolio Team is switched off, so the plan stopped.";
+const OFF = "Portfolio is switched off, so the plan stopped.";
 
 export function portfolioPlan(opts: PortfolioPlanOptions): JobHandler {
   const limits = opts.limits ?? PLAN_LIMITS;

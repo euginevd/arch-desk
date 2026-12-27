@@ -518,9 +518,7 @@ describe("the register", () => {
       );
       // Why, what's still owed and by whom, and the prints that show nothing was changed.
       expect(lines[1]).toMatch(/1\. .+ Owner: .+\. Due: \d{4}-\d\d-\d\d\. Outstanding\./);
-      expect(lines[1]).toMatch(
-        /,Architecture Team,[a-z@0-9. -]+,arch-desk,,[0-9a-f]{64},[0-9a-f]{64}$/,
-      );
+      expect(lines[1]).toMatch(/,AI reviewers,[a-z@0-9. -]+,arch-desk,,[0-9a-f]{64},[0-9a-f]{64}$/);
     }
     expect(
       (await app.call("p-alex", "GET", "/decisions/export?status=draft")).text.split("\r\n"),

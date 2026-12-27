@@ -10,6 +10,7 @@ import {
 } from "@arch-desk/ui";
 import { useState } from "react";
 import type { ReviewBody, Threat, Working } from "../../api";
+import { Markdown } from "../design/Markdown";
 import { OUTCOME } from "./words";
 
 type Decide = (
@@ -31,8 +32,8 @@ export function TestsTab({ body, working, busy, onDecide }: TestsTabProps) {
   if (!threats.length && !untested.length && !proposed?.tests.length) {
     return (
       <EmptyState title="Nothing yet.">
-        The test analyst picks a test for each threat in the signed design. A design with none gets
-        the standard tests.
+        The drafter picks a test for each threat in the signed design. A design with none gets the
+        standard tests.
       </EmptyState>
     );
   }
@@ -86,7 +87,10 @@ export function TestsTab({ body, working, busy, onDecide }: TestsTabProps) {
           <ul>
             {untested.map((each) => (
               <li key={each.threat}>
-                <b>{each.title}</b> {each.why}
+                <details>
+                  <summary>{each.title}</summary>
+                  <Markdown text={each.why} />
+                </details>
               </li>
             ))}
           </ul>

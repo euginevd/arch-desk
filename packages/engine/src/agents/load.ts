@@ -28,6 +28,11 @@ const Limits = z.strictObject({
   totalTokens: whole.max(10_000_000),
   minutes: z.number().positive().max(120),
 });
+const Tools = z
+  .array(
+    z.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit."),
+  )
+  .max(50);
 const Settings = z.strictObject({
   name: z.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: z.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
@@ -35,23 +40,18 @@ const Settings = z.strictObject({
   /** How hard the model thinks before it answers. Left out, it's the model's own default. */
   thinking: z.enum(["low", "medium", "high"]).optional(),
   // The engine adds submit itself, for the answer.
-  tools: z
-    .array(
-      z
-        .string()
-        .regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit."),
-    )
-    .max(50),
+  tools: Tools,
   reads: Reads,
   limits: Limits,
   /**
    * What else it can be asked to do, apart from its main work. Each job has its own parts to read,
-   * its own limits and at least one skill that names it. A job has no tools.
+   * its own limits and at least one skill that names it. It has no tools, unless it names some of the
+   * agent's own.
    */
   jobs: z
     .record(
       z.string().regex(SLUG, "Use a name like threat-model."),
-      z.strictObject({ reads: Reads, limits: Limits }),
+      z.strictObject({ tools: Tools.optional(), reads: Reads, limits: Limits }),
     )
     .optional(),
 });
@@ -66,6 +66,8 @@ export type AgentLimits = z.infer<typeof Limits>;
 
 /** One of an agent's other jobs, with its skills as the prompt has them. */
 export interface AgentJob {
+  /** The agent's own tools that this job may use. Left out, it has none. */
+  tools?: string[];
   reads: string[];
   limits: AgentLimits;
   prompt: string;
@@ -289,7 +291,14 @@ function readAgent(folder: string, name: string, where: string, say: Say): Agent
       note(`${where}/skills/${skill}/SKILL.md: agent.yaml has no job called ${job}.`);
     }
   }
-  for (const job of Object.keys(config?.jobs ?? {})) {
+  for (const [job, { tools = [] }] of Object.entries(config?.jobs ?? {})) {
+    for (const tool of tools) {
+      if (!config?.tools.includes(tool)) {
+        note(
+          `${where}/agent.yaml: The job ${job} uses ${tool}, which isn't one of the agent's tools.`,
+        );
+      }
+    }
     if (!skills.some((skill) => skill.job === job)) {
       note(`${where}/agent.yaml: The job ${job} has no skill. Name it in one, as "job: ${job}".`);
     }
@@ -428,7 +437,7 @@ export function forJob(agent: Agent, name: string): Agent | null {
     ? {
         ...agent,
         job: name,
-        tools: [],
+        tools: job.tools ?? [],
         reads: job.reads,
         limits: job.limits,
         system: `${agent.system}\n\n${job.prompt}`,
