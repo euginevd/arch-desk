@@ -163,7 +163,8 @@ describe("watching a review", () => {
   });
 
   it("says why it hasn't started", async () => {
-    const waiting = "No engine with a model is running. The review starts when one is.";
+    const waiting =
+      "The AI reviewers aren't running right now. The review starts by itself once they are.";
     await openPage(
       alex,
       design({ waiting, decision: null, review: review({ status: "queued", findings: [] }) }),
@@ -1278,13 +1279,13 @@ describe("the threats", () => {
     await openPage(
       alex,
       withModel({
-        ask: { open: false, says: "No engine with a model is running." },
+        ask: { open: false, says: "The AI agents aren't running." },
         asked: { id: "TM-0001", status: "failed", problem: "It couldn't finish." },
       }),
     );
     const panel = openTab();
     expect(screen.getByRole("button", { name: "Start the threat model" })).toBeDisabled();
-    expect(panel).toHaveTextContent("No engine with a model is running.");
+    expect(panel).toHaveTextContent("The AI agents aren't running.");
     expect(panel).toHaveTextContent("It couldn't finish.");
   });
 

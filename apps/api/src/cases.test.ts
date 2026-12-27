@@ -28,19 +28,25 @@ const see = (person: string, id: string) => app.call<WorkRequest>(person, "GET",
 const save = (person: string, id: string, page: unknown) =>
   app.call<WorkRequest>(person, "PUT", `/requests/${id}/case`, page);
 
-/** Sam's design for this request, signed by Alex with one condition. */
-async function signedDesign(request: string): Promise<string> {
-  const store = designs(db);
-  const at = await store.submit(
+/** Sam's design for this request, sent in. */
+async function sentDesign(request: string): Promise<string> {
+  const { id } = await designs(db).submit(
     "financial-group",
     { name: "Join the systems", teamId: "claims", aiSystem: false },
     { ...good.design, missing: [], files: [], byId: "p-tom" },
   );
   await db.query("UPDATE business_requirements SET design_id = $1 WHERE request_id = $2", [
-    at.id,
+    id,
     request,
   ]);
-  const review = await store.startReview("financial-group", at.id, 1, good.review.rules);
+  return id;
+}
+
+/** The same, signed by Alex with one condition. */
+async function signedDesign(request: string): Promise<string> {
+  const store = designs(db);
+  const id = await sentDesign(request);
+  const review = await store.startReview("financial-group", id, 1, good.review.rules);
   const { draftedBy, draftedAt, openPoints, result, summary, tradeOffs } = good.decision;
   const decision = await store.draft(review, [], {
     ...{ conditions: [], draftedBy, draftedAt, openPoints, result, summary, tradeOffs },
@@ -51,7 +57,7 @@ async function signedDesign(request: string): Promise<string> {
     conditions: [{ text: "Change the keys.", owner: "Delivery lead", dueOn: today(30) }],
     ...{ byId: "p-alex", byName: "Alex" },
   });
-  return at.id;
+  return id;
 }
 
 /** Raised by one, and backed by the other. */
@@ -207,6 +213,18 @@ it("goes from a signed case to a design, with every step in sight", async () => 
   }
   expect((await app.call("p-tess", "GET", `/requests/${id}/pages/case`)).status).toBe(404);
 
+  // The trail says who has the design and what for. One that's sent back is Sam's turn again.
+  const first = await sentDesign(id);
+  await designs(db).startReview("financial-group", first, 1, good.review.rules);
+  expect(await now("p-maeve")).toMatchObject({ name: "Check the design", who: "The AI reviewers" });
+  expect((await see("p-tom", id)).body.waits).toBe(false);
+  await db.query("UPDATE design_reviews SET status = 'sent-back' WHERE design_id = $1", [first]);
+  expect(await now("p-tom")).toMatchObject({
+    name: "Change the design and send it again",
+    you: true,
+  });
+  expect((await see("p-tom", id)).body.waits).toBe(true);
+
   // It's signed, with a condition, and Ravi builds it.
   const design = await signedDesign(id);
   await setFeature(db, {
@@ -249,6 +267,20 @@ it("goes from a signed case to a design, with every step in sight", async () => 
   expect(await now("p-maeve")).toMatchObject({ name: "Build it and show it works", who: "Ravi" });
   await must("p-ravi", 2, { test: "A longer run", passed: true });
   await approve("p-ruth", { step: "results", agreed: true, note: "" });
+
+  // With AI testing on, an AI system waits for its go-live decision, and anything else goes ahead.
+  const testing = {
+    orgId: "financial-group",
+    feature: "assurance-team",
+    byId: "p-jordan",
+  } as const;
+  await setFeature(db, { ...testing, on: true });
+  const ai = (is: boolean) =>
+    db.query("UPDATE designs SET ai_system = $2 WHERE id = $1", [design, is]);
+  await ai(true);
+  const early = await approve("p-ravi", { step: "live", agreed: true, note: "" });
+  expect(early.status).toBe(409);
+  await ai(false);
   const live = (await approve("p-ravi", { step: "live", agreed: true, note: "" })).body;
   expect(live.delivery?.liveAt).not.toBeNull();
   expect(live.trail.at(-1)).toMatchObject({ state: "next", at: live.delivery?.benefitsOn });

@@ -291,7 +291,10 @@ const waitsOn = (row: Row, worker: Worker): boolean =>
     ? row.writer_id === worker.id && asksOf(row, worker) !== "them"
     : row.case_status === "signed"
       ? afterSigning(row, worker)
-      : (row.status === "sent" || row.case_status === "sent") && row.sponsor_id === worker.id;
+      : (row.status === "sent" || row.case_status === "sent") &&
+        row.sponsor_id === worker.id &&
+        // They've asked something, so it's with whoever raised it. They can still decide.
+        asksOf(row, worker) !== "them";
 /** The approvals to write down, the requirements to finish, the design to start, then the build. */
 const afterSigning = (row: Row, worker: Worker): boolean =>
   row.build !== null
@@ -303,7 +306,9 @@ const afterSigning = (row: Row, worker: Worker): boolean =>
           : row.manager_id === worker.id && !agreedTo(row, "release"))
       : asksOf(row, worker) !== "them" &&
         ((row.finished_at === null && row.writer_id === worker.id) ||
-          (row.design_id === null && row.architect_id === worker.id));
+          // A design a reviewer sent back is theirs to change.
+          ((row.design_id === null || row.design_status === "sent-back") &&
+            row.architect_id === worker.id));
 const buildWaits = (row: Row, worker: Worker): boolean => {
   switch (buildTurn(row)) {
     case "change":

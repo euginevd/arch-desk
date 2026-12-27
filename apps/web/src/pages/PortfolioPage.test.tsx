@@ -64,7 +64,9 @@ describe("a plan to sign", () => {
     expect(second).toHaveTextContent("Then change, in this order");
     expect(screen.getByText("No owner", { selector: "dt" })).toBeVisible();
     expect(screen.getByText("$160,000, 1 not known")).toBeVisible();
-    expect(aside().getByText("Signing locks it, with 1 gap still open.")).toBeVisible();
+    expect(
+      aside().getByText("First, write your reasons. Signing locks it, with 1 gap still open."),
+    ).toBeVisible();
   });
 
   it("writes a planner's dates and dollars as the page does", () => {

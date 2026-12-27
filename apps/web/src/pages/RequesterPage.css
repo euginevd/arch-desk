@@ -345,3 +345,7 @@
   flex: 1;
   min-width: 0;
 }
+
+.hello-ready + .hello-ready {
+  margin-top: var(--space-2, 8px);
+}

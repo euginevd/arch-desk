@@ -84,7 +84,7 @@ it("goes from a first version, sent back, to a signed second one", async () => {
   expect(await open("p-tom", id)).toMatchObject({
     column: "architecture",
     who: { turn: "agents" },
-    waiting: expect.stringContaining("No engine") as string,
+    waiting: expect.stringContaining("aren't running") as string,
     decision: null,
   });
   loop = engine(db, () => agents);

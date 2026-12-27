@@ -32,12 +32,15 @@ export interface TrailFacts {
   builds: boolean;
 }
 
-/** Who has a design, by how its latest review stands. */
-const HAS_DESIGN: Record<string, string> = {
-  queued: "The AI reviewers",
-  running: "The AI reviewers",
-  stopped: "A reviewer",
-  drafted: "A reviewer",
+/** Who has a design and what they do with it, by how its latest review stands. */
+const CHECKING = { who: "The AI reviewers", name: "Check the design" };
+const DECIDING = { who: "A reviewer", name: "Decide on the design" };
+const HAS_DESIGN: Record<string, { who: string; name: string }> = {
+  queued: CHECKING,
+  running: CHECKING,
+  stopped: { who: "A reviewer", name: "Restart the design's review" },
+  drafted: DECIDING,
+  "sent-back": { who: "", name: "Change the design and send it again" },
 };
 
 /** An analyst had it when analysts were switched off, so it's back with its sponsor. */
@@ -61,6 +64,7 @@ export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[
     };
   };
   const turn = buildTurn(row);
+  const design = agreedOn(row, "live") ? undefined : HAS_DESIGN[row.design_status ?? ""];
   const lead = row.lead_name ?? "A delivery lead";
   const isLive = agreedOn(row, "live") !== null;
   const checked = agreed("benefits");
@@ -106,9 +110,8 @@ export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[
             ...{ done: row.finished_at !== null, at: iso(row.finished_at) },
           },
           {
-            ...{ phase: 3, name: "Design it and get it approved" },
-            who:
-              HAS_DESIGN[row.design_status ?? ""] ?? row.architect_name ?? "A solution architect",
+            ...{ phase: 3, name: design?.name ?? "Design it and get it approved" },
+            who: design?.who || (row.architect_name ?? "A solution architect"),
             done: isLive || row.design_status === "signed" || row.design_status === "superseded",
             ...{ stopped: row.design_status === "rejected", at: iso(row.design_at) },
           },

@@ -145,7 +145,16 @@ export function AfterCase({
           </Button>
         </>
       ) : request.designId && !request.delivery?.build ? (
-        <ButtonLink href={href("requests", request.designId)}>Open your design</ButtonLink>
+        <>
+          <p>
+            {now?.you
+              ? "The reviewer wants changes. Your design says what they are."
+              : now && now.state === "now"
+                ? `${now.who} ${now.who.endsWith("s") ? "have" : "has"} it now, to ${lower(now.name)}. There's nothing for you to do yet.`
+                : "Your design has everything that was said and decided."}
+          </p>
+          <ButtonLink href={href("requests", request.designId)}>Open your design</ButtonLink>
+        </>
       ) : request.designing && !request.delivery?.build ? (
         <>
           <p>

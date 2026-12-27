@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { type StagePageId, stagePageUrl, type WorkRequest } from "../../api";
 import { day } from "../../when";
-import { lower, nextOf, RECORDS, stepNow } from "./words";
+import { lower, nextOf, picksUp, RECORDS, stepNow, whoAnswers } from "./words";
 
 /** Where it is, who has it and what comes after, the same for everyone who can open it. */
 export function Trail({ request }: { request: WorkRequest }) {
@@ -38,6 +38,18 @@ export function Trail({ request }: { request: WorkRequest }) {
           <>
             <b>Now with you: {lower(nextOf(request))}.</b> Then {now.you ? "you" : lower(now.who)}:{" "}
             {lower(now.name)}.
+          </>
+        ) : request.asks === "them" ? (
+          <>
+            <b>Waiting on {whoAnswers(request)} to answer.</b>{" "}
+            {request.status === "sent" && request.backs
+              ? "You can decide without it."
+              : `Then ${now.you ? "you" : lower(now.who)}: ${lower(now.name)}.`}
+          </>
+        ) : picksUp(request) ? (
+          <>
+            <b>Ready for you: {lower(now.name)}</b>
+            {now.at && `, since ${day(now.at)}`}. Nobody has picked it up yet.
           </>
         ) : (
           <>

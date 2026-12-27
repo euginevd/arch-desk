@@ -35,7 +35,7 @@ export function OwnerPicker({ api, label, hint, owner, except, onPick }: OwnerPi
             setPicked(event.target.value);
           }}
         >
-          <option value="">Not assigned</option>
+          <option value="">{owner ? "Not assigned" : "Pick a person"}</option>
           {people.map(({ id, name, teams }) => (
             <option key={id} value={id}>
               {teams.length ? `${name}, ${teams.join(", ")}` : name}

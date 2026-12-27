@@ -73,6 +73,7 @@ export const stateOf = (request: WorkRequestSummary): { says: string; tone: Tone
     }
     if (written.writer) return { says: `With ${written.writer}`, tone: "info" };
   }
+  if (written?.takes) return { says: "Ready to write", tone: "info" };
   if (result) return RESULTS[result];
   switch (status) {
     case "open":
@@ -192,9 +193,16 @@ const are = (n: number) => (n === 1 ? "is" : "are");
 /** Mid-sentence, unless it starts with someone's name. */
 export const lower = (words: string) =>
   words.replace(
-    /^(?:An?|The|Answer|Decide|Whoever|Someone|Raise|Back|Write|Sign|Agree|Approve|Pick|Finish|Design|Name|Release|Build|Confirm|Accept|Put|Check)\b/,
+    /^(?:An?|The|Answer|Decide|Whoever|Someone|Raise|Back|Write|Sign|Agree|Approve|Pick|Finish|Design|Name|Release|Build|Confirm|Accept|Put|Check|Change|Restart)\b/,
     (first) => first.toLowerCase(),
   );
+
+/** Nobody has it, and this person could pick it up. Its sponsor can too, but an analyst comes first. */
+export const picksUp = ({ takes, designs, backs, case: written }: WorkRequestSummary): boolean =>
+  takes !== null || designs || (written?.takes === true && !(backs && written.analysts));
+/** Whoever a question is with: the case's writer once it's signed, and until then whoever raised it. */
+export const whoAnswers = ({ by, case: written }: WorkRequestSummary): string =>
+  written?.status === "signed" ? (written.writer ?? "the analyst") : by;
 
 /** What happens next, in a few words. */
 export const nextOf = (request: WorkRequestSummary): string => {
@@ -205,7 +213,7 @@ export const nextOf = (request: WorkRequestSummary): string => {
         ? "Answer the architect"
         : `Answer ${written.writer ?? "the analyst"}`;
     }
-    if (asks === "them") return "Waiting for an answer";
+    if (asks === "them") return `Waiting on ${whoAnswers(request)} to answer`;
     if (written.status === "signed") return afterSigning(request);
     if (written.status === "sent") {
       return waits ? "Sign the business case" : `Waiting on ${sponsor ?? "the sponsor"} to sign`;
@@ -218,6 +226,7 @@ export const nextOf = (request: WorkRequestSummary): string => {
   if (result || status === "reused" || status === "withdrawn") return "Closed";
   if (status === "joined") return "Follow the one you joined";
   if (asks === "you") return `Answer ${sponsor ?? "the sponsor"}`;
+  if (asks === "them") return `Waiting on ${whoAnswers(request)} to answer`;
   if (status === "open") return own ? "Finish it and pick a sponsor" : "Not sent yet";
   return waits ? "Decide whether to back it" : `Waiting on ${sponsor ?? "the sponsor"}`;
 };

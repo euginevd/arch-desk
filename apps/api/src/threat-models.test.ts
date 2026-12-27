@@ -250,7 +250,7 @@ describe("asking for one", () => {
     expect(await ask(id)).toMatchObject({ status: 503, body: { reason: "no-engine" } });
     expect((await open("p-alex", id)).threatModel?.ask).toMatchObject({
       open: false,
-      says: expect.stringContaining("No engine") as string,
+      says: expect.stringContaining("aren't running") as string,
     });
 
     let letGo = () => {};

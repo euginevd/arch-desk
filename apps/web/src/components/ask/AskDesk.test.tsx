@@ -273,7 +273,7 @@ describe("the panel", () => {
   });
 
   it("says when it can't answer yet, and takes no question", async () => {
-    const says = "Ask the desk can't answer yet, because no engine with a model is running.";
+    const says = "Ask the desk can't answer yet, because the AI agents aren't running.";
     const { user } = await openPanel({
       desk: { start: () => Promise.resolve({ asking: { open: false, says }, past: [] }) },
     });

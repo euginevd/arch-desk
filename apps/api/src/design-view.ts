@@ -507,7 +507,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
             ? (stop ?? "No rules were published when this came in, so its review hasn't started.")
             : (held ??
               (review?.status === "queued" && !(engine.running && engine.hasModel)
-                ? "No engine with a model is running. The review starts when one is."
+                ? "The AI reviewers aren't running right now. The review starts by itself once they are."
                 : null)),
         /** Whether an agent can answer a question now, or why not. */
         asking: {

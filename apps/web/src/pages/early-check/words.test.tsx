@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import type { WorkRequestSummary } from "../../api";
 import { StageLine } from "../../components/Stages";
-import { dollarsIn, overThree, phasesOf } from "./words";
+import { dollarsIn, nextOf, overThree, phasesOf, picksUp, stateOf } from "./words";
 
 /** One step in each phase, with this one under way. */
 const trail = (now: number, state: "now" | "stopped" = "now") =>
@@ -54,4 +54,19 @@ it.each([
   ["", null],
 ])("reads %s as dollars", (typed, amount) => {
   expect(dollarsIn(typed)).toBe(amount);
+});
+
+it("says who a question is with, and what's ready to be picked up", () => {
+  const sent = { status: "sent", result: null, asks: "them", by: "Maeve", case: null };
+  expect(nextOf(sent as WorkRequestSummary)).toBe("Waiting on Maeve to answer");
+  const backed = (over: object) =>
+    ({
+      ...{ status: "decided", result: "go-ahead", asks: null, takes: null, designs: false },
+      ...{ backs: false, case: { takes: true, writer: null, status: "open", analysts: true } },
+      ...over,
+    }) as WorkRequestSummary;
+  expect(stateOf(backed({})).says).toBe("Ready to write");
+  expect(picksUp(backed({}))).toBe(true);
+  // Its sponsor could write it, but an analyst comes first.
+  expect(picksUp(backed({ backs: true }))).toBe(false);
 });
