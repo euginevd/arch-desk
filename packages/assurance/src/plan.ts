@@ -195,7 +195,10 @@ export const planReview = (input: PlanInput): Promise<PhaseOutcome<Plan>> =>
         focus: scope?.focus ?? null,
         untested: choice.untested.flatMap(({ threat, why }) => {
           const from = byId.get(threat);
-          return from ? [{ threat, title: from.title, level: from.level, why }] : [];
+          if (!from) return [];
+          // A fixed one read as if it were still wrong. What's left is to confirm the fix.
+          const title = from.status === "fixed" ? `The fix for “${from.title}”` : from.title;
+          return [{ threat, title, level: from.level, why }];
         }),
       },
       threats: choice.threats.flatMap(({ threat, ...each }, i): Threat[] => {

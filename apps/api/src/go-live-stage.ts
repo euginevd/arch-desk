@@ -98,7 +98,9 @@ export function stageOf(facts: StageFacts): Stage {
     if (review.status === "waiting_for_sign_off" && evidence) return waiting(evidence);
     if (review.signoff) {
       if (review.signoff.result !== "no-go") {
-        const says = review.signoff.conditions.length ? "Live, with conditions" : "Live";
+        const says = review.signoff.conditions.length
+          ? "Cleared to go live, with conditions"
+          : "Cleared to go live";
         return { key: "live", waitingOn: null, says };
       }
       if (!review.signoff.designWrong) {

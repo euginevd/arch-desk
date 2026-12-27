@@ -234,6 +234,7 @@ describe("the draft", () => {
     const review = await tested("shop-orders");
     const design = { ...review.design, text: "Letters are printed by Harbour Print each night." };
     const facts = factsOf(review, () => ({ status: "false_positive", reason: "Test data." }));
+    let told = "";
     const risk = standInAnalysts({
       "check-suppliers": () =>
         submit({
@@ -245,6 +246,13 @@ describe("the draft", () => {
             },
           ],
         }),
+      "lead-analyst": (given) => {
+        told = JSON.stringify(given);
+        return submit({
+          ...{ summary: "The supplier is still open.", conditions: [] },
+          design: { wrong: false, why: "The design asks for it." },
+        });
+      },
     });
     const made = await drafted({ ...review, design }, facts, risk);
     const record = GoLiveDecisionSchema.parse(recordOf(facts, made));
@@ -263,6 +271,8 @@ describe("the draft", () => {
       ...{ owner: "Solution architect" },
       text: "Settle what's missing for Harbour Print: There's no tested way to leave (STD-942).",
     });
+    // The drafter is told it's there already, so the decision doesn't say it twice.
+    expect(told).toContain("Settle what's missing for Harbour Print");
   });
 
   it("lists what couldn't be tested, and never calls it held", async () => {
@@ -272,7 +282,7 @@ describe("the draft", () => {
     expect(record.result).toBe("go-with-conditions");
     expect(record.openPoints[0]).toMatchObject({
       kind: "not-tested",
-      what: "No key owner is named",
+      what: "The fix for “No key owner is named”",
     });
     expect(record.conditions[0]?.text).toContain("No key owner is named");
   });

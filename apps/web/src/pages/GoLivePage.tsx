@@ -101,7 +101,7 @@ export function goLiveRow({ design, stage, since, decision }: GoLiveRow): Work {
       tone: toneOf(stage),
       says:
         stage.key === "live"
-          ? "Live"
+          ? "Cleared"
           : stage.key === "no-go" || stage.key === "new-version"
             ? "No-go"
             : stage.waitingOn === "agents"

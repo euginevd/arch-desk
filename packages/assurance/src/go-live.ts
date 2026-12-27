@@ -182,6 +182,7 @@ export const draftGoLive = (input: DraftInput): Promise<PhaseOutcome<Drafted>> =
     const result = resultOf(facts);
     const findings = facts.findings.filter((each) => each.status !== "false_positive");
     const open = findings.filter(isOpen).map((each) => each.id);
+    const added = neededConditions(facts, new Date().toISOString());
     const { answer, by } = await phase.ask("lead-analyst", "writing the draft", {
       input: {
         task: `Write the go-live decision. Code has set the result: ${DECISION_LABEL[result]}.`,
@@ -194,6 +195,8 @@ export const draftGoLive = (input: DraftInput): Promise<PhaseOutcome<Drafted>> =
             retest: retest?.outcome ?? "not yet",
           })),
           stillOpen: open,
+          // Code puts these on the decision itself, so the drafter doesn't write them twice.
+          addedForYou: added.map((each) => each.text),
           notTested: facts.untested,
           controls: controlsOf(facts, mappings).map(({ id, title, status }) => ({
             ...{ id, title, status },

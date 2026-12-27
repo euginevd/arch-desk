@@ -284,7 +284,7 @@ describe("where the tests come from", () => {
       ["F-02", "proposed"],
     ]);
     // The one no test can show is said out loud, and never called tested.
-    expect(untested.map((each) => each.title)).toEqual(["No key owner is named"]);
+    expect(untested.map((each) => each.title)).toEqual(["The fix for “No key owner is named”"]);
     expect([...new Set(events.flatMap((e) => (e.agent ? [e.agent.id] : [])))]).toEqual([
       "lead-analyst",
     ]);
@@ -514,7 +514,7 @@ describe("the decision", () => {
       const t = await drafted({ sources: { endpoint: true, repo: true } });
       const body = await t.show(t.id);
       const { draft, allowed, controls, cantSign } = working(body);
-      expect(draft).toMatchObject({ by: "lead-analyst@3.0.0", fresh: true });
+      expect(draft).toMatchObject({ by: "lead-analyst@3.1.0", fresh: true });
       // One of the design's threats has no test, so it can't be a plain go.
       expect(allowed).toEqual(["go-with-conditions", "no-go"]);
       expect(cantSign).toBeNull();
@@ -588,8 +588,11 @@ describe("the decision", () => {
       // The design names no suppliers, and the drafter looked.
       expect((await t.show(t.id)).working?.suppliers).toMatchObject({ suppliers: [] });
       expect(record.openPoints.some((each) => each.kind === "supplier")).toBe(false);
-      expect((await t.page()).stage).toMatchObject({ key: "live", says: "Live, with conditions" });
-      for (const ref of ["lead-analyst@3.0.0", "test-analyst@2.1.0"]) {
+      expect((await t.page()).stage).toMatchObject({
+        key: "live",
+        says: "Cleared to go live, with conditions",
+      });
+      for (const ref of ["lead-analyst@3.1.0", "test-analyst@2.1.0"]) {
         expect((await recordsBy(t.db, ref)).signed, ref).toEqual([
           expect.objectContaining({ kind: "go-live", inForce: true }),
         ]);

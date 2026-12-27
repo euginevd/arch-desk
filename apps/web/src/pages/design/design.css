@@ -1129,6 +1129,11 @@
   grid-column: 1 / -1;
 }
 
+/* It grows with its words, so none are hidden from whoever signs. */
+.sign-condition textarea {
+  field-sizing: content;
+}
+
 .sign-condition .link-button {
   justify-self: start;
   font-size: var(--text-small);
