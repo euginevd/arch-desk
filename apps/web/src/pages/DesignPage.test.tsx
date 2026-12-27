@@ -636,6 +636,7 @@ describe("the decision", () => {
     type("A shared store (chosen)", "Cheaper too.");
     press("Remove condition 1");
     expect(screen.getByRole("button", { name: "Sign as Alex" })).toBeDisabled();
+    expect(screen.getByText("First, add a condition and write your reasons.")).toBeVisible();
     press("Add a condition");
     type("Condition 1", "Name the owner");
     type("Who owns it", "Head of data");

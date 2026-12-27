@@ -240,6 +240,8 @@ const TurnSchema = z.object({
   id: z.string(),
   said: z.string(),
   reply: z.string().nullable(),
+  /** The question it ends on, so its answers can be picked. */
+  asks: z.string().nullable(),
   status: z.enum(["waiting", "done", "failed"]),
   problem: z.string().nullable(),
 });

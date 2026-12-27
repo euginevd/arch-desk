@@ -114,6 +114,8 @@ export interface RequestTurn {
   id: string;
   said: string;
   reply: string | null;
+  /** The question it ends on: an answer's key, "worth", "sponsor" or nothing. */
+  asks: string | null;
   status: "waiting" | "done" | "failed";
   problem: string | null;
 }
@@ -600,7 +602,7 @@ export function requests(db: Db) {
       const [talk, notes, joined] = await Promise.all([
         row.asked_by === worker.id
           ? db.query<RequestTurn>(
-              `SELECT id, said, reply, status, problem FROM request_turns
+              `SELECT id, said, reply, asks, status, problem FROM request_turns
                 WHERE request_id = $1 ORDER BY asked_at, id`,
               [id],
             )

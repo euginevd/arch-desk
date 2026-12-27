@@ -381,6 +381,10 @@
   font-size: var(--text-control);
 }
 
+.decision-answer .decision-reason {
+  margin-top: 6px;
+}
+
 .decision-answer ul {
   display: grid;
   gap: 6px;

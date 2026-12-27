@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { type StagePageId, stagePageUrl, type WorkRequest } from "../../api";
 import { day } from "../../when";
-import { lower, RECORDS, stepNow } from "./words";
+import { lower, nextOf, RECORDS, stepNow } from "./words";
 
 /** Where it is, who has it and what comes after, the same for everyone who can open it. */
 export function Trail({ request }: { request: WorkRequest }) {
@@ -33,6 +33,12 @@ export function Trail({ request }: { request: WorkRequest }) {
             <b>It stopped at: {lower(now.name)}.</b> {now.who} said no
             {now.at && ` on ${day(now.at)}`}.
           </>
+        ) : request.asks === "you" ? (
+          // The step is still someone else's, and it can't go on without this answer.
+          <>
+            <b>Now with you: {lower(nextOf(request))}.</b> Then {now.you ? "you" : lower(now.who)}:{" "}
+            {lower(now.name)}.
+          </>
         ) : (
           <>
             <b>
@@ -41,7 +47,9 @@ export function Trail({ request }: { request: WorkRequest }) {
               {lower(now.name)}
             </b>
             {now.at && `, since ${day(now.at)}`}.
-            {next && ` Then ${next.you ? "you" : lower(next.who)}: ${lower(next.name)}.`}
+            {request.waits && !now.you && RECORDS.has(now.name)
+              ? " You write down the answer."
+              : next && ` Then ${next.you ? "you" : lower(next.who)}: ${lower(next.name)}.`}
           </>
         )}
       </p>

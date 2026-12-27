@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ApiError, type ApprovalStep, type Me, type WorkRequest } from "../api";
@@ -55,16 +55,41 @@ describe("whoever raises it", () => {
       mine({ talks: false }),
       mine({ talks: false, answers: { cost: "under-50k" } }),
     );
-    expect(screen.getByText("Question 1 of 3")).toBeVisible();
+    expect(screen.getByText(/^3 questions left/)).toBeVisible();
     await press("Under $50,000");
     expect(api.answer).toHaveBeenCalledWith("R-1", { cost: "under-50k" });
-    expect(await screen.findByText("Question 2 of 3")).toBeVisible();
+    expect(await screen.findByText(/^2 questions left/)).toBeVisible();
+  });
+
+  it("offers answers to what the desk just asked, and says what's still to do", async () => {
+    const turn = { id: "t1", said: "Hello", reply: "Who relies on it?", status: "done" as const };
+    const talk = [{ ...turn, asks: "reliedOnBy", problem: null }];
+    const answers = { data: "personal" };
+    const api = await open(MAEVE, mine({ talk, answers }), mine({ talk, answers: ANSWERS }));
+    expect(screen.getByText("2 questions left, then pick your sponsor and send it")).toBeVisible();
+    expect(screen.getAllByText("Still to answer")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Send it to your sponsor" })).toBeNull();
+    await press("Customers");
+    expect(api.answer).toHaveBeenCalledWith("R-1", { reliedOnBy: "customers" });
+    expect(await screen.findByText(/^That's every question/)).toBeVisible();
+    expect(screen.queryByText("Still to answer")).toBeNull();
+    expect(screen.getByRole("button", { name: "Send it to your sponsor" })).toBeVisible();
+  });
+
+  it("leaves a question about time to be typed, and waits while the desk reads", async () => {
+    const turn = { id: "t1", said: "Hello", problem: null };
+    await open(
+      MAEVE,
+      mine({ talk: [{ ...turn, reply: "How often?", status: "done", asks: "worth" }] }),
+    );
+    expect(screen.queryByRole("group", { name: /cost/ })).toBeNull();
+    expect(screen.getByPlaceholderText("Type your answer")).toBeVisible();
   });
 
   it("talks it through with the desk, and keeps what they typed when it isn't sent", async () => {
-    const turn = { id: "t1", said: "Hello", reply: "How often?", status: "done" as const };
-    const api = await open(MAEVE, mine({ talk: [{ ...turn, problem: null }] }));
-    expect(screen.getByText("How often?")).toBeVisible();
+    const turn = { id: "t1", said: "Hello", reply: "Who relies on it?", status: "done" as const };
+    const api = await open(MAEVE, mine({ talk: [{ ...turn, asks: "reliedOnBy", problem: null }] }));
+    expect(screen.getByText("Who relies on it?")).toBeVisible();
     api.say = () => Promise.reject(new ApiError(409, "The desk is busy."));
     const box = screen.getByRole("textbox", { name: "Your answer" });
     await userEvent.type(box, "Every day{Enter}");
@@ -83,6 +108,9 @@ describe("whoever raises it", () => {
     const api = await open(MAEVE, whole);
     expect(screen.getByText(/About \$416,650 a year/)).toBeVisible();
     expect(screen.getByText("Three systems.")).toBeVisible();
+    // The rules are for others to work through, so they're folded until it's sent.
+    expect(screen.getByText(/1 more used the same words, but doesn't/)).not.toBeVisible();
+    await userEvent.click(screen.getByText(/likely to apply$/));
     expect(screen.getByText(/1 more used the same words, but doesn't/)).toBeVisible();
     expect(screen.getByText("A full design review.")).toBeVisible();
     await press("Join this one");
@@ -116,6 +144,7 @@ describe("whoever raises it", () => {
       }),
     );
     expect(screen.getByText(/Ruth asked you something/)).toBeVisible();
+    expect(screen.getByText("Now with you: answer Ruth.")).toBeVisible();
     await userEvent.type(screen.getByRole("textbox", { name: "Message Ruth" }), "Claims{Enter}");
     expect(api.note).toHaveBeenCalledWith("R-1", "Claims");
   });
@@ -426,6 +455,8 @@ describe("once the case is signed", () => {
     it("lets the delivery lead show each condition, test each must-have and raise a change", async () => {
       const api = await open(RAVI, building({ leads: true }));
       expect(screen.getByText("Before it can go live")).toBeVisible();
+      expect(screen.getByText("Say what shows 1 condition is met.")).toBeVisible();
+      expect(screen.getByText("Add a passed test for 1 must-have.")).toBeVisible();
       await userEvent.type(screen.getByLabelText("What shows it's met?"), "Test 4");
       await press("Add it");
       expect(api.showMet).toHaveBeenCalledWith("R-1", condition(1), "Test 4");
@@ -460,6 +491,10 @@ describe("once the case is signed", () => {
         ),
       );
       expect(screen.getByText(/Ravi asked for more/)).toBeVisible();
+      expect(
+        screen.getByText("Say whether the signed design still covers 1 change."),
+      ).toBeVisible();
+      expect(screen.getByText("Check what was shown for 1 condition, then confirm.")).toBeVisible();
       expect(screen.getByText(/Alex confirmed it on/)).toBeVisible();
       await userEvent.type(screen.getByLabelText("What did you check?"), "The report");
       await press("Confirm it's met");
@@ -478,8 +513,25 @@ describe("once the case is signed", () => {
 
     it("lets the architect say where the design does each thing", async () => {
       const api = await open(SAM, building({ links: true }));
+      expect(screen.getByText(/pick where the design does each must-have/)).toBeVisible();
+      expect(screen.queryByText(/nothing for you to do/)).toBeNull();
       await userEvent.selectOptions(screen.getByLabelText("Where the design does this"), "Data");
       expect(api.linkMust).toHaveBeenCalledWith("R-1", 1, { section: "Data" });
+    });
+
+    it("says what to do once a sponsor turns the results down, or a change isn't covered", async () => {
+      const no = { step: "results" as const, agreed: false, who: "Ruth", note: "", by: "Ruth" };
+      const done = [{ n: 1, text: "Type it once", section: "Data", test: "Form", passed: true }];
+      const shown = [condition(1, { done: { by: "Alex", at: "2026-12-12", proof: "Seen" } })];
+      const back = building({ leads: true }, { musts: done, conditions: shown });
+      const approvals = [{ ...no, at: "2026-12-13" }];
+      await open(RAVI, { ...back, approvals, waits: true });
+      expect(screen.getByText("Test again: Ruth didn't accept the results.")).toBeVisible();
+      cleanup();
+      const answer = { covered: false, words: "No.", by: "Alex", at: "2026-12-12" };
+      const changes = [{ id: "c1", words: "New", by: "Ravi", at: "2026-12-11", answer }];
+      await open(SAM, { ...building({ links: true }, { changes }), waits: true });
+      expect(screen.getByText(/^Send in a new version of the design/)).toBeVisible();
     });
 
     it("reads as finished once it's live", async () => {
@@ -527,7 +579,7 @@ describe("the list", () => {
       { ...signed, designs: true, case: { status: "signed" } },
       "Pick it up to design",
     ],
-    ["Your requests", { own: true }, "Finish it and pick a sponsor"],
+    ["Waiting on you", { own: true }, "Finish it and pick a sponsor"],
     ["Your requests", { own: true, status: "joined" }, "Follow the one you joined"],
     [
       "You follow",

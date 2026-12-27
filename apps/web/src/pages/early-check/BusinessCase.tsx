@@ -412,9 +412,9 @@ export function BusinessCase({
         theCase
       )}
       <div className="request-side">
-        <Panel title="What's next">
+        <Panel title={request.waits ? "What you need to do" : "What's next"}>
           {signed ? (
-            <AfterCase api={api} request={request} onChange={onChange} />
+            <AfterCase api={api} request={request} confirms={confirms} onChange={onChange} />
           ) : (
             <div className="request-next">
               {at?.takes ? (
