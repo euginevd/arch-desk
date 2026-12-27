@@ -52,7 +52,7 @@ export async function clickThrough(
   try {
     await signIn(page, "named-architect");
     check(
-      await menuIs(page, "Home,Requests,Reviews,Decisions,AI testing"),
+      await menuIs(page, "Home,Requests,Reviews,Decisions,Security risks,AI testing,Systems"),
       "a reviewer's menu is their own",
     );
     const sam = await (
