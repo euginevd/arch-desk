@@ -38,7 +38,7 @@ const AT_PHASE: Record<number, string> = {
   ...{ 2: "Mobilising", 3: "In design", 4: "Being built", 5: "Going live" },
 };
 export const stateOf = (request: WorkRequestSummary): { says: string; tone: Tone } => {
-  const { status, result, sponsor, waits, asks, case: written } = request;
+  const { status, result, own, sponsor, waits, asks, case: written } = request;
   if (asks) {
     return asks === "you"
       ? { says: "Question for you", tone: "warn" }
@@ -73,10 +73,13 @@ export const stateOf = (request: WorkRequestSummary): { says: string; tone: Tone
     }
     if (written.writer) return { says: `With ${written.writer}`, tone: "info" };
   }
+  if (written?.takes) return { says: "Ready to write", tone: "info" };
   if (result) return RESULTS[result];
   switch (status) {
     case "open":
-      return { says: "Not sent yet", tone: "neutral" };
+      return own
+        ? { says: "Yours to finish", tone: "warn" }
+        : { says: "Not sent yet", tone: "neutral" };
     case "reused":
       return { says: "Using what we have", tone: "info" };
     case "joined":
@@ -152,12 +155,54 @@ export const RECORDS = new Set([
   ...["Agree to buy or build", "Approve the money"],
   ...["Name the team", "Sign the plan", "Release the money"],
 ]);
+/** What this person has to do on the build page, one line each. Empty when it's all with others. */
+export function yourPart({ delivery, approvals, waits }: WorkRequest, confirms: boolean): string[] {
+  const build = delivery?.build;
+  if (!build || delivery.liveAt) return [];
+  const { conditions, musts, changes } = build;
+  const open = conditions.filter(({ done }) => !done);
+  const isShown = ({ evidence }: (typeof open)[number]) => evidence.at(-1)?.kind === "evidence";
+  const unshown = open.filter((each) => !isShown(each)).length;
+  const toConfirm = open.length - unshown;
+  const untested = musts.filter(({ passed }) => !passed).length;
+  const unanswered = changes.filter(({ answer }) => !answer).length;
+  const refused = approvals.find(({ step, agreed }) => step === "results" && !agreed);
+  return [
+    ...(delivery.answers && unanswered
+      ? [`Say whether the signed design still covers ${one(unanswered, "change")}.`]
+      : []),
+    ...(delivery.links && !unanswered && changes.some(({ answer }) => answer?.covered === false)
+      ? ["Send in a new version of the design and get it signed."]
+      : []),
+    ...(delivery.leads
+      ? [
+          ...(unshown ? [`Say what shows ${one(unshown, "condition")} ${are(unshown)} met.`] : []),
+          ...(untested ? [`Add a passed test for ${one(untested, "must-have")}.`] : []),
+          ...(waits && refused && !unshown && !untested
+            ? [`Test again: ${refused.who} didn't accept the results.`]
+            : []),
+        ]
+      : []),
+    ...(confirms && toConfirm
+      ? [`Check what was shown for ${one(toConfirm, "condition")}, then confirm.`]
+      : []),
+  ];
+}
+const are = (n: number) => (n === 1 ? "is" : "are");
+
 /** Mid-sentence, unless it starts with someone's name. */
 export const lower = (words: string) =>
   words.replace(
-    /^(?:An?|The|Decide|Whoever|Someone|Raise|Back|Write|Sign|Agree|Approve|Pick|Finish|Design|Name|Release|Build|Confirm|Accept|Put|Check)\b/,
+    /^(?:An?|The|Answer|Decide|Whoever|Someone|Raise|Back|Write|Sign|Agree|Approve|Pick|Finish|Design|Name|Release|Build|Confirm|Accept|Put|Check|Change|Restart)\b/,
     (first) => first.toLowerCase(),
   );
+
+/** Nobody has it, and this person could pick it up. Its sponsor can too, but an analyst comes first. */
+export const picksUp = ({ takes, designs, backs, case: written }: WorkRequestSummary): boolean =>
+  takes !== null || designs || (written?.takes === true && !(backs && written.analysts));
+/** Whoever a question is with: the case's writer once it's signed, and until then whoever raised it. */
+export const whoAnswers = ({ by, case: written }: WorkRequestSummary): string =>
+  written?.status === "signed" ? (written.writer ?? "the analyst") : by;
 
 /** What happens next, in a few words. */
 export const nextOf = (request: WorkRequestSummary): string => {
@@ -168,7 +213,7 @@ export const nextOf = (request: WorkRequestSummary): string => {
         ? "Answer the architect"
         : `Answer ${written.writer ?? "the analyst"}`;
     }
-    if (asks === "them") return "Waiting for an answer";
+    if (asks === "them") return `Waiting on ${whoAnswers(request)} to answer`;
     if (written.status === "signed") return afterSigning(request);
     if (written.status === "sent") {
       return waits ? "Sign the business case" : `Waiting on ${sponsor ?? "the sponsor"} to sign`;
@@ -181,6 +226,7 @@ export const nextOf = (request: WorkRequestSummary): string => {
   if (result || status === "reused" || status === "withdrawn") return "Closed";
   if (status === "joined") return "Follow the one you joined";
   if (asks === "you") return `Answer ${sponsor ?? "the sponsor"}`;
+  if (asks === "them") return `Waiting on ${whoAnswers(request)} to answer`;
   if (status === "open") return own ? "Finish it and pick a sponsor" : "Not sent yet";
   return waits ? "Decide whether to back it" : `Waiting on ${sponsor ?? "the sponsor"}`;
 };
@@ -189,8 +235,9 @@ export const nextOf = (request: WorkRequestSummary): string => {
 export type Group =
   "waiting" | "queue" | "designs" | "takes" | "yours" | "backs" | "writes" | "others";
 export const groupOf = (request: WorkRequestSummary): Group => {
-  const { waits, asks, own, backs, case: written } = request;
-  if (waits || asks === "you") return "waiting";
+  const { waits, asks, own, backs, status, case: written } = request;
+  // One they haven't sent goes nowhere until they finish it.
+  if (waits || asks === "you" || (own && status === "open")) return "waiting";
   if (request.designs) return "designs";
   if (request.takes) return "takes";
   if (own) return "yours";

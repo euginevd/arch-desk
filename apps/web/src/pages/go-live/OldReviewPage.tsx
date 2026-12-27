@@ -32,7 +32,7 @@ export function OldReviewPage({ api, id }: PageProps & { id: string }) {
   const back = (
     <a className="crumb" href={href("go-live")}>
       <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-      Back to go-live
+      Back to AI testing
     </a>
   );
   if (!body?.working) {

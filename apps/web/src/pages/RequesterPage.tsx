@@ -118,17 +118,6 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             />
           )}
         </div>
-        {ready?.[0] && (
-          <p className="request-advice hello-ready">
-            <b>
-              {ready.length === 1 ? "One request is" : `${String(ready.length)} requests are`} paid
-              for and ready to design.
-            </b>{" "}
-            <a href={ready.length === 1 ? href("early-checks", ready[0].id) : href("early-checks")}>
-              {ready.length === 1 ? `Open ${ready[0].title ?? ready[0].id}` : "See them"}
-            </a>
-          </p>
-        )}
         {held?.[0] && (
           <p className="request-advice hello-ready">
             <b>
@@ -138,6 +127,17 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             </b>{" "}
             <a href={held.length === 1 ? href("early-checks", held[0].id) : href("early-checks")}>
               {held.length === 1 ? `Open ${held[0].title ?? held[0].id}` : "See them"}
+            </a>
+          </p>
+        )}
+        {ready?.[0] && (
+          <p className="request-advice hello-ready">
+            <b>
+              {ready.length === 1 ? "One request is" : `${String(ready.length)} requests are`} paid
+              for and ready to design.
+            </b>{" "}
+            <a href={ready.length === 1 ? href("early-checks", ready[0].id) : href("early-checks")}>
+              {ready.length === 1 ? `Open ${ready[0].title ?? ready[0].id}` : "See them"}
             </a>
           </p>
         )}

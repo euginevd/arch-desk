@@ -1,5 +1,5 @@
 import { AssistantMark, Notice } from "@arch-desk/ui";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { WorkRequest } from "../../api";
 import "../DraftPage.css";
 import { SayBox } from "./SayBox";
@@ -10,6 +10,7 @@ export function Talk({
   open,
   busy,
   ready,
+  picks,
   onSay,
 }: {
   turns: WorkRequest["talk"];
@@ -18,6 +19,8 @@ export function Talk({
   busy: boolean;
   /** Nothing is missing. */
   ready: boolean;
+  /** The answers to pick from, under the desk's question. */
+  picks: ReactNode;
   onSay: (words: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState("");
@@ -60,10 +63,17 @@ export function Talk({
           </p>
         )}
       </div>
+      {!working && picks}
       {open && (
         <SayBox
           label="Your answer"
-          placeholder="Answer, or tell the desk what to change"
+          placeholder={
+            ready
+              ? "Tell the desk what to change"
+              : picks
+                ? "Or answer in your own words"
+                : "Type your answer"
+          }
           value={text}
           busy={busy || working}
           onChange={setText}

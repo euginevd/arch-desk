@@ -68,9 +68,11 @@ export function Requirements({
       clearTimeout(soon);
     };
   }, [api, id, mine, run]);
+  /** Someone who only reads them sees what's there, and what isn't in one line. */
+  const empty = edits ? [] : PARTS.filter(({ key }) => !first[key]);
   return (
     <div className="requirements">
-      {PARTS.map(({ key, label, hint, rows, max }) =>
+      {PARTS.filter((each) => !empty.includes(each)).map(({ key, label, hint, rows, max }) =>
         edits ? (
           <Field key={key} label={label} hint={hint}>
             <Textarea
@@ -85,9 +87,14 @@ export function Requirements({
         ) : (
           <section key={key} className="request-step">
             <h3>{label}</h3>
-            <p className="case-words">{first[key] || "Not written yet."}</p>
+            <p className="case-words">{first[key]}</p>
           </section>
         ),
+      )}
+      {empty.length > 0 && (
+        <p className="muted small">
+          Not written yet: {empty.map(({ label }) => label.toLowerCase()).join(", ")}.
+        </p>
       )}
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </div>

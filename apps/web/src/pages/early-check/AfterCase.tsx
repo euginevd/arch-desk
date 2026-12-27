@@ -4,7 +4,7 @@ import { type ApprovalStep, type RequestsApi, stagePageUrl, type WorkRequest } f
 import { go, href } from "../../route";
 import { useChange } from "../../use-loaded";
 import { day } from "../../when";
-import { lower, stepNow } from "./words";
+import { lower, stepNow, yourPart } from "./words";
 
 /** Each step, and what's asked. Without `who`, it's their own word, under their own name. */
 const STEPS: Record<
@@ -44,10 +44,13 @@ const STEP_ORDER = Object.keys(STEPS) as ApprovalStep[];
 export function AfterCase({
   api,
   request,
+  confirms,
   onChange,
 }: {
   api: RequestsApi;
   request: WorkRequest;
+  /** This person is a reviewer, so they confirm what the delivery lead shows. */
+  confirms: boolean;
   onChange: (request: WorkRequest) => void;
 }) {
   const { id, approvals, records, requirementsNeed: needs, architect } = request;
@@ -60,6 +63,11 @@ export function AfterCase({
       setAgain(false);
     });
   const now = stepNow(request);
+  const parts = yourPart(request, confirms);
+  /** Nothing waits for these, and only the architect can fill them in. */
+  const unlinked = request.delivery?.links
+    ? (request.delivery.build?.musts.filter(({ section }) => !section).length ?? 0)
+    : 0;
   const last = approvals.find(({ step }) => step === records);
   // In the order they happen, whatever order they were saved in.
   const inOrder = STEP_ORDER.flatMap((each) => approvals.filter(({ step }) => step === each));
@@ -137,7 +145,16 @@ export function AfterCase({
           </Button>
         </>
       ) : request.designId && !request.delivery?.build ? (
-        <ButtonLink href={href("requests", request.designId)}>Open your design</ButtonLink>
+        <>
+          <p>
+            {now?.you
+              ? "The reviewer wants changes. Your design says what they are."
+              : now && now.state === "now"
+                ? `${now.who} ${now.who.endsWith("s") ? "have" : "has"} it now, to ${lower(now.name)}. There's nothing for you to do yet.`
+                : "Your design has everything that was said and decided."}
+          </p>
+          <ButtonLink href={href("requests", request.designId)}>Open your design</ButtonLink>
+        </>
       ) : request.designing && !request.delivery?.build ? (
         <>
           <p>
@@ -161,13 +178,29 @@ export function AfterCase({
           <p>It&apos;s live. There&apos;s nothing left to do for now.</p>
         )) ||
         (now?.state === "now" &&
-          (request.waits ? (
-            <p>It&apos;s with you: {lower(now.name)}. Fill in your part beside this.</p>
+          (parts.length > 0 ? (
+            <div>
+              <ul className="case-needs">
+                {parts.map((each) => (
+                  <li key={each}>{each}</li>
+                ))}
+              </ul>
+              <small>Each has its own box under The build.</small>
+            </div>
+          ) : request.waits ? (
+            <p>It&apos;s with you: {lower(now.name)}.</p>
           ) : (
             <p>
-              Next, {lower(now.who)}: {lower(now.name)}. There&apos;s nothing for you to do.
+              Next, {lower(now.who)}: {lower(now.name)}.{" "}
+              {unlinked === 0 && "There's nothing for you to do."}
             </p>
           )))
+      )}
+      {now?.state === "now" && unlinked > 0 && (
+        <p>
+          When you can, pick where the design does each must-have ({unlinked} left). Nothing waits
+          for it.
+        </p>
       )}
       {records && last && !again && (
         <LinkButton
@@ -281,6 +314,9 @@ function Record({
           >
             {no ?? "They said no"}
           </Button>
+        )}
+        {!theirs && !who.trim() && (
+          <small>{step === "team" ? "Say who's on it first." : "Say who decided first."}</small>
         )}
       </div>
     </>

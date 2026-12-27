@@ -32,7 +32,7 @@ import { SuppliersTab } from "./SuppliersTab";
 import { SystemTab } from "./SystemTab";
 import { TestsTab } from "./TestsTab";
 import { useGoLive } from "./use-go-live";
-import { hostOf, mayDo, stepOf, STEPS, toneOf } from "./words";
+import { hostOf, type May, mayDo, stepOf, STEPS, toneOf } from "./words";
 
 type Tab = "findings" | "tests" | "controls" | "suppliers" | "agents" | "system" | "history";
 
@@ -68,7 +68,7 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
   const back = (
     <a className="crumb" href={requester ? href("requests", design) : href("go-live")}>
       <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-      {requester ? "Back to the design" : "Back to go-live"}
+      {requester ? "Back to the design" : "Back to AI testing"}
     </a>
   );
   if (!page) {
@@ -147,7 +147,7 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
               </span>
             }
           />
-          <Facts page={page} base={base} />
+          <Facts page={page} may={may} base={base} />
           <Steps label="Where it's up to" steps={STEPS} current={steps} />
           {error && (
             <Notice tone="warn">We lost touch with the server, so this may be out of date.</Notice>
@@ -267,8 +267,9 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
   );
 }
 
-function Facts({ page, base }: { page: GoLivePageBody; base: readonly string[] }) {
+function Facts({ page, may, base }: { page: GoLivePageBody; may: May; base: readonly string[] }) {
   const { design, system, stage, latest, review } = page;
+  const yours = stage.waitingOn === "team" ? may.fix : stage.waitingOn === "architect" && may.run;
   const tested = review?.review.design;
   const facts: [string, ReactNode][] = [
     [
@@ -287,7 +288,10 @@ function Facts({ page, base }: { page: GoLivePageBody; base: readonly string[] }
       : []),
     ...(latest && stage.waitingOn
       ? ([
-          ["Who's next", stage.waitingOn === "team" ? design.team.name : WAITS[stage.waitingOn]],
+          [
+            "Who's next",
+            yours ? "You" : stage.waitingOn === "team" ? design.team.name : WAITS[stage.waitingOn],
+          ],
         ] satisfies [string, ReactNode][])
       : []),
   ];

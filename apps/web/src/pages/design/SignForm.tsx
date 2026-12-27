@@ -339,6 +339,13 @@ function Form({
   // Going ahead has to wait for these. Asking for changes or rejecting doesn't.
   const goesAhead = result === "approve" || result === "approve-with-conditions";
   const blocked = goesAhead && blocks.length > 0;
+  /** What they still have to write before the button works. */
+  const missing = [
+    ...(result === "approve-with-conditions" && !filled(words.conditions).length
+      ? ["add a condition"]
+      : []),
+    ...(reasons.trim() ? [] : ["write your reasons"]),
+  ];
 
   const takeTheirs = () => {
     setWords(wordsOf(says));
@@ -663,12 +670,7 @@ function Form({
               type="submit"
               value="decide"
               aria-describedby={blocked ? "why-not" : undefined}
-              disabled={
-                off ||
-                blocked ||
-                !reasons.trim() ||
-                (result === "approve-with-conditions" && !filled(words.conditions).length)
-              }
+              disabled={off || blocked || missing.length > 0}
             >
               {result === "send-back"
                 ? "Request changes"
@@ -682,9 +684,11 @@ function Form({
               </Button>
             )}
             <small>
-              {result === "send-back"
+              {result === "send-back" && !missing.length
                 ? "The findings stay on the record. The revised design starts again at intake."
-                : "Signing locks this record."}
+                : !off && !blocked && missing.length
+                  ? `First, ${missing.join(" and ")}.`
+                  : "Signing locks this record."}
             </small>
           </div>
         </aside>

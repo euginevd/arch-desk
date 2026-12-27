@@ -71,12 +71,118 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
   const asking = request.own && request.status === "open";
   const questions = questionsFor(request);
   const next = asking ? questions.find(({ key }) => !request.answers[key]) : undefined;
-  // They pick their answers only when the desk can't talk it through.
-  const picks = !request.talks || request.talk.at(-1)?.status === "failed";
   const known = !asking || !request.talk.length || request.title !== null;
+  /** The first answer is still on its way, so what to ask isn't known. */
+  const reading = answering && request.title === null;
+  const left = questions.filter(({ key }) => !request.answers[key]).length;
+  // The desk asks in its own order, so the answers offered are to what it just asked.
+  const last = request.talks ? request.talk.at(-1) : undefined;
+  const asked = last?.status === "done" ? last.asks : null;
+  const ask = questions.find(({ key }) => key === asked && !request.answers[key]) ?? next;
+  const picks = ask && !answering && asked !== "worth" && (
+    <fieldset className="request-ask" disabled={change.busy}>
+      <legend>{ask.ask}</legend>
+      <div>
+        {ask.choices.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => {
+              void run(() => api.requests.answer(id, { [ask.key]: value }));
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
   const { says, tone } = stateOf(request);
   const phases = phasesOf(request);
   const costs = request.costs && costWords(request.costs);
+  const { rules } = request.page;
+  const answers = (
+    <dl className="request-answers">
+      {!asking && request.title && (
+        <div className="is-wide">
+          <dt>{request.own ? "In your words" : "In their words"}</dt>
+          <dd>{request.words}</dd>
+        </div>
+      )}
+      {answered(request).map((each, at, all) => (
+        <div
+          key={each.ask}
+          className={next || (at === all.length - 1 && at % 2 === 0) ? "is-wide" : undefined}
+        >
+          <dt>{each.ask}</dt>
+          <dd>{each.says}</dd>
+        </div>
+      ))}
+      {asking &&
+        !reading &&
+        questions
+          .filter(({ key }) => !request.answers[key])
+          .map((each) => (
+            <div key={each.key} className="is-wide is-open">
+              <dt>{each.ask}</dt>
+              <dd>Still to answer</dd>
+            </div>
+          ))}
+      {!!request.facts?.length && (
+        <div className="is-wide">
+          <dt>{request.own ? "What else you said" : "What else they said"}</dt>
+          <dd>
+            <Facts of={request.facts} />
+          </dd>
+          {asking && <small>Your sponsor reads this. If it&apos;s wrong, tell the desk.</small>}
+        </div>
+      )}
+      {costs && (
+        <div className="is-wide">
+          <dt>What does it cost today?</dt>
+          <dd>{costs.says}</dd>
+          <small>{costs.sum}</small>
+        </div>
+      )}
+    </dl>
+  );
+  const duplicates = (
+    <Part title="Duplicates" line="Past requests like this one, and how they went.">
+      {request.page.duplicates.map((each) => (
+        <PastRow
+          key={each.id}
+          past={each}
+          busy={change.busy || answering}
+          onJoin={
+            asking && each.by !== request.by
+              ? () => {
+                  void run(() => api.requests.join(id, each.id));
+                }
+              : undefined
+          }
+        />
+      ))}
+      {!request.page.duplicates.length && (
+        <li className="muted">Nobody has asked for anything like this.</li>
+      )}
+    </Part>
+  );
+  const reuse = (
+    <Part title="Reuse" line="What we already have that might do the job.">
+      {request.page.reuse.map((each) => (
+        <ReuseRow key={each.id} item={each} reads={me.can.includes("decisions.read")} />
+      ))}
+      {!request.page.reuse.length && <li className="muted">Nothing we have looks like this.</li>}
+    </Part>
+  );
+  const ruled = (
+    <Part title="Rules" line="The ones likely to apply. Open one to see what could block it.">
+      {request.page.rules.map((each) => (
+        <RuleRow key={each.id} rule={each} reads={me.can.includes("rules.read")} />
+      ))}
+      {!request.page.rules.length && <li className="muted">No rule stands out.</li>}
+    </Part>
+  );
   const onNote = (words: string) => run(() => api.requests.note(id, words));
   return (
     <div className="request">
@@ -124,72 +230,44 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
           }}
         />
       ) : (
-        <div className="request-both">
-          <Panel title="The request">
+        <div className={`request-both${asking ? " is-asking" : ""}`}>
+          <Panel title={asking ? "What you need to do" : "The request"}>
             <After request={request} />
+            {asking && (
+              <div className="request-todo" role="status">
+                {!reading ? (
+                  <>
+                    <b>
+                      {left
+                        ? `${String(left)} ${left === 1 ? "question" : "questions"} left, then pick your sponsor and send it`
+                        : "That's every question. Pick your sponsor and send it"}
+                    </b>
+                    <p>
+                      {left
+                        ? "A rough answer is fine, and so is “I don't know yet”. Nobody sees this until you send it."
+                        : "Check your answers first. Nobody sees this until you send it."}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <b>The desk is reading what you wrote</b>
+                    <p>It asks you a few short questions next.</p>
+                  </>
+                )}
+              </div>
+            )}
             {asking && request.talk.length > 0 && (
               <Talk
                 turns={request.talk}
                 open={request.talks}
                 ready={!next}
+                picks={picks}
                 busy={change.busy}
                 onSay={(words) => run(() => api.requests.say(id, words))}
               />
             )}
-            <dl className="request-answers">
-              {!asking && request.title && (
-                <div className="is-wide">
-                  <dt>{request.own ? "In your words" : "In their words"}</dt>
-                  <dd>{request.words}</dd>
-                </div>
-              )}
-              {answered(request).map((each, at, all) => (
-                <div
-                  key={each.ask}
-                  className={at === all.length - 1 && at % 2 === 0 ? "is-wide" : undefined}
-                >
-                  <dt>{each.ask}</dt>
-                  <dd>{each.says}</dd>
-                </div>
-              ))}
-              {!!request.facts?.length && (
-                <div className="is-wide">
-                  <dt>{request.own ? "What else you said" : "What else they said"}</dt>
-                  <dd>
-                    <Facts of={request.facts} />
-                  </dd>
-                  {asking && (
-                    <small>Your sponsor reads this. If it&apos;s wrong, tell the desk.</small>
-                  )}
-                </div>
-              )}
-              {costs && (
-                <div className="is-wide">
-                  <dt>What does it cost today?</dt>
-                  <dd>{costs.says}</dd>
-                  <small>{costs.sum}</small>
-                </div>
-              )}
-            </dl>
-            {next && picks && !answering && (
-              <fieldset className="request-ask" disabled={change.busy}>
-                <legend>{next.ask}</legend>
-                <small>
-                  Question {questions.indexOf(next) + 1} of {questions.length}
-                </small>
-                {next.choices.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => {
-                      void run(() => api.requests.answer(id, { [next.key]: value }));
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </fieldset>
-            )}
+            {asking && !request.talk.length && picks}
+            {!asking && answers}
             {asking && !next && (
               <Next
                 api={api.requests}
@@ -224,54 +302,47 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
               />
             )}
           </Panel>
-          <Panel
-            title="Early architecture check"
-            note={asking || request.status === "sent" ? "Draft" : undefined}
-            as="article"
-          >
-            <p className="muted small">
-              From our own records, against version {request.rulesVersion} of the rules.
-              {asking && " If something's wrong, tell the desk."}
-            </p>
-            <Part title="Duplicates" line="Past requests like this one, and how they went.">
-              {request.page.duplicates.map((each) => (
-                <PastRow
-                  key={each.id}
-                  past={each}
-                  busy={change.busy || answering}
-                  onJoin={
-                    asking && each.by !== request.by
-                      ? () => {
-                          void run(() => api.requests.join(id, each.id));
-                        }
-                      : undefined
-                  }
-                />
-              ))}
-              {!request.page.duplicates.length && (
-                <li className="muted">Nobody has asked for anything like this.</li>
-              )}
-            </Part>
-            <Part title="Reuse" line="What we already have that might do the job.">
-              {request.page.reuse.map((each) => (
-                <ReuseRow key={each.id} item={each} reads={me.can.includes("decisions.read")} />
-              ))}
-              {!request.page.reuse.length && (
-                <li className="muted">Nothing we have looks like this.</li>
-              )}
-            </Part>
-            <Part
-              title="Rules"
-              line="The ones likely to apply. Open one to see what could block it."
+          {asking ? (
+            <div className="request-side">
+              <Panel title="Your answers so far">{answers}</Panel>
+              <Panel title="What the desk has found" as="article">
+                <p className="muted small">
+                  There&apos;s nothing to fill in here. If something&apos;s wrong, tell the desk.
+                </p>
+                {duplicates}
+                {reuse}
+                <details className="request-more">
+                  <summary>
+                    {rules.length
+                      ? `${String(rules.length)} ${rules.length === 1 ? "rule is" : "rules are"} likely to apply`
+                      : "No rule stands out"}
+                  </summary>
+                  <p className="muted small">
+                    Your sponsor and the architects work through these, from version{" "}
+                    {request.rulesVersion} of the rules.
+                  </p>
+                  {ruled}
+                  <Also page={request.page} />
+                </details>
+                {request.page.path && <Path path={request.page.path} />}
+              </Panel>
+            </div>
+          ) : (
+            <Panel
+              title="Early architecture check"
+              note={request.status === "sent" ? "Draft" : undefined}
+              as="article"
             >
-              {request.page.rules.map((each) => (
-                <RuleRow key={each.id} rule={each} reads={me.can.includes("rules.read")} />
-              ))}
-              {!request.page.rules.length && <li className="muted">No rule stands out.</li>}
-            </Part>
-            <Also page={request.page} />
-            <Path path={request.page.path} />
-          </Panel>
+              <p className="muted small">
+                From our own records, against version {request.rulesVersion} of the rules.
+              </p>
+              {duplicates}
+              {reuse}
+              {ruled}
+              <Also page={request.page} />
+              <Path path={request.page.path} />
+            </Panel>
+          )}
         </div>
       )}
     </div>
@@ -405,7 +476,7 @@ function Next({
   const sponsor = picked || named || only || "";
   return (
     <div className="request-next">
-      <h2>What would you like to do?</h2>
+      <h2>Last step</h2>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {sponsors?.length === 0 ? (
         <p>Nobody here can back it yet. Ask an admin to give your sponsor the Sponsor role.</p>

@@ -18,7 +18,7 @@ import { Build } from "./Build";
 import { Notes } from "./Notes";
 import { Facts, WholeCheck } from "./parts";
 import { Requirements } from "./Requirements";
-import { answered, costWords, dollars, dollarsIn, OPTIONS, overThree } from "./words";
+import { answered, costWords, dollars, dollarsIn, OPTIONS, overThree, picksUp } from "./words";
 
 const EMPTY: CaseOption = {
   ...{ kind: "buy", name: "", about: "", risks: "" },
@@ -248,93 +248,95 @@ export function BusinessCase({
               }
             />
           </div>
-          <section className="request-part">
-            <h3>What each option means</h3>
-            <ul>
-              {page.options.map((each, n) =>
-                each.kind === "nothing" ? null : (
-                  <li key={n}>
-                    <details open={writes && !each.name ? true : undefined}>
-                      <summary>
-                        <b>{each.name || "New option"}</b>
-                        <span>{each.about}</span>
-                      </summary>
-                      {writes ? (
-                        <div className="case-option">
-                          <Field label="Name">
-                            <Input
-                              maxLength={120}
-                              value={each.name}
-                              onChange={({ target }) => {
-                                option(n, { name: target.value });
+          {(writes || page.options.some(({ kind }) => kind !== "nothing")) && (
+            <section className="request-part">
+              <h3>What each option means</h3>
+              <ul>
+                {page.options.map((each, n) =>
+                  each.kind === "nothing" ? null : (
+                    <li key={n}>
+                      <details open={writes && !each.name ? true : undefined}>
+                        <summary>
+                          <b>{each.name || "New option"}</b>
+                          <span>{each.about}</span>
+                        </summary>
+                        {writes ? (
+                          <div className="case-option">
+                            <Field label="Name">
+                              <Input
+                                maxLength={120}
+                                value={each.name}
+                                onChange={({ target }) => {
+                                  option(n, { name: target.value });
+                                }}
+                              />
+                            </Field>
+                            <Field label="Kind">
+                              <Select
+                                value={each.kind}
+                                onChange={({ target }) => {
+                                  option(n, { kind: target.value as CaseOption["kind"] });
+                                }}
+                              >
+                                {(["reuse", "buy", "build", "other"] as const).map((kind) => (
+                                  <option key={kind} value={kind}>
+                                    {OPTIONS[kind]}
+                                  </option>
+                                ))}
+                              </Select>
+                            </Field>
+                            <Words
+                              label="What it is"
+                              value={each.about}
+                              max={600}
+                              onChange={(about) => {
+                                option(n, { about });
                               }}
                             />
-                          </Field>
-                          <Field label="Kind">
-                            <Select
-                              value={each.kind}
-                              onChange={({ target }) => {
-                                option(n, { kind: target.value as CaseOption["kind"] });
+                            <Words
+                              label="What could go wrong"
+                              value={each.risks}
+                              max={600}
+                              onChange={(risks) => {
+                                option(n, { risks });
+                              }}
+                            />
+                            <LinkButton
+                              onClick={() => {
+                                const { pick } = mine;
+                                edit({
+                                  options: mine.options.filter((_, place) => place !== n),
+                                  pick:
+                                    pick === null || pick === n ? null : pick > n ? pick - 1 : pick,
+                                });
                               }}
                             >
-                              {(["reuse", "buy", "build", "other"] as const).map((kind) => (
-                                <option key={kind} value={kind}>
-                                  {OPTIONS[kind]}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                          <Words
-                            label="What it is"
-                            value={each.about}
-                            max={600}
-                            onChange={(about) => {
-                              option(n, { about });
-                            }}
-                          />
-                          <Words
-                            label="What could go wrong"
-                            value={each.risks}
-                            max={600}
-                            onChange={(risks) => {
-                              option(n, { risks });
-                            }}
-                          />
-                          <LinkButton
-                            onClick={() => {
-                              const { pick } = mine;
-                              edit({
-                                options: mine.options.filter((_, place) => place !== n),
-                                pick:
-                                  pick === null || pick === n ? null : pick > n ? pick - 1 : pick,
-                              });
-                            }}
-                          >
-                            Remove this option
-                          </LinkButton>
-                        </div>
-                      ) : (
-                        each.risks && (
-                          <p>
-                            <b>What could go wrong:</b> {each.risks}
-                          </p>
-                        )
-                      )}
-                    </details>
-                  </li>
-                ),
+                              Remove this option
+                            </LinkButton>
+                          </div>
+                        ) : (
+                          each.risks && (
+                            <p>
+                              <b>What could go wrong:</b> {each.risks}
+                            </p>
+                          )
+                        )}
+                      </details>
+                    </li>
+                  ),
+                )}
+              </ul>
+              {writes && page.options.length < 5 && (
+                <LinkButton
+                  onClick={() => {
+                    edit({ options: [...mine.options, EMPTY] });
+                  }}
+                >
+                  Add an option
+                </LinkButton>
               )}
-            </ul>
-            {writes && page.options.length < 5 && (
-              <LinkButton
-                onClick={() => {
-                  edit({ options: [...mine.options, EMPTY] });
-                }}
-              >
-                Add an option
-              </LinkButton>
-            )}
-          </section>
+            </section>
+          )}
           {saving.error && <ErrorNotice>{saving.error}</ErrorNotice>}
         </>
       )}
@@ -400,6 +402,12 @@ export function BusinessCase({
               }
               as="article"
             >
+              {request.editsRequirements && !request.finishes && (
+                <p className="muted small">
+                  A start is enough for now. You finish them with a solution architect once the
+                  money is approved.
+                </p>
+              )}
               {needed}
             </Panel>
           )}
@@ -412,9 +420,17 @@ export function BusinessCase({
         theCase
       )}
       <div className="request-side">
-        <Panel title="What's next">
+        <Panel
+          title={
+            request.waits
+              ? "What you need to do"
+              : picksUp(request)
+                ? "Ready for you"
+                : "What's next"
+          }
+        >
           {signed ? (
-            <AfterCase api={api} request={request} onChange={onChange} />
+            <AfterCase api={api} request={request} confirms={confirms} onChange={onChange} />
           ) : (
             <div className="request-next">
               {at?.takes ? (
@@ -471,6 +487,15 @@ export function BusinessCase({
                         ))}
                       </ul>
                     </div>
+                  )}
+                  {!at.returned && !request.caseFailed && request.caseNeeds.length === 0 && (
+                    <p>
+                      Every part is filled in. Read it through
+                      {page.gaps.length > 0 && ", settle what's still to find out"}, then{" "}
+                      {request.backs
+                        ? "sign it. Signing says you stand behind the numbers."
+                        : `send it to ${request.sponsor ?? "its sponsor"} to sign.`}
+                    </p>
                   )}
                   <Button
                     disabled={change.busy}

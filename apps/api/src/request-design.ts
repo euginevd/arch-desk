@@ -36,8 +36,9 @@ async function checkGoLive(tx: Db, worker: Worker, row: Row): Promise<void> {
   if (!worker.features.includes("assurance-team") || !row.design_id) return;
   const { rows } = await tx.query<{ ai: boolean; go: boolean }>(
     `SELECT d.ai_system AS ai, EXISTS (
-              SELECT 1 FROM decision_records r WHERE r.design_id = d.id AND r.kind = 'go-live'
-                 AND r.status = 'signed' AND r.result IN ('go', 'go-with-conditions')) AS go
+              SELECT 1 FROM decision_records r JOIN reviews v ON v.id = r.go_live_review_id
+               WHERE r.design_id = d.id AND r.kind = 'go-live' AND r.status = 'signed'
+                 AND v.signoff->>'result' IN ('go', 'go-with-conditions')) AS go
        FROM designs d WHERE d.id = $1`,
     [row.design_id],
   );

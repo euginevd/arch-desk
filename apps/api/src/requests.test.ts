@@ -171,7 +171,12 @@ describe("between whoever asks and their sponsor", () => {
     const open = async () =>
       (await app.call<WorkRequest>("p-maeve", "GET", `/requests/${id}`)).body;
     expect((await open()).asks).toBe("you");
+    // It's with Maeve until they answer, and Ruth can still decide.
+    const ruths = async () =>
+      (await app.call<WorkRequest>("p-ruth", "GET", `/requests/${id}`)).body.waits;
+    expect(await ruths()).toBe(false);
     await post("p-maeve", `/${id}/notes`, { words: "About half an hour." });
+    expect(await ruths()).toBe(true);
     expect((await open()).asks).toBeNull();
     expect(await told()).toEqual(["Maeve: New message", "Ruth: New message"]);
 

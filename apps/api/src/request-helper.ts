@@ -297,8 +297,8 @@ export function requestTalker(opts: { modelFor: (agent: Agent) => LanguageModel 
         }
         await tx.query(
           `UPDATE request_turns SET status = 'done', reply = $2, answered_by = $3, model = $4,
-                  tokens = $5, ended_at = now() WHERE id = $1 AND status = 'waiting'`,
-          [turn.id, secret(talk.say), by, model, tokens.total],
+                  tokens = $5, asks = $6, ended_at = now() WHERE id = $1 AND status = 'waiting'`,
+          [turn.id, secret(talk.say), by, model, tokens.total, talk.asks],
         );
       });
     },

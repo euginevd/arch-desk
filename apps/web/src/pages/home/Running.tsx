@@ -64,10 +64,10 @@ export function toDo(
   if (!engine.running) {
     blocked.push(
       row({
-        ...{ id: "Engine", href: toModel, by: "On the server", says: "Start", blocks: true },
+        ...{ id: "Engine", by: "On the server", says: "Not running", blocks: true },
         title: "The review engine isn't running",
         sub: "New reviews wait until it is",
-        why: "Start it on the server",
+        why: "On the server, start the app container",
       }),
     );
   } else if (!engine.hasModel) {

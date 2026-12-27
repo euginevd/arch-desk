@@ -212,6 +212,7 @@ function Decide({ name, gaps, onDecide }: PlanDecisionProps & { gaps: number }) 
           {back ? "Send back" : `Sign as ${name}`}
         </Button>
         <small>
+          {!reasons.trim() && "First, write your reasons. "}
           {back
             ? "This draft stays on file."
             : `Signing locks it${gaps ? `, with ${plural(gaps, "gap")} still open` : ""}.`}

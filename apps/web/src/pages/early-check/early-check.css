@@ -102,6 +102,27 @@
   color: var(--warn);
 }
 
+/* What's still needed from whoever is asking, before anything else in the panel. */
+.request-todo {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--warn-tint);
+}
+
+.request-todo b {
+  font-weight: 600;
+}
+
+.request-todo p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+
+.request-answers > .is-open dd {
+  color: var(--warn);
+}
+
 /* On a phone the answer is a long way down, so there is a way straight to it. */
 .request-both > .request-jump {
   display: none;
@@ -137,17 +158,16 @@
   font: 600 1rem var(--font-body);
 }
 
-.request-ask small {
-  display: block;
-  margin-bottom: 10px;
+.request-ask > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
 }
 
 .request-ask button {
-  display: block;
-  width: 100%;
   min-height: 44px;
-  margin-top: 8px;
-  padding: 10px 14px;
+  padding: 8px 14px;
   border: 1px solid var(--line-3);
   border-radius: var(--radius-button);
   background: var(--bg);
@@ -383,6 +403,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* While it's being written, what they do comes first and widest. */
+.request-both.is-asking,
 .request-both.is-sponsor {
   grid-template-columns: minmax(0, 8fr) minmax(340px, 5fr);
 }
@@ -448,6 +470,7 @@
 }
 
 @media (width <= 900px) {
+  .request-both.is-asking,
   .request-both.is-sponsor,
   .request-side .sign-choices,
   .request-costs {
@@ -720,4 +743,14 @@
 /* A long answer shows whole, rather than behind its own scroll bar. */
 .business-case textarea {
   field-sizing: content;
+}
+
+.request-more {
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.request-more > summary {
+  cursor: pointer;
+  font-weight: 600;
 }

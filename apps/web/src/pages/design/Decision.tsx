@@ -85,6 +85,11 @@ function ToAnswer({ findings, titled, onOpen }: Pick<DecisionProps, "onOpen"> & 
   return (
     <section className="decision-answer" aria-label="Address the findings">
       {titled && <h3>Address the findings</h3>}
+      <p className="decision-reason">
+        {open.length === 1
+          ? "Open it to see what it needs, then change the design and submit it again."
+          : `Open each of the ${String(open.length)} findings to see what it needs, then change the design and submit it again.`}
+      </p>
       <ul>
         {open.map((each) => (
           <li key={each.id}>
@@ -189,6 +194,9 @@ export function Decision({
             </>
           ))}
         />
+        {may.claim && review && !rejected && (
+          <ToAnswer findings={review.findings} titled={!todo} onOpen={onOpen} />
+        )}
         {conditions.length > 0 && <h3>Conditions</h3>}
         {followed}
         <Points
@@ -202,9 +210,6 @@ export function Decision({
             </>
           ))}
         />
-        {may.claim && review && !rejected && (
-          <ToAnswer findings={review.findings} titled={!todo} onOpen={onOpen} />
-        )}
         {/* Why someone who usually signs can't touch this one. */}
         {!may.decide &&
           decision?.blocks
