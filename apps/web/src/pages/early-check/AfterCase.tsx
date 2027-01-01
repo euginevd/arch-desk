@@ -38,6 +38,15 @@ const STEPS: Record<
   },
 };
 
+/** What changes when the request is to retire a system. */
+const RETIRING: Partial<typeof STEPS> = {
+  board: { ...STEPS.board, ask: "Did the review board agree how to retire it?" },
+  live: { ...STEPS.live, ask: "Is it switched off?", says: "switched it off", yes: "It's off" },
+};
+
+const stepsFor = ({ kind }: WorkRequest): typeof STEPS =>
+  kind === "retire" ? { ...STEPS, ...RETIRING } : STEPS;
+
 const STEP_ORDER = Object.keys(STEPS) as ApprovalStep[];
 
 /** What's left once the case is signed: the approvals, the requirements, then the design. */
@@ -77,6 +86,7 @@ export function AfterCase({
         <Record
           key={records}
           step={records}
+          words={stepsFor(request)[records]}
           likely={likely(request, records)}
           busy={busy}
           onRecord={(said) => {
@@ -175,7 +185,10 @@ export function AfterCase({
         </>
       ) : (
         (now?.state !== "now" && request.delivery?.liveAt && (
-          <p>It&apos;s live. There&apos;s nothing left to do for now.</p>
+          <p>
+            {request.kind === "retire" ? "It's switched off." : "It's live."} There&apos;s nothing
+            left to do for now.
+          </p>
         )) ||
         (now?.state === "now" &&
           (parts.length > 0 ? (
@@ -185,7 +198,10 @@ export function AfterCase({
                   <li key={each}>{each}</li>
                 ))}
               </ul>
-              <small>Each has its own box under The build.</small>
+              <small>
+                Each has its own box under{" "}
+                {request.kind === "retire" ? "The switch-off" : "The build"}.
+              </small>
             </div>
           ) : request.waits ? (
             <p>It&apos;s with you: {lower(now.name)}.</p>
@@ -226,7 +242,7 @@ export function AfterCase({
                   ? `The team: ${who}`
                   : `${who} ${
                       agreed
-                        ? STEPS[step].says
+                        ? stepsFor(request)[step].says
                         : step === "benefits"
                           ? "said it didn't deliver"
                           : "said no"
@@ -256,16 +272,18 @@ const likely = ({ sponsor, approvals }: WorkRequest, step: ApprovalStep): string
 /** Someone outside arch-desk decides this. Here, it's only written down. */
 function Record({
   step,
+  words,
   likely: first,
   busy,
   onRecord,
 }: {
   step: ApprovalStep;
+  words: (typeof STEPS)[ApprovalStep];
   likely: string | undefined;
   busy: boolean;
   onRecord: (said: { agreed: boolean; who?: string; note: string }) => void;
 }) {
-  const { ask, who: usual, yes, no, note: noting } = STEPS[step];
+  const { ask, who: usual, yes, no, note: noting } = words;
   const theirs = usual === undefined;
   const [who, setWho] = useState(first ?? usual ?? "");
   const [note, setNote] = useState("");

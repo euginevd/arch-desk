@@ -41,6 +41,8 @@ export interface EmailDetail {
   answer?: "go-ahead" | "use-existing" | "not-now";
   /** The day a condition is due, or an exception ends. */
   dueOn?: string;
+  /** It was switched off, not put live. */
+  off?: boolean;
 }
 
 /** One email about messages on a design in this long, however many are written. */
@@ -179,8 +181,8 @@ export function emails(tx: Db) {
         { by },
         `results-ready/${id}/${String(round)}`,
       ),
-    wentLive: (orgId: string, id: string, to: readonly string[], by: string) =>
-      request(orgId, id, "went-live", to, { by }),
+    wentLive: (orgId: string, id: string, to: readonly string[], by: string, off: boolean) =>
+      request(orgId, id, "went-live", to, { by, ...(off && { off }) }),
     benefitsDue: (orgId: string, id: string, sponsor: string) =>
       request(orgId, id, "benefits-due", [sponsor], {}, `benefits-due/${id}`),
     /** An exception is about to run out. `to` is whoever looks after them, and its owner. */

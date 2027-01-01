@@ -136,7 +136,7 @@ export async function askToDraft(
         comesUp: `${costs.times.toLocaleString("en-AU")} a ${costs.per}`,
         minutesEach: costs.minutes,
         hoursAYear: costs.hoursAYear.toLocaleString("en-AU"),
-        fullTimePeople: Math.round(costs.people),
+        fullTimePeople: costs.people,
         dollarsAYear: costs.dollarsAYear?.toLocaleString("en-AU") ?? "They didn't say",
       }) ??
       "They didn't say how often it comes up or how long it takes.",

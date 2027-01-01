@@ -82,9 +82,10 @@ export interface DeliveryView {
 
 export const agreedOn = ({ approvals }: Row, step: ApprovalStep) =>
   approvals.find((each) => each.step === step && each.agreed)?.at ?? null;
+/** Nothing is checked after a system is switched off: accepting the results said it was done. */
 export const benefitsOn = (row: Row): string | null => {
   const live = agreedOn(row, "live");
-  if (!live) return null;
+  if (!live || row.kind === "retire") return null;
   const on = new Date(live);
   const day = on.getUTCDate();
   on.setUTCMonth(on.getUTCMonth() + BENEFITS_MONTHS);
@@ -114,7 +115,9 @@ export type BuildTurn = "take" | "change" | "build" | "confirm" | "results" | "l
 export function buildTurn(row: Row): BuildTurn | null {
   if (!row.build) return null;
   if (agreedOn(row, "live")) {
-    return row.approvals.some(({ step }) => step === "benefits") ? null : "benefits";
+    return row.kind === "retire" || row.approvals.some(({ step }) => step === "benefits")
+      ? null
+      : "benefits";
   }
   if (!row.lead_id) return "take";
   const { conditions, changes, musts } = row.build;

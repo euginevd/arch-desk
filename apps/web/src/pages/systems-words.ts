@@ -6,12 +6,12 @@ export function statusOf({ nearEnd, dates, decision, lifecycle }: LiveSystem): {
   tone?: "warn" | "info";
   says: string;
 } {
+  if (lifecycle === "retired") return { says: "Switched off" };
   if (decision?.state === "due") return { tone: "warn", says: "Decision to check" };
   if (nearEnd && dates.endOfLife) {
     const over = dates.endOfLife < new Date().toISOString().slice(0, 10);
     return { tone: "warn", says: over ? "Support has ended" : "Ends within a year" };
   }
-  if (lifecycle === "retired") return { says: "Switched off" };
   if (decision) {
     const says = `Check on ${day(decision.dueOn)}`;
     return decision.state === "soon" ? { tone: "info", says } : { says };

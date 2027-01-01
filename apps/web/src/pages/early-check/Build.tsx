@@ -33,16 +33,21 @@ export function Build({ api, request, onChange, confirms }: Props) {
     });
   const live = delivery.liveAt !== null;
   const leads = delivery.leads && !live;
+  const retires = request.kind === "retire";
   return (
     <Panel
-      title="The build"
-      note={live && delivery.liveAt ? `Live since ${day(delivery.liveAt)}` : undefined}
+      title={retires ? "The switch-off" : "The build"}
+      note={
+        delivery.liveAt
+          ? `${retires ? "Switched off on" : "Live since"} ${day(delivery.liveAt)}`
+          : undefined
+      }
       as="article"
       className="build"
     >
       {!live && delivery.lead && delivery.left.length > 0 && (
         <div>
-          <b>Before it can go live</b>
+          <b>{retires ? "Before it can be switched off" : "Before it can go live"}</b>
           <ul className="case-needs">
             {delivery.left.map((each) => (
               <li key={each}>{each}</li>

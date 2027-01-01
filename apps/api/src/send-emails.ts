@@ -156,7 +156,9 @@ export function letterFor(
       subject: `Test results for you to accept: ${name}`,
       says: `Everything "${name}" had to show is confirmed. It can go live once you accept the results.`,
     },
-    "went-live": { subject: `It's live: ${name}`, says: `${by} put "${name}" live.` },
+    "went-live": row.detail.off
+      ? { subject: `It's off: ${name}`, says: `${by} finished "${name}". It's switched off.` }
+      : { subject: `It's live: ${name}`, says: `${by} put "${name}" live.` },
     "benefits-due": {
       subject: `Did it deliver? ${name}`,
       says: `"${name}" has been live for six months. Say whether it delivered what the business case promised.`,

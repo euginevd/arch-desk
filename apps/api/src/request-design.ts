@@ -33,6 +33,8 @@ const mayFix = (step: ApprovalStep, next: ApprovalStep) =>
 
 /** An AI system also needs its own signed go, where that's switched on. */
 async function checkGoLive(tx: Db, worker: Worker, row: Row): Promise<void> {
+  // Switching one off doesn't need it.
+  if (row.kind === "retire") return;
   if (!worker.features.includes("assurance-team") || !row.design_id) return;
   const { rows } = await tx.query<{ ai: boolean; go: boolean }>(
     `SELECT d.ai_system AS ai, EXISTS (
@@ -82,7 +84,10 @@ export function requirements({
         const said = OWN_WORD.has(step) ? worker.name : who;
         if (!said) throw new DesignRefused("not-ready", "Say who agreed.");
         if (step === "live" && !agreed) {
-          throw new DesignRefused("not-ready", "Say when it's live.");
+          throw new DesignRefused(
+            "not-ready",
+            row.kind === "retire" ? "Say when it's off." : "Say when it's live.",
+          );
         }
         if (step === "live") await checkGoLive(tx, worker, row);
         await tx.query(
@@ -119,6 +124,7 @@ export function requirements({
             id,
             to.flatMap((each) => each ?? []),
             worker.id,
+            row.kind === "retire",
           );
         }
       });
@@ -205,8 +211,13 @@ export function requirements({
         const draft = await drafts(tx).start(
           worker,
           {
-            // It's named after what was chosen. The request's own name says what's wrong today.
-            name: (chosenIn(request) ?? request.title ?? request.words).slice(0, 120),
+            // It's named after what was chosen. The request's own name says what's wrong today, or
+            // which system it retires.
+            name: (
+              (request.kind === "retire" ? request.title : chosenIn(request)) ??
+              request.title ??
+              request.words
+            ).slice(0, 120),
             teamId: team.id,
             aiSystem: /\b(ai|assistants?|chat ?bots?|copilot|machine learning)\b/i.test(
               words.join(" "),
