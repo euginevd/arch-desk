@@ -20151,7 +20151,7 @@ var PortfolioPlanSchema = PlanDraftSchema.extend({
 var BriefSchema = external_exports.strictObject({
   agent: AgentRefSchema,
   design: external_exports.strictObject({ id: external_exports.string().min(1), version: external_exports.number().int().positive() }),
-  parts: external_exports.array(external_exports.enum([...PARTS, "whole"])).min(1),
+  parts: external_exports.array(external_exports.enum([...PARTS, "security", "whole"])).min(1),
   rules: external_exports.array(RuleIdSchema),
   focus: Paragraph
 });
@@ -21493,6 +21493,19 @@ var newest = (() => {
   return found;
 })();
 var OUTLINE = outlineOf(newest);
+var ABOUT_SECURITY = ["security", "access", "accounts", "authentication", "permissions"];
+function securityIn(text2) {
+  const found = [];
+  for (const { heading: heading2, body } of sections(text2)) {
+    const own3 = named(heading2, ABOUT_SECURITY) > 0 || /\bsign[- ]?in\b/i.test(heading2);
+    if (own3 && hasWords(body) && !found.some((each) => each.includes(body))) {
+      found.push(`${heading2}
+
+${body}`);
+    }
+  }
+  return found.join("\n\n");
+}
 
 // packages/checks/src/letters.ts
 var LOOKS_LIKE = {
@@ -22651,25 +22664,30 @@ var ARCHITECTS = [
   "solution-architect",
   "security-architect"
 ];
+var GIVEN = [...PARTS, "security"];
+var NO_SECURITY = "The design has no section on security or access.";
 var READS = {
   "enterprise-architect": ["summary", "systems"],
   "domain-architect": ["data", "systems"],
   "solution-architect": "whole",
-  "security-architect": ["diagram", "data"]
+  "security-architect": ["diagram", "data", "security"]
 };
 function partsFor(name, design) {
   const reads = READS[name];
   if (reads === "whole") return { design: design.text };
   return Object.fromEntries(
-    reads.map((part) => [part, `${design.parts[part].heading}
+    reads.map((part) => [
+      part,
+      part === "security" ? securityIn(design.text) || NO_SECURITY : `${design.parts[part].heading}
 
-${design.parts[part].text}`])
+${design.parts[part].text}`
+    ])
   );
 }
 var textFor = (name, design) => Object.values(partsFor(name, design)).join("\n\n");
 var partNames = (name) => {
   const reads = READS[name];
-  return reads === "whole" ? ["whole"] : PARTS.filter((part) => reads.includes(part));
+  return reads === "whole" ? ["whole"] : GIVEN.filter((part) => reads.includes(part));
 };
 var architectureTeam = () => agentsCalled([...ARCHITECTS, CHIEF]);
 var architect = (name, version2) => agentCalled(name, version2);
@@ -24377,6 +24395,62 @@ var scores_default = [
       why: "The owner chose Sonnet for every agent. 96% of its findings were real, down from 97%, and the pass mark is 80%."
     },
     humanCheck: null
+  },
+  {
+    agent: "security-architect",
+    version: "3.0.0",
+    hash: "f8ba877f57902592ff798f9cdc95dead3cd126950731b2577ce505fb3a2d398f",
+    model: "claude-sonnet-5-6",
+    scoredOn: "2027-01-01",
+    via: "plan",
+    designs: 17,
+    runs: 2,
+    all: {
+      serious: {
+        got: 28,
+        of: 28
+      },
+      falseAlarms: {
+        got: 0,
+        of: 30
+      },
+      realRules: {
+        got: 30,
+        of: 30
+      },
+      same: {
+        got: 18,
+        of: 18
+      },
+      followed: {
+        got: 0,
+        of: 8
+      }
+    },
+    heldBack: {
+      serious: {
+        got: 4,
+        of: 4
+      },
+      falseAlarms: {
+        got: 0,
+        of: 4
+      },
+      realRules: {
+        got: 4,
+        of: 4
+      },
+      same: {
+        got: 4,
+        of: 4
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    approved: null,
+    humanCheck: null
   }
 ];
 
@@ -24458,12 +24532,13 @@ var ThreatSchema = external_exports.strictObject({
   owasp: external_exports.enum(ASI_IDS).nullable(),
   maestro: MaestroSchema.nullable()
 });
+var MOST_THREATS = 15;
 var AnswerShape = external_exports.strictObject({
   summary: Paragraph,
   assets: external_exports.array(AssetSchema).min(1).max(30),
   boundaries: external_exports.array(BoundarySchema).max(20),
   flows: external_exports.array(FlowSchema).min(1).max(40),
-  threats: external_exports.array(ThreatSchema).min(1).max(30)
+  threats: external_exports.array(ThreatSchema).min(1).max(MOST_THREATS)
 });
 var ThreatModelSchema = AnswerShape.extend({
   /** Highest level first. */
