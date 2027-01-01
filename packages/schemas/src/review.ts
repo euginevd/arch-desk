@@ -14,7 +14,7 @@ import { PARTS } from "./design.ts";
 export const BriefSchema = z.strictObject({
   agent: AgentRefSchema,
   design: z.strictObject({ id: z.string().min(1), version: z.number().int().positive() }),
-  parts: z.array(z.enum([...PARTS, "whole"])).min(1),
+  parts: z.array(z.enum([...PARTS, "security", "whole"])).min(1),
   rules: z.array(RuleIdSchema),
   focus: Paragraph,
 });

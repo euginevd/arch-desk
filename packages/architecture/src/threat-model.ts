@@ -87,12 +87,15 @@ const ThreatSchema = z.strictObject({
   maestro: MaestroSchema.nullable(),
 });
 
+/** More than this and nobody reads them all. A model that's already saved can have more. */
+const MOST_THREATS = 15;
+
 const AnswerShape = z.strictObject({
   summary: Paragraph,
   assets: z.array(AssetSchema).min(1).max(30),
   boundaries: z.array(BoundarySchema).max(20),
   flows: z.array(FlowSchema).min(1).max(40),
-  threats: z.array(ThreatSchema).min(1).max(30),
+  threats: z.array(ThreatSchema).min(1).max(MOST_THREATS),
 });
 /** What the agent hands in. */
 export type ThreatModelAnswer = z.infer<typeof AnswerShape>;

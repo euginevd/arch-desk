@@ -20,6 +20,7 @@ import { usePoll } from "../../use-poll";
 import { day } from "../../when";
 import "../design/design.css";
 import "../design/sign.css";
+import { FactoryPanel } from "../factory/FactoryPanel";
 import { BusinessCase } from "./BusinessCase";
 import { Notes } from "./Notes";
 import { Also, Decided, Facts, Part, PastRow, Path, ReuseRow, RuleRow } from "./parts";
@@ -213,6 +214,19 @@ export function RequestPage({ api, me, id }: PageProps & { id: string }) {
           first={request.casePage}
           name={me.name}
           confirms={me.can.includes("conditions.close")}
+          factory={
+            me.features.includes("software-factory") &&
+            request.kind !== "retire" &&
+            request.delivery?.build && (
+              <FactoryPanel
+                api={api.factory}
+                request={request.id}
+                onReleased={() => {
+                  void api.requests.open(request.id).then(set);
+                }}
+              />
+            )
+          }
           onChange={set}
           onGone={() => {
             go("early-checks");

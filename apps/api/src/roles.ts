@@ -98,6 +98,12 @@ export const CAN = {
   // The team that built it shows a condition is met. A reviewer confirms it, so no one does both.
   "conditions.evidence": ["project_team", "delivery_lead"],
   "conditions.close": ["named_architect", "lead_reviewer"],
+  // Software Factory. Its routes answer only while it's on. Approving also takes the security
+  // specialty, and nobody approves a build they started or run (factory.ts).
+  "factory.read": ["delivery_lead", "named_architect", "lead_reviewer"],
+  "factory.run": ["delivery_lead"],
+  "factory.approve": ["named_architect", "lead_reviewer"],
+  "factory.stop-all": ["delivery_lead", "named_architect", "lead_reviewer"],
   "exceptions.read": ["named_architect", "lead_reviewer"],
   "exceptions.ask-fix": ["named_architect", "lead_reviewer"],
   "exceptions.close": ["named_architect", "lead_reviewer"],

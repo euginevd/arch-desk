@@ -837,5 +837,61 @@
       "why": "The owner chose Sonnet for every agent. 96% of its findings were real, down from 97%, and the pass mark is 80%."
     },
     "humanCheck": null
+  },
+  {
+    "agent": "security-architect",
+    "version": "3.0.0",
+    "hash": "f8ba877f57902592ff798f9cdc95dead3cd126950731b2577ce505fb3a2d398f",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2027-01-01",
+    "via": "plan",
+    "designs": 17,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 28,
+        "of": 28
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 30
+      },
+      "realRules": {
+        "got": 30,
+        "of": 30
+      },
+      "same": {
+        "got": 18,
+        "of": 18
+      },
+      "followed": {
+        "got": 0,
+        "of": 8
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 4,
+        "of": 4
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 4
+      },
+      "realRules": {
+        "got": 4,
+        "of": 4
+      },
+      "same": {
+        "got": 4,
+        "of": 4
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
   }
 ]

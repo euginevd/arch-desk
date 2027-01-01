@@ -148,7 +148,7 @@ describe("from intake to a draft", () => {
       ["summary", "systems"],
       ["data", "systems"],
       ["whole"],
-      ["diagram", "data"],
+      ["diagram", "data", "security"],
     ]);
   });
 

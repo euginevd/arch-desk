@@ -14,11 +14,12 @@ Each agent does one job and is reused wherever that job comes up. Code calls the
 | Business case | Case writer |
 | Design, writing one | Design writer, document sorter, section rewriter, diagram redrawer, finding answerer, design checker |
 | Design, reviewing one | Enterprise, domain, solution, security and chief reviewers, threat analyst |
+| Build and test, with Software Factory on | Planner, builder, verifier, gatekeeper |
 | Transition, with AI testing on | Tester, drafter |
 | Operate | Portfolio planner, lead planner |
 | Every phase | Desk assistant |
 
-[AI reviewers](ai-reviewers.md), [Analysts](analysts.md), [Planners](planners.md) and [Requests](requests.md) have the details. [From approved money to a system switched off](lifecycle.md) says what people do in each phase.
+[AI reviewers](ai-reviewers.md), [Analysts](analysts.md), [Planners](planners.md), [Requests](requests.md) and [Software Factory](software-factory.md) have the details. [From approved money to a system switched off](lifecycle.md) says what people do in each phase.
 
 ## 2. Flow
 

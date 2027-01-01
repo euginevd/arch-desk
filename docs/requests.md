@@ -39,6 +39,8 @@ They all use the one portal, and their role decides what's in it. Nobody backs t
 | An upgrade | The rough cost, what's being changed and who would rely on it |
 | A tool to buy | The rough cost, the information it touches and whether we already buy from the vendor |
 
+**Retiring:** a request to retire a system goes through the same steps, and its last one is **Switch it off**. Name the system by its name or its code, so code can tell which one it is. From that day Systems shows it as retired, it has no more yearly checks, and the request that built it says **Retired**. When the words could mean two systems, neither is marked. A checklist for the shutdown itself, with proof of each step, isn't built yet.
+
 **Tracking:** each row under **Your requests**, and each request's own page, shows where it is across the eight phases of the [journey](journey/README.md), from Initiate to Retire. Once it's sent, its page has one line that's the same for everyone who can open it: who has it now, what they have to do, since when, and who comes next. **See every step** lists them all, with who did each one and when. Code works it out from what's saved, so nobody keeps it up to date. When someone has asked a question, it says who the answer is with, and when nobody has picked the work up, it says so to the people who can. It follows a request until its benefits check when a delivery lead builds it, and otherwise until its design is approved. One that isn't going ahead says it closed in Initiate. Everyone has the same list with their own requests in it: a requester sees what they raised, an analyst the queue and the cases they write, and a sponsor everything they sponsor. What's waiting on that person is first.
 
 They can take a request back any time before it's decided. The sponsor gets an email, and can't open it any more.
@@ -90,7 +92,7 @@ Under **Download**, each stage has a page to keep or send as a PDF: the request,
 
 ## What the AI does
 
-Three agents work on a request. Their folders are in `agents/`, and none has been scored.
+Three agents work on a request. Their folders are in `agents/`, and each has been [scored](../evals/README.md#11-score-the-newer-agents).
 
 - **`request-helper`** does the talking. It reads what the person said, picks the kind, fills in the answers and picks which systems and rules bear on the problem.
 - **`request-adviser`** suggests one of the three answers to the sponsor, with a reason and perhaps a question to ask first. Only the sponsor sees it, and what it suggested is kept with their answer.

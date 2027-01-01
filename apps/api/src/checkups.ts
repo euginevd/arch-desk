@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { DesignRefused } from "./designs.ts";
+import { retiredOn, retirements } from "./retired.ts";
 import type { Worker } from "./roles.ts";
 import { today } from "./today.ts";
 import { secret } from "./vault.ts";
@@ -66,7 +67,16 @@ export function checkups(db: Db) {
       [orgId],
     );
     const [now, soon] = [today(), today(SOON_DAYS)];
-    return rows.map((row) => ({
+    // Nobody checks a decision again once what it was about is switched off, or how it was.
+    const retiring = (await retirements(db, orgId)).filter(({ on }) => on !== null);
+    const off = retiredOn(
+      retiring,
+      rows.map((row) => ({ code: row.design_id, name: row.design })),
+    );
+    const left = rows.filter(
+      (row) => !off.has(row.design_id) && !retiring.some(({ design }) => design === row.design_id),
+    );
+    return left.map((row) => ({
       decisionId: row.id,
       design: { id: row.design_id, name: row.design },
       ...{ team: row.team, signedBy: row.signed_by, signedAt: iso(row.decided_at) },

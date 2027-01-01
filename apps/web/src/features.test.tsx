@@ -60,6 +60,7 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
       fireEvent.click(screen.getByRole("button", { name: /^Alex/ }));
     },
   ],
+  "software-factory": ["named_architect", "home", link("Builds")],
   "tests-on-plan": "the server decides",
 };
 

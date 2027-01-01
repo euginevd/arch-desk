@@ -33,9 +33,12 @@ export const RESULTS: Record<RequestResult, { says: string; means: string; tone:
 };
 /** The step that puts it live, by its name in the trail (apps/api/src/trail.ts). */
 const LIVE = "Put it live";
+/** The same for one that retires a system. */
+const OFF = "Switch it off";
 /** What to call it once its case is signed, by the phase it's in. */
 const AT_PHASE: Record<number, string> = {
   ...{ 2: "Mobilising", 3: "In design", 4: "Being built", 5: "Going live" },
+  7: "Switching off",
 };
 export const stateOf = (request: WorkRequestSummary): { says: string; tone: Tone } => {
   const { status, result, own, sponsor, waits, asks, case: written } = request;
@@ -56,7 +59,12 @@ export const stateOf = (request: WorkRequestSummary): { says: string; tone: Tone
         };
       }
       if (request.trail.some(({ name, state }) => name === LIVE && state === "done")) {
-        return { says: "Live", tone: "good" };
+        return request.retiredOn
+          ? { says: "Retired", tone: "neutral" }
+          : { says: "Live", tone: "good" };
+      }
+      if (request.trail.some(({ name, state }) => name === OFF && state === "done")) {
+        return { says: "Retired", tone: "neutral" };
       }
       if (!now) return { says: "Done here", tone: "good" };
       return now.state === "stopped"
@@ -152,7 +160,7 @@ function afterSigning(request: WorkRequestSummary): string {
 }
 /** These are decided outside arch-desk, and written down here. */
 export const RECORDS = new Set([
-  ...["Agree to buy or build", "Approve the money"],
+  ...["Agree to buy or build", "Agree how to retire it", "Approve the money"],
   ...["Name the team", "Sign the plan", "Release the money"],
 ]);
 /** What this person has to do on the build page, one line each. Empty when it's all with others. */
@@ -276,9 +284,7 @@ const one = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" : "s
 export function costWords(costs: RequestCosts): { says: string; sum: string } {
   const { times, per, minutes, hourly, hoursAYear, people, dollarsAYear } = costs;
   const about =
-    people >= 1
-      ? `, or about ${one(Math.round(people), "full-time person").replace("persons", "people")}`
-      : "";
+    people >= 1 ? `, or about ${one(people, "full-time person").replace("persons", "people")}` : "";
   return {
     says:
       dollarsAYear === null

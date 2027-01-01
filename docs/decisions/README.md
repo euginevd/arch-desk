@@ -28,3 +28,4 @@ A record's status is Proposed or Accepted. Merging a record accepts it, so there
 | [013](013-hosting.md) | Hosting: three containers, on any cloud |
 | [014](014-web-app.md) | Web app: the company's own tool, for a desktop first |
 | [015](015-features.md) | Features: every switch on one page |
+| [016](016-software-factory.md) | Software Factory: agents build, code checks and a person approves |

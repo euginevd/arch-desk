@@ -14,6 +14,7 @@
     "@arch-desk/assurance": "*",
     "@arch-desk/engine": "*",
     "@arch-desk/evals": "*",
+    "@arch-desk/factory": "*",
     "zod": "4.6.7"
   }
 }

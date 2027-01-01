@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 
 const cwd = fileURLToPath(new URL("../", import.meta.url));
 const file = ["compose", "--env-file", ".env", "-f", "deploy/container/compose.yml"];
+// Fetches the list of known problems again each month. It's about 2 GB, so not on every start.
+process.env.KNOWN_PROBLEMS_ON ||= new Date().toISOString().slice(0, 7);
 const compose = (...args: string[]) =>
   spawnSync("docker", [...file, ...args], { cwd, stdio: "inherit" }).status ?? 1;
 

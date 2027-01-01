@@ -207,6 +207,8 @@ services:
       args:
         # A demo's image has Claude Code in it, to run on the owner's own plan.
         DEMO: ${DEMO:-false}
+        # Software Factory's list of known problems is fetched again when this changes.
+        KNOWN_PROBLEMS_ON: ${KNOWN_PROBLEMS_ON:-}
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-local}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
@@ -240,8 +242,11 @@ services:
       AGENT_VERSIONS: ${AGENT_VERSIONS:-}
       # Uploaded designs, read only. A PDF's diagrams go to the reviewers with its words.
       FILES_DIR: /data/files
+      # The apps Software Factory builds, each in its own Git repository.
+      FACTORY_DIR: /data/factory
     volumes:
       - design-files:/data/files:ro
+      - factory:/data/factory
       - *database-password
       - *endpoint-key
       - *data-key
@@ -289,6 +294,9 @@ volumes:
     name: ${COMPOSE_PROJECT_NAME}_database${DATA_NAME:+-${DATA_NAME}}
   design-files:
     name: ${COMPOSE_PROJECT_NAME}_design-files${DATA_NAME:+-${DATA_NAME}}
+  # The apps Software Factory builds. They aren't in the backups.
+  factory:
+    name: ${COMPOSE_PROJECT_NAME}_factory${DATA_NAME:+-${DATA_NAME}}
   # The keys setup made. Lose these and the backups can't be opened: docs/backups.md.
   keys:
   # A folder on another disk is safer: BACKUP_DIR in .env. docs/backups.md.

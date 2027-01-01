@@ -355,6 +355,25 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Asked for a threat model of ${text(d.design)}, version ${text(d.version)}`,
   "threat-model.write": (d) =>
     `The security reviewer wrote ${text(d.threatModel)}, a threat model of ${text(d.design)}, version ${text(d.version)}, with ${count(d.threats, "threat")}`,
+  "factory.start": (d) => `Started build ${text(d.build)} of ${text(d.design)} in Software Factory`,
+  "factory.plan": (d) =>
+    `The planner split build ${text(d.build)} into ${count(d.issues, "issue")}`,
+  "factory.try": (d) =>
+    `The agents tried issue ${text(d.issue)} of build ${text(d.build)}, and ${d.passed === true ? "every gate passed" : "a gate stopped it"}`,
+  "factory.read": (d) =>
+    `Read and passed issue ${text(d.issue)} of build ${text(d.build)}, at commit ${text(d.commit)}`,
+  "factory.merge": (d) => `Issue ${text(d.issue)} of build ${text(d.build)} was merged`,
+  "factory.check": (d) =>
+    `Checked the whole app of build ${text(d.build)}, and ${d.passed === true ? "every gate passed" : "a gate stopped it"}`,
+  "factory.approve": (d) =>
+    `Approved the release of build ${text(d.build)}, of ${text(d.design)}, at commit ${text(d.commit)}`,
+  "factory.send-back": (d) => `Sent build ${text(d.build)} back to the agents`,
+  "factory.release": (d) =>
+    `Build ${text(d.build)} of ${text(d.design)} was released, with its evidence pack, for decision ${text(d.decision)}`,
+  "factory.stop": (d) => `Stopped build ${text(d.build)} of ${text(d.design)}`,
+  "factory.again": (d) => `Let the agents try build ${text(d.build)} again`,
+  "factory.stop-all": () => "Stopped every Software Factory build, and held every release",
+  "factory.lift": () => "Let Software Factory builds go on",
   "threat-model.lock": (d) => `Locked ${text(d.threatModel)} with decision ${text(d.decision)}`,
   "desk.ask": () => "Asked the desk a question",
 
@@ -434,6 +453,7 @@ export const AUDIT_KINDS = {
     "requirements.",
     "requirement.",
     "delivery.",
+    "factory.",
   ],
   rules: ["rules."],
   settings: [

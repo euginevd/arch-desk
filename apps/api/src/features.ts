@@ -137,6 +137,15 @@ const LIST = [
     routes: [],
   },
   {
+    id: "software-factory",
+    name: "Software Factory",
+    does: "AI agents build a small web app from its signed design. A security reviewer approves the release.",
+    group: "build",
+    starts: false,
+    with: "delivery-lead",
+    routes: ["GET /factory/*", "POST /factory/*"],
+  },
+  {
     id: "assurance-team",
     name: "AI testing",
     does: "A light first test of an AI system before go-live. Your own security testing still decides.",

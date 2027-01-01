@@ -17,6 +17,7 @@ import { DRAFT_PICTURE } from "@arch-desk/api/draft-pictures";
 import { BUSINESS_CASE } from "@arch-desk/api/case-writer";
 import { REQUEST_ADVICE } from "@arch-desk/api/request-adviser";
 import { REQUEST_TURN } from "@arch-desk/api/request-helper";
+import { FACTORY_STEP } from "@arch-desk/api/factory";
 import { DRAFT_HELP } from "@arch-desk/api/draft-help";
 import { DRAFT_TURN } from "@arch-desk/api/drafts";
 import { PORTFOLIO_PLAN } from "@arch-desk/api/portfolio";
@@ -461,6 +462,7 @@ describe("the engine's settings", () => {
       REQUEST_TURN,
       REQUEST_ADVICE,
       BUSINESS_CASE,
+      FACTORY_STEP,
       PORTFOLIO_PLAN,
       MODEL_TEST,
       GO_LIVE_REVIEW,

@@ -9,7 +9,7 @@ import {
   Table,
   Textarea,
 } from "@arch-desk/ui";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { CaseOption, CasePage, RequestsApi, WorkRequest } from "../../api";
 import { useChange } from "../../use-loaded";
 import { day } from "../../when";
@@ -42,6 +42,7 @@ export function BusinessCase({
   first,
   name,
   confirms,
+  factory,
   onChange,
   onGone,
 }: {
@@ -52,6 +53,8 @@ export function BusinessCase({
   name: string;
   /** They're a reviewer. */
   confirms: boolean;
+  /** Software Factory, above the build, while it's on. */
+  factory?: ReactNode;
   onChange: (request: WorkRequest) => void;
   /** It isn't theirs any more. */
   onGone: () => void;
@@ -383,6 +386,7 @@ export function BusinessCase({
     <div className="request-both is-sponsor">
       {signed ? (
         <div className="request-side">
+          {factory}
           <Build api={api} request={request} onChange={onChange} confirms={confirms} />
           {request.delivery?.build ? (
             // The build has each must-have already, so the rest is there when someone wants it.

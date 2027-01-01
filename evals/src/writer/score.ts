@@ -9,6 +9,8 @@ export interface Made {
   ask: string | null;
   reply: string | null;
   problem: string | null;
+  /** The words a fix takes the place of, in every place it changes. */
+  changed?: string[];
 }
 
 const plain = (text: string) =>
@@ -40,7 +42,9 @@ const LABELS = new Set(
     [...body.matchAll(/^\| ([^|]+?) \|/gm)].map((row) => plain(row[1] ?? "")),
   ),
 );
-const wordsIn = (text: string) => plain(text).match(/[\p{L}\p{N}']+/gu) ?? [];
+/** Each word, with one and many as the same, so "problem" is their own word when they said "problems". */
+const wordsIn = (text: string) =>
+  (plain(text).match(/[\p{L}\p{N}']+/gu) ?? []).map((each) => each.replace(/(..[^s])s$/, "$1"));
 /**
  * What it wrote, without the template's name for a row when everything beside it is their own words.
  * With anything else beside it, the name counts, so "How data is encrypted: at rest" is still caught.
@@ -138,6 +142,23 @@ export const WRITER_MARKS: readonly WriterMark[] = [
       return !asks.length || asks.some((each) => says.includes(plain(each)))
         ? []
         : [`It didn't ask about ${asks.join(" or ")}.`];
+    },
+  },
+  {
+    ...{ name: "Changes every place that says it, and no other", least: 0.9 },
+    of: ({ also }) => (also ? Math.max(1, also.length) : 0),
+    wrong: ({ asked: { also = [] }, made: { changed = [] } }) => {
+      const missed = also.filter(
+        (each) => !changed.some((one) => plain(one).includes(plain(each))),
+      );
+      // The change itself is one more.
+      const extras = changed.length - also.length - 1;
+      return [
+        ...missed.map((each) => `It left "${each}" as it was.`),
+        ...(!missed.length && extras > 0
+          ? [`It changed ${String(extras)} more than it should.`]
+          : []),
+      ];
     },
   },
   { ...{ name: "Adds nothing nobody said", least: 1, of: () => 1 }, wrong: extra },

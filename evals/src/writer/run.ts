@@ -32,8 +32,12 @@ async function make(each: WriterCase, modelFor: WriterRunOptions["modelFor"]): P
   if (each.job === "fix") {
     const run = await askToFix(each.given, { model: modelFor(null) });
     if (!run.ok) return failed(run.problem);
-    const { after, ask } = run.answer;
-    return { ...good, ask, sections: after ? { change: after } : {} };
+    const { before, after, also, ask } = run.answer;
+    const changed = [...(before ? [before] : []), ...also.map((each) => each.before)];
+    return {
+      ...{ ...good, ask, changed },
+      sections: after ? { change: after, also: also.map((each) => each.after).join("\n") } : {},
+    };
   }
   const saved: Record<string, never> = {};
   const out = await rewriteDesign(each.given.document, {

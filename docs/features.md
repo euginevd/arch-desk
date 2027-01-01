@@ -19,6 +19,7 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Prompt.** Puts the template on the clipboard, for an AI tool your company approves. | `copy-prompt` | Design | On |
 | **Import.** Brings in a review that a coding agent finished outside arch-desk. | `saved-reviews` | Design | On |
 | **[Delivery lead](lifecycle.md#build-and-test).** Builds the signed design, shows each condition is met and puts it live. | `delivery-lead` | Build and test | On |
+| **[Software Factory](software-factory.md).** AI agents build a small web app from its signed design. A security reviewer approves the release. | `software-factory` | Build and test | Off |
 | **[AI testing](analysts.md).** A light first test of an AI system before go-live. Your own security testing still decides. | `assurance-team` | Transition | Off |
 | **[Systems](lifecycle.md#systems).** Lists what's live, when each system ends, what it's for and what's coming. | `systems` | Operate | On |
 | **Portfolio.** Plans the enterprise and its future state. | `portfolio-team` | Operate | Off |

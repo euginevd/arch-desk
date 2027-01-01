@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](packages/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-2017-2EA44F)](#status-and-limitations)
+[![Tests](https://img.shields.io/badge/tests-2019-2EA44F)](#status-and-limitations)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
 <a href="https://github.com/euginevd/reef-architecture"><img src="docs/images/icon-reef.svg" alt="Reef Financial Group" width="18" align="absmiddle"> reef-architecture</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/landing-zones"><img src="docs/images/icon-platform.svg" alt="Shared platform" width="18" align="absmiddle"> landing-zones</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/aml-agents"><img src="docs/images/icon-bank.svg" alt="Reef Bank" width="18" align="absmiddle"> aml-agents</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/travel-claims"><img src="docs/images/icon-umbrella.svg" alt="UnderCover" width="18" align="absmiddle"> travel-claims</a>
@@ -194,8 +194,17 @@ Five AI reviewers check each design. None of them has a tool: the engine hands e
 | Enterprise reviewer | Fit with principles, and what already exists | The summary, the systems and its rules |
 | Domain reviewer | Standards for data, applications and technology | The data, the systems and its rules |
 | Solution reviewer | Requirements, trade-offs and cost | The whole design and its rules |
-| Security reviewer | Trust boundaries, threats and controls | The diagram, the data and its rules |
+| Security reviewer | Trust boundaries, threats and controls | The diagram, the data, the security section and its rules |
 | Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
+
+Four build a small web app from its signed design, in [Software Factory](docs/software-factory.md). It's off until an admin turns it on:
+
+| Agent | Responsibility |
+| --- | --- |
+| Planner | Splits the signed design into issues to build |
+| Builder | Writes the code |
+| Verifier | Writes the tests, without seeing the code being written |
+| Gatekeeper | Reviews each change for security, after the scans. It can stop one, and never approves one |
 
 Two do AI testing, a light first test of an AI system before go-live. It doesn't replace your own security testing, and it has its own switch:
 
@@ -346,6 +355,8 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 | `npm run test:review -- --endpoint http://127.0.0.1:8790` | Two reviews, checking that the gap is found. Needs a key |
 | `npm run evals:score` | Scores the AI reviewers on the test designs. `-- --final` adds the held-back ones and records the score. Needs a key |
 | `npm run evals:gate` | Checks that every agent version has a score that passes |
+| `npm run factory:drill -- --only planted` | Puts holes in an app on purpose, and checks Software Factory stops each one |
+| `npm run gate:security -- --folder <path>` | Runs the security gate on any checkout and writes a report |
 | `npm run red-team` | Attacks the first gate, and writes the score the Security page shows. Costs nothing |
 | `npm run red-team:model` | Lists the attacks for a real model. `--spend` runs them, and needs a key |
 | `npm run red-team:agents` | Runs the 40 attacks on limits held in code, which cost nothing. `--spend` adds the 20 on the real model, and `--save` updates the Security page |
@@ -410,7 +421,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->2017<!-- /count --> tests, run on every pull request: <!-- count:engine -->602<!-- /count --> in the engine and the reviews, <!-- count:api -->615<!-- /count --> in the API and <!-- count:web -->769<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->2019<!-- /count --> tests, run on every pull request: <!-- count:engine -->602<!-- /count --> in the engine and the reviews, <!-- count:api -->616<!-- /count --> in the API and <!-- count:web -->770<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request, or by hand with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 25 December 2026 with Claude Sonnet 5.6 on a Claude plan, each design run twice ([scores](packages/architecture/scores.json)). They found every serious problem, and 93% to 100% of each agent's findings were real. Haiku 5.5, which they ran on before, missed a mark for three of the five that day. The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |
@@ -444,6 +455,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 | [Context](docs/context.md), [architecture](docs/architecture.md) and [experience](docs/experience.md) | The design of the finished app |
 | [AI reviewers](docs/ai-reviewers.md), [analysts](docs/analysts.md) and [planners](docs/planners.md) | The agents, and how each group of them works |
 | [Security](docs/security.md), [testing](docs/testing.md) and [operations](docs/operations.md) | How it's protected, proved and run |
+| [Software Factory](docs/software-factory.md) | How AI agents build a small app from its signed design, and what stops them |
 | [Decision records](docs/decisions/README.md) | Every design choice, and why |
 | [Mock-up](docs/mock-up/index.html) | How the new web app looks and works |
 | [Plan](PLAN.md) | What's built, what's planned and the steps |

@@ -10,7 +10,7 @@ import { z } from "zod";
 import type { Db } from "./db.ts";
 import type { JobHandler } from "./loop.ts";
 import { theySaid, WorthSchema } from "./request-helper.ts";
-import { REQUEST_ADVICE, REQUEST_RESULTS, requests } from "./requests.ts";
+import { REQUEST_ADVICE, REQUEST_RESULTS, requests, type WorkRequest } from "./requests.ts";
 import { secretJson } from "./vault.ts";
 import { findWorker } from "./workers.ts";
 
@@ -56,6 +56,49 @@ export const adviceSchema = (page: string, said: readonly string[] = []) =>
       }
     });
 
+/** Suggests an answer to one request. The evaluation asks it here too, so it scores the same thing. */
+export function askToAdvise(
+  request: Pick<
+    WorkRequest,
+    "title" | "words" | "facts" | "kind" | "answers" | "costs" | "page" | "notes" | "by" | "joined"
+  >,
+  { model, signal }: { model: LanguageModel; signal?: AbortSignal },
+) {
+  const { title, words, facts, kind, answers, costs, page, notes } = request;
+  const input = {
+    request: {
+      title,
+      words,
+      alsoSaid: facts,
+      kind,
+      from: request.by,
+      alsoNeededBy: request.joined,
+    },
+    answers,
+    // Written as a person would, so a figure it copies is one code finds on the page.
+    costs:
+      (costs && {
+        comesUp: `${costs.times.toLocaleString("en-AU")} a ${costs.per}`,
+        minutesEach: costs.minutes,
+        hoursAYear: costs.hoursAYear.toLocaleString("en-AU"),
+        fullTimePeople: costs.people,
+        dollarsAYear: costs.dollarsAYear?.toLocaleString("en-AU") ?? "They didn't say",
+      }) ??
+      "They didn't say how often it comes up or how long it takes.",
+    page,
+    messages: notes.map((each) => ({ by: each.by, words: each.words })),
+    results: MEANS,
+  };
+  return runAgent({
+    ...{ agent: requestAdviser(), input, model, signal },
+    output: adviceSchema(
+      JSON.stringify(input),
+      // Only what whoever asked said. A figure in the sponsor's question isn't an answer.
+      notes.flatMap(({ by, words: said }) => (by === request.by ? [said] : [])),
+    ),
+  });
+}
+
 export function requestAdvises(opts: { modelFor: (agent: Agent) => LanguageModel }): JobHandler {
   const fail = (tx: Db, id: string) =>
     tx.query(
@@ -82,46 +125,11 @@ export function requestAdvises(opts: { modelFor: (agent: Agent) => LanguageModel
         await failed("The request has moved on.");
         return;
       }
-      const { title, words, facts, kind, answers, costs, page, notes } = request;
-      const input = {
-        request: {
-          title,
-          words,
-          alsoSaid: facts,
-          kind,
-          from: request.by,
-          alsoNeededBy: request.joined,
-        },
-        answers,
-        // Written as a person would, so a figure it copies is one code finds on the page.
-        costs:
-          (costs && {
-            comesUp: `${costs.times.toLocaleString("en-AU")} a ${costs.per}`,
-            minutesEach: costs.minutes,
-            hoursAYear: costs.hoursAYear.toLocaleString("en-AU"),
-            fullTimePeople: Math.round(costs.people),
-            dollarsAYear: costs.dollarsAYear?.toLocaleString("en-AU") ?? "They didn't say",
-          }) ??
-          "They didn't say how often it comes up or how long it takes.",
-        page,
-        messages: notes.map((each) => ({ by: each.by, words: each.words })),
-        results: MEANS,
-      };
       const agent = requestAdviser();
       let run;
       try {
-        run = await runAgent({
-          ...{
-            agent,
-            input,
-            output: adviceSchema(
-              JSON.stringify(input),
-              // Only what whoever asked said. A figure in the sponsor's question isn't an answer.
-              notes.flatMap(({ by, words: said }) => (by === request.by ? [said] : [])),
-            ),
-          },
-          model: context.meter(opts.modelFor(agent), agent.name),
-          signal: context.signal,
+        run = await askToAdvise(request, {
+          ...{ model: context.meter(opts.modelFor(agent), agent.name), signal: context.signal },
         });
       } catch (error) {
         if (!(error instanceof ModelRefused)) throw error;

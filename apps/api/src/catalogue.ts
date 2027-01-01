@@ -18,6 +18,11 @@ export interface Job {
 const DESIGN = { phase: "design", feature: "architecture-team" } as const;
 const REVIEW = { ...DESIGN, helps: "The reviewer, on each design" } as const;
 const WRITING = { ...DESIGN, helps: "The solution architect, in the design editor" } as const;
+const BUILDS = {
+  phase: "build",
+  feature: "software-factory",
+  helps: "The delivery lead, building a signed design",
+} as const;
 const GO_LIVE = {
   phase: "transition",
   feature: "assurance-team",
@@ -81,6 +86,18 @@ export const JOBS: readonly Job[] = [
     helps: "The security reviewer, on each design",
     phase: "design",
     feature: "threat-models",
+  },
+  { name: "planner", does: "Turns a signed design into issues to build.", ...BUILDS },
+  { name: "builder", does: "Writes the code. No other agent does.", ...BUILDS },
+  {
+    name: "verifier",
+    does: "Writes the tests, without seeing the builder's code first.",
+    ...BUILDS,
+  },
+  {
+    name: "gatekeeper",
+    does: "Reviews each change for security, after the scanners. It can stop one, and never approves one.",
+    ...BUILDS,
   },
   {
     name: "test-analyst",

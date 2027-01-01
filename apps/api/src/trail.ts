@@ -7,7 +7,7 @@ import type { Row } from "./requests.ts";
 
 export interface TrailStep {
   /** The phase it's in, counting from 0: Initiate, Business case, Mobilise, Design, Build and test,
-   * Transition, Operate. */
+   * Transition, Operate, Retire. */
   phase: number;
   name: string;
   /** Whoever did it, has it, or will. */
@@ -70,6 +70,7 @@ export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[
   const checked = agreed("benefits");
   const sponsor = row.sponsor_name ?? "A sponsor";
   const signed = row.case_status === "signed";
+  const retires = row.kind === "retire";
   const shut = !["open", "sent", "decided"].includes(row.status);
   const steps: (Omit<TrailStep, "state" | "you"> & { done: boolean; stopped?: boolean })[] = [
     {
@@ -88,7 +89,12 @@ export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[
       ...{ done: signed || row.case_status === "sent", at: iso(row.case_signed_at) },
     },
     { phase: 1, name: "Sign it", who: sponsor, done: signed, at: iso(row.case_signed_at) },
-    said("board", 1, "Agree to buy or build", "The review board"),
+    said(
+      "board",
+      1,
+      retires ? "Agree how to retire it" : "Agree to buy or build",
+      "The review board",
+    ),
     said("money", 1, "Approve the money", "Whoever holds the budget"),
     ...(projects
       ? [
@@ -121,7 +127,12 @@ export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[
       ? [
           {
             phase: 4,
-            name: turn === "change" ? "Answer what changed" : "Build it and show it works",
+            name:
+              turn === "change"
+                ? "Answer what changed"
+                : retires
+                  ? "Get it ready and show it works"
+                  : "Build it and show it works",
             at: iso(row.lead_at),
             // A change waits for whoever answers it, and the build goes on after that.
             who:
@@ -137,11 +148,15 @@ export function trailOf(row: Row, facts: TrailFacts, reader: string): TrailStep[
             ...said("results", 5, "Accept the test results", sponsor),
             ...{ done: isLive || turn === "live", stopped: false },
           },
-          said("live", 5, "Put it live", lead),
-          {
-            ...{ phase: 6, name: "Check it delivered", who: checked?.who ?? sponsor },
-            ...{ done: checked !== undefined, at: checked?.at ?? benefitsOn(row) },
-          },
+          ...(retires
+            ? [said("live", 7, "Switch it off", lead)]
+            : [
+                said("live", 5, "Put it live", lead),
+                {
+                  ...{ phase: 6, name: "Check it delivered", who: checked?.who ?? sponsor },
+                  ...{ done: checked !== undefined, at: checked?.at ?? benefitsOn(row) },
+                },
+              ]),
         ]
       : []),
   ];
