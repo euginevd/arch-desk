@@ -194,7 +194,7 @@ Five AI reviewers check each design. None of them has a tool: the engine hands e
 | Enterprise reviewer | Fit with principles, and what already exists | The summary, the systems and its rules |
 | Domain reviewer | Standards for data, applications and technology | The data, the systems and its rules |
 | Solution reviewer | Requirements, trade-offs and cost | The whole design and its rules |
-| Security reviewer | Trust boundaries, threats and controls | The diagram, the data and its rules |
+| Security reviewer | Trust boundaries, threats and controls | The diagram, the data, the security section and its rules |
 | Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
 
 Two do AI testing, a light first test of an AI system before go-live. It doesn't replace your own security testing, and it has its own switch:

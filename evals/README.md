@@ -44,7 +44,7 @@ A clean design has `clean: true` and lists no problems.
 1. Make the folder, and write `v1/design.md`. It needs the Summary, Diagram, Data and Systems headings, then numbered sections, in 600 to 1,500 words.
 2. Go through every rule in rules/. Each one is met, or broken on purpose. A problem nobody planned makes a good agent look wrong.
 3. Write `expected.json`. Copy each quote exactly.
-4. Put something that shows each problem in a part its reviewer reads ([AI reviewers 1.1](../docs/ai-reviewers.md#11-limits)). The Security reviewer, for one, reads only the diagram and the data.
+4. Put something that shows each problem in a part its reviewer reads ([AI reviewers 1.1](../docs/ai-reviewers.md#11-limits)). The Security reviewer, for one, reads only the diagram, the data and the sections on security, access or sign-in.
 5. Run `npx prettier --write evals`, then `npm run evals:page`, then `npx vitest run --project evals`.
 
 The tests check the headings, quotes, rules, levels and ids, and that the page is up to date. They can't tell whether a problem is fair. A person does that.

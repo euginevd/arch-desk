@@ -81,6 +81,21 @@ export function covered(files: readonly DesignFile[]): Partial<Record<SectionId,
   );
 }
 
+const ABOUT_SECURITY = ["security", "access", "accounts", "authentication", "permissions"];
+
+/** What a design says about who gets in and how it's protected, whatever it calls that. */
+export function securityIn(text: string): string {
+  const found: string[] = [];
+  for (const { heading, body } of sections(text)) {
+    const own = named(heading, ABOUT_SECURITY) > 0 || /\bsign[- ]?in\b/i.test(heading);
+    // A smaller section is inside the bigger one already.
+    if (own && hasWords(body) && !found.some((each) => each.includes(body))) {
+      found.push(`${heading}\n\n${body}`);
+    }
+  }
+  return found.join("\n\n");
+}
+
 /**
  * The files as one document. A diagram's own file goes under a heading, so it's still the diagram
  * once it's joined to the rest.

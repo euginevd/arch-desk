@@ -26,7 +26,7 @@ Each agent reads only what its part needs, plus past decisions where they help:
 | Enterprise reviewer | The summary, the systems it touches and the principles |
 | Domain reviewer | The data, the systems and the standards for them |
 | Solution reviewer | The whole design, its requirements and the patterns |
-| Security reviewer | The diagram, the data and the security rules |
+| Security reviewer | The diagram, the data, anything on security, access or sign-in, and the security rules |
 
 None of them can:
 

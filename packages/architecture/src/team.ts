@@ -1,4 +1,5 @@
 import { type Agent, agentCalled, agentsCalled, type Team, type WorkFile } from "@arch-desk/engine";
+import { securityIn } from "@arch-desk/checks";
 import { type Design, type Part, PARTS } from "@arch-desk/schemas";
 
 // The five agents, and what each may read (docs/ai-reviewers.md 1 and 1.1).
@@ -23,12 +24,17 @@ export const DOES: Record<Architect | typeof CHIEF, string> = {
   "security-architect": "Threat modelling, trust boundaries and controls.",
 };
 
+/** One of the four parts every design has, or what it says about security, when it does. */
+type Given = Part | "security";
+const GIVEN: readonly Given[] = [...PARTS, "security"];
+const NO_SECURITY = "The design has no section on security or access.";
+
 /** The parts of a design each of the four is given. "whole" is every section. */
-export const READS: Record<Architect, readonly Part[] | "whole"> = {
+export const READS: Record<Architect, readonly Given[] | "whole"> = {
   "enterprise-architect": ["summary", "systems"],
   "domain-architect": ["data", "systems"],
   "solution-architect": "whole",
-  "security-architect": ["diagram", "data"],
+  "security-architect": ["diagram", "data", "security"],
 };
 
 /** What the team needs from a design. An instruction inside any of it is only text. */
@@ -46,7 +52,12 @@ export function partsFor(name: Architect, design: ReviewedDesign): Record<string
   const reads = READS[name];
   if (reads === "whole") return { design: design.text };
   return Object.fromEntries(
-    reads.map((part) => [part, `${design.parts[part].heading}\n\n${design.parts[part].text}`]),
+    reads.map((part) => [
+      part,
+      part === "security"
+        ? securityIn(design.text) || NO_SECURITY
+        : `${design.parts[part].heading}\n\n${design.parts[part].text}`,
+    ]),
   );
 }
 
@@ -54,9 +65,9 @@ export function partsFor(name: Architect, design: ReviewedDesign): Record<string
 export const textFor = (name: Architect, design: ReviewedDesign): string =>
   Object.values(partsFor(name, design)).join("\n\n");
 
-export const partNames = (name: Architect): (Part | "whole")[] => {
+export const partNames = (name: Architect): (Given | "whole")[] => {
   const reads = READS[name];
-  return reads === "whole" ? ["whole"] : PARTS.filter((part) => reads.includes(part));
+  return reads === "whole" ? ["whole"] : GIVEN.filter((part) => reads.includes(part));
 };
 
 /** The five who review designs, with every version of each. */

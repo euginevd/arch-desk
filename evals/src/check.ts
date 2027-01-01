@@ -1,3 +1,4 @@
+import { securityIn } from "@arch-desk/checks";
 import { READS } from "@arch-desk/architecture";
 import { type Level, PARTS, type Rule } from "@arch-desk/schemas";
 import type { TestDesign, TestVersion } from "./load.ts";
@@ -88,7 +89,11 @@ function checkProblem(
   for (const agent of agents) {
     const parts = READS[agent];
     const reads =
-      parts === "whole" ? [version.text] : parts.map((part) => version.parts[part]?.text ?? "");
+      parts === "whole"
+        ? [version.text]
+        : parts.map((part) =>
+            part === "security" ? securityIn(version.text) : (version.parts[part]?.text ?? ""),
+          );
     if (!wordsOf(problem).some((words) => reads.some((text) => text.includes(words))))
       say(`${id}: Nothing the ${agent} reads shows it.`);
   }
