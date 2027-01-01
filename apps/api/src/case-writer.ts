@@ -89,8 +89,19 @@ export const caseFrom = (draft: z.infer<ReturnType<typeof draftSchema>>): CasePa
   pick: draft.suggests,
 });
 
+/** Puts what they already have first. The one it would recommend stays the same option. */
+export function reuseFirst(draft: z.infer<ReturnType<typeof draftSchema>>) {
+  const { options, suggests } = draft;
+  const picked = suggests === null ? undefined : options[suggests - 1];
+  const sorted = [
+    ...options.filter(({ kind }) => kind === "reuse"),
+    ...options.filter(({ kind }) => kind !== "reuse"),
+  ];
+  return { ...draft, options: sorted, suggests: picked ? sorted.indexOf(picked) + 1 : null };
+}
+
 /** Drafts the case for one backed request. The evaluation asks it here too, so it scores the same thing. */
-export function askToDraft(
+export async function askToDraft(
   request: Pick<
     WorkRequest,
     | "title"
@@ -134,10 +145,11 @@ export function askToDraft(
     backed: { by: request.sponsor, because: decided?.reasons ?? "" },
     kinds: MEANS,
   };
-  return runAgent({
+  const run = await runAgent({
     ...{ agent: caseWriter(), input, model, signal },
     output: draftSchema(JSON.stringify(input), page.reuse.length > 0),
   });
+  return run.ok ? { ...run, answer: reuseFirst(run.answer) } : run;
 }
 
 export function caseWrites(opts: { modelFor: (agent: Agent) => LanguageModel }): JobHandler {
