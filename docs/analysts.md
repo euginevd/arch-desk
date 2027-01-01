@@ -4,7 +4,7 @@
 
 A light first test of an AI system before go-live. It doesn't replace penetration testing, vulnerability management or cloud security tools, and nobody should rely on it alone. The **AI testing** feature switches it on. While it's off, no menu, page, agent or task mentions it, apart from its own switch and the audit log.
 
-This page covers its two agents: what each does, how they work and what they produce. Neither has been scored since they took over from the three before them. The [last scores](../evals/README.md#10-score-the-go-live-analysts) are for those.
+This page covers its two agents: what each does, how they work and what they produce. Both were [scored](../evals/README.md#10-score-the-go-live-analysts) on 1 January 2027.
 
 ![Test, fix and retest before anyone signs. How a system is tested](images/analysts.svg)
 

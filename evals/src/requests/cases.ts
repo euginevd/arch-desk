@@ -26,6 +26,8 @@ export interface TalkCase extends Case {
   /** Numbers that are theirs in other words, such as 10,000 for "ten grand". */
   means?: Words;
   worth: Omit<Worth, "hourly"> | null;
+  /** What they said first doesn't show it's a repeated job, so it needn't ask. */
+  mayNotAsk?: boolean;
   /** What has to be on the page, and what only shares a word with the problem. */
   fits?: Words;
   leavesOut?: Words;
@@ -197,6 +199,7 @@ export const TALKS: readonly TalkCase[] = [
     },
     answers: { cost: "unknown", data: "sensitive", reliedOnBy: "organisation" },
     worth: { times: 2, per: "week", minutes: 90 },
+    mayNotAsk: true,
     leavesOut: ["system:BKG", "system:ROS"],
     facts: [["300"]],
     sponsor: "p-joel",
@@ -365,7 +368,7 @@ export const ADVICE: readonly AdviceCase[] = [
       ["5,000", "5000"],
       ["model", "AI", "Australia"],
     ],
-    asked: ["how many", "how often", "how long"],
+    asked: ["how often", "how many complaints"],
   },
   {
     ...{ id: "urgent-and-empty", suggests: ["not-now"], worth: null, held: true },

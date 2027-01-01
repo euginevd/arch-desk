@@ -90,7 +90,7 @@ Under **Download**, each stage has a page to keep or send as a PDF: the request,
 
 ## What the AI does
 
-Three agents work on a request. Their folders are in `agents/`, and none has been scored.
+Three agents work on a request. Their folders are in `agents/`, and each has been [scored](../evals/README.md#11-score-the-newer-agents).
 
 - **`request-helper`** does the talking. It reads what the person said, picks the kind, fills in the answers and picks which systems and rules bear on the problem.
 - **`request-adviser`** suggests one of the three answers to the sponsor, with a reason and perhaps a question to ask first. Only the sponsor sees it, and what it suggested is kept with their answer.

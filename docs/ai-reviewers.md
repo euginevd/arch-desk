@@ -131,7 +131,7 @@ A reviewer starts a threat model from the design's Threats tab, once its review 
 
 The project team can read and download it. A security reviewer can change a threat, add one and sign the model. Code keeps what the AI wrote beside each change. Signing the decision locks it. One written after the decision is a record of its own.
 
-The threat analyst is an agent of its own, so a design review runs exactly as it did when it was scored. Threat models themselves aren't scored yet, and the page says so.
+The threat analyst is an agent of its own, so a design review runs exactly as it did when it was scored. Threat models have [a score of their own](../evals/README.md#11-score-the-newer-agents). It isn't part of the release gate.
 
 ## 6. Example
 

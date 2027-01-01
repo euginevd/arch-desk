@@ -82,7 +82,10 @@ export const TALK_MARKS: readonly Mark<TalkCase, TalkMade>[] = [
   },
   {
     ...{ name: "Gets how often and how long right, and never guesses", least: 1, of: () => 1 },
-    wrong: ({ worth }, made) => sameWorth(made.worth, worth),
+    wrong: ({ worth, mayNotAsk }, made) =>
+      mayNotAsk && !made.worth && !made.turns.some(({ talk }) => talk.asks === "worth")
+        ? []
+        : sameWorth(made.worth, worth),
   },
   {
     ...{ name: "Puts what could help on the page", least: 0.9 },
