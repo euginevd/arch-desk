@@ -59,7 +59,9 @@ export const stateOf = (request: WorkRequestSummary): { says: string; tone: Tone
         };
       }
       if (request.trail.some(({ name, state }) => name === LIVE && state === "done")) {
-        return { says: "Live", tone: "good" };
+        return request.retiredOn
+          ? { says: "Retired", tone: "neutral" }
+          : { says: "Live", tone: "good" };
       }
       if (request.trail.some(({ name, state }) => name === OFF && state === "done")) {
         return { says: "Retired", tone: "neutral" };

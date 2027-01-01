@@ -105,6 +105,8 @@ export interface WorkRequestSummary {
   asks: "you" | "them" | null;
   /** Every step, who has it and since when. Empty for one that closed without being sent. */
   trail: TrailStep[];
+  /** The day what it built was switched off, by a later request. Left out while it runs. */
+  retiredOn?: string;
   /** What's before it is done, and this person could pick it up to design. */
   designs: boolean;
   /** The same, to run the project or to build what was signed. */
@@ -225,6 +227,19 @@ export interface Row {
 }
 
 const iso = (at: Date) => new Date(at).toISOString();
+/** When what each of these built was switched off. It looks only when one of them is live. */
+async function switchedOff(db: Db, orgId: string, rows: readonly Row[]) {
+  const live = rows.find((row) => row.kind !== "retire" && row.design_id && agreedTo(row, "live"));
+  const systems = live ? (await inventory(db).load(orgId, live.rules_version)).systems : [];
+  return (row: Row): { retiredOn?: string } => {
+    const system = systems.find(
+      ({ code, design }) => row.design_id && (code === row.design_id || design === row.design_id),
+    );
+    return row.kind !== "retire" && system?.lifecycle === "retired" && system.endOfLife
+      ? { retiredOn: system.endOfLife }
+      : {};
+  };
+}
 const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
   ...{ id: row.id, kind: row.kind, words: row.words, status: row.status, result: row.result },
   title: row.title,
@@ -596,7 +611,11 @@ export function requests(db: Db) {
     ...cases({ db, take, audit }),
     ...requirements({ db, take, audit }),
     ...delivery({ db, take, audit }),
-    list: async (worker: Worker) => (await seen(db, worker)).map((row) => summary(row, worker)),
+    async list(worker: Worker): Promise<WorkRequestSummary[]> {
+      const rows = await seen(db, worker);
+      const off = await switchedOff(db, worker.orgId, rows);
+      return rows.map((row) => ({ ...summary(row, worker), ...off(row) }));
+    },
     /** One request as it's saved, or null when this person can't see it. */
     row: async (worker: Worker, id: string): Promise<Row | null> =>
       (await seen(db, worker, id))[0] ?? null,
@@ -637,7 +656,7 @@ export function requests(db: Db) {
           row.design_id,
         );
       }
-      return request;
+      return { ...request, ...(await switchedOff(db, worker.orgId, [row]))(row) };
     },
 
     /** What could fit this request, for the desk to pick from before it asks anything. */

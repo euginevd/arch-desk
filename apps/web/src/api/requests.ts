@@ -163,6 +163,8 @@ const SummarySchema = z.object({
   asks: z.enum(["you", "them"]).nullable(),
   /** Every step, in order. */
   trail: z.array(TrailSchema),
+  /** The day what it built was switched off. */
+  retiredOn: z.string().optional(),
   /** The money is approved, and this person could pick it up to design. */
   designs: z.boolean(),
   /** The same, to run the project or to build what was signed. */

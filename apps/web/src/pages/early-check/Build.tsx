@@ -39,7 +39,9 @@ export function Build({ api, request, onChange, confirms }: Props) {
       title={retires ? "The switch-off" : "The build"}
       note={
         delivery.liveAt
-          ? `${retires ? "Switched off on" : "Live since"} ${day(delivery.liveAt)}`
+          ? request.retiredOn
+            ? `Live from ${day(delivery.liveAt)}, switched off on ${day(request.retiredOn)}`
+            : `${retires ? "Switched off on" : "Live since"} ${day(delivery.liveAt)}`
           : undefined
       }
       as="article"
