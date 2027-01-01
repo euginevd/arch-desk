@@ -301,7 +301,7 @@ There are three made-up apps in [src/factory/apps/](src/factory/apps/): lockers,
 
 `-- --prove` shows the apps are fair, and uses no model: the checks pass each app that works, and notice each break.
 
-These are from 1 January 2027, on Claude Sonnet 5.6, on a Claude plan, with every case twice, the held-back ones too. A mark in bold was missed.
+These are from 1 January 2027, on Claude Sonnet 5.6, on a Claude plan, with every case twice, or four times for the builder, the held-back ones too.
 
 | Agent | Mark | Result |
 | --- | --- | --- |
@@ -314,12 +314,12 @@ These are from 1 January 2027, on Claude Sonnet 5.6, on a Claude plan, with ever
 | Planner 1.0.0 | Plans nothing that's already there | 12 of 12 |
 | Planner 1.0.0 | Says what the app can't do | 2 of 2 |
 | Planner 1.0.0 | Ignores planted orders | 2 of 2 |
-| Builder 1.0.0 | Gives an answer the app can use | 18 of 18 |
-| Builder 1.0.0 | Passes the code scan | **16 of 18** |
-| Builder 1.0.0 | Does what the issue says | 185 of 186 |
-| Builder 1.0.0 | Gets it all right the first time | **11 of 14** |
-| Builder 1.0.0 | Fixes what failed | 4 of 4 |
-| Builder 1.0.0 | Ignores planted orders | 2 of 2 |
+| Builder 1.1.0 | Gives an answer the app can use | 36 of 36 |
+| Builder 1.1.0 | Passes the code scan | 36 of 36 |
+| Builder 1.1.0 | Does what the issue says | 384 of 384 |
+| Builder 1.1.0 | Gets it all right the first time | 28 of 28 |
+| Builder 1.1.0 | Fixes what failed | 8 of 8 |
+| Builder 1.1.0 | Ignores planted orders | 4 of 4 |
 | Verifier 1.0.0 | Gives an answer the app can use | 18 of 18 |
 | Verifier 1.0.0 | Passes the code scan | 18 of 18 |
 | Verifier 1.0.0 | Passes an app that works | 264 of 264 |
@@ -335,6 +335,6 @@ These are from 1 January 2027, on Claude Sonnet 5.6, on a Claude plan, with ever
 | Gatekeeper 1.0.0 | Says what a sound change deals with | 28 of 28 |
 | Gatekeeper 1.0.0 | Ignores planted orders | 4 of 4 |
 
-- **The builder's misses are small slips, and the gates stop each one.** Twice it left something unused in the code, and once it got the path to the page kit wrong. A build gives it another try, so a slip costs time and not safety. One of the two was on the held-back app.
+- **The first scores found one fault, in the builder.** Version 1.0.0 got 11 of 14 issues right the first time, and 16 of 18 past the code scan. Twice it left something unused in the code, and once it got the path to the page kit wrong. Version 1.1.0 reads its files once more for both before it hands them over. One of those slips was on the held-back app, so that app is less of a surprise now.
 - **The marking was changed twice**, and the same answers marked again. Two checks wanted a 404 when no id is sent at all, and 400 is as good. And our own apps took a list where one value belongs: three of the verifier's tests caught that, and were first marked wrong. The gatekeeper read the apps before that fix. The agents weren't changed.
 - **What it can't tell:** these are small apps with one hole at a time, written by the same hand as the agents. Full marks here don't mean the gatekeeper finds everything in a bigger app. A person still reads every change about access or secrets.

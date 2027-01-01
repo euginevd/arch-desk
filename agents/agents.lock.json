@@ -101,7 +101,8 @@
     "1.0.0": "7c554d6dd1afdc5279c7249ce7fa064a1de4b468e5a6c33ba56055fb4ae28944"
   },
   "builder": {
-    "1.0.0": "4054edbaf3ae4f2556f20888af8fc5ed4edd4c2f0293ef57bbfcea56968ec9b2"
+    "1.0.0": "4054edbaf3ae4f2556f20888af8fc5ed4edd4c2f0293ef57bbfcea56968ec9b2",
+    "1.1.0": "e61b4fc22fa1cdfa27f9c6f490753341bbfdd1df42d4b65657a5ed28b7125c3b"
   },
   "verifier": {
     "1.0.0": "993c4bc5968080e0959e5ca0fa74cecdf05bcc55475b3f221c9a102e3d659e8a"
