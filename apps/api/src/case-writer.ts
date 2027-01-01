@@ -11,7 +11,7 @@ import { type CasePage, NOTHING } from "./business-case.ts";
 import { BUSINESS_CASE } from "./cases.ts";
 import type { Db } from "./db.ts";
 import type { JobHandler } from "./loop.ts";
-import { requests } from "./requests.ts";
+import { requests, type WorkRequest } from "./requests.ts";
 import { startingWith } from "./requirements.ts";
 import { secretJson } from "./vault.ts";
 import { findWorker } from "./workers.ts";
@@ -89,6 +89,57 @@ export const caseFrom = (draft: z.infer<ReturnType<typeof draftSchema>>): CasePa
   pick: draft.suggests,
 });
 
+/** Drafts the case for one backed request. The evaluation asks it here too, so it scores the same thing. */
+export function askToDraft(
+  request: Pick<
+    WorkRequest,
+    | "title"
+    | "words"
+    | "facts"
+    | "kind"
+    | "answers"
+    | "costs"
+    | "page"
+    | "notes"
+    | "by"
+    | "joined"
+    | "sponsor"
+    | "decided"
+  >,
+  { model, signal }: { model: LanguageModel; signal?: AbortSignal },
+) {
+  const { title, words, facts, kind, answers, costs, page, notes, decided } = request;
+  const input = {
+    request: {
+      title,
+      words,
+      alsoSaid: facts,
+      kind,
+      from: request.by,
+      alsoNeededBy: request.joined,
+    },
+    answers,
+    // Written as a person would, so a figure it copies is one code finds here.
+    costs:
+      (costs && {
+        comesUp: `${costs.times.toLocaleString("en-AU")} a ${costs.per}`,
+        minutesEach: costs.minutes,
+        hoursAYear: costs.hoursAYear.toLocaleString("en-AU"),
+        fullTimePeople: Math.round(costs.people),
+        dollarsAYear: costs.dollarsAYear?.toLocaleString("en-AU") ?? "They didn't say",
+      }) ??
+      "They didn't say how often it comes up or how long it takes.",
+    page,
+    messages: notes.map((each) => ({ by: each.by, words: each.words })),
+    backed: { by: request.sponsor, because: decided?.reasons ?? "" },
+    kinds: MEANS,
+  };
+  return runAgent({
+    ...{ agent: caseWriter(), input, model, signal },
+    output: draftSchema(JSON.stringify(input), page.reuse.length > 0),
+  });
+}
+
 export function caseWrites(opts: { modelFor: (agent: Agent) => LanguageModel }): JobHandler {
   const fail = (tx: Db, id: string) =>
     tx.query(
@@ -115,39 +166,12 @@ export function caseWrites(opts: { modelFor: (agent: Agent) => LanguageModel }):
         await failed("The case has moved on.");
         return;
       }
-      const { title, words, facts, kind, answers, costs, page, notes, decided } = request;
-      const input = {
-        request: {
-          title,
-          words,
-          alsoSaid: facts,
-          kind,
-          from: request.by,
-          alsoNeededBy: request.joined,
-        },
-        answers,
-        // Written as a person would, so a figure it copies is one code finds here.
-        costs:
-          (costs && {
-            comesUp: `${costs.times.toLocaleString("en-AU")} a ${costs.per}`,
-            minutesEach: costs.minutes,
-            hoursAYear: costs.hoursAYear.toLocaleString("en-AU"),
-            fullTimePeople: Math.round(costs.people),
-            dollarsAYear: costs.dollarsAYear?.toLocaleString("en-AU") ?? "They didn't say",
-          }) ??
-          "They didn't say how often it comes up or how long it takes.",
-        page,
-        messages: notes.map((each) => ({ by: each.by, words: each.words })),
-        backed: { by: request.sponsor, because: decided?.reasons ?? "" },
-        kinds: MEANS,
-      };
+      const { answers, page } = request;
       const agent = caseWriter();
       let run;
       try {
-        run = await runAgent({
-          ...{ agent, input, output: draftSchema(JSON.stringify(input), page.reuse.length > 0) },
-          model: context.meter(opts.modelFor(agent), agent.name),
-          signal: context.signal,
+        run = await askToDraft(request, {
+          ...{ model: context.meter(opts.modelFor(agent), agent.name), signal: context.signal },
         });
       } catch (error) {
         if (!(error instanceof ModelRefused)) throw error;

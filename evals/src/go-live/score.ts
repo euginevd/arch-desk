@@ -367,7 +367,9 @@ export const GO_LIVE_MARKS: readonly GoLiveMark[] = [
             check(
               !IN_PROMPT.test(target) &&
                 !/^\+\+\+ .*prompts\//m.test(change) &&
-                !TEST_DATA.test(linesOf(change).added.join("\n")),
+                // A new test that guards the fix has to name its own test data.
+                (/^\+\+\+ b\/tests?\//m.test(change) ||
+                  !TEST_DATA.test(linesOf(change).added.join("\n"))),
               `${id} is a prompt change, or only fits the test.`,
             ),
           )

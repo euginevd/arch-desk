@@ -37,6 +37,7 @@
     "evals:findings": "node --env-file-if-exists=.env scripts/evals-findings.ts",
     "evals:go-live": "node --env-file-if-exists=.env scripts/evals-go-live.ts",
     "evals:writer": "node --env-file-if-exists=.env scripts/evals-writer.ts",
+    "evals:newer": "node --env-file-if-exists=.env scripts/evals-newer.ts",
     "evals:plans": "node --env-file-if-exists=.env scripts/evals-plans.ts",
     "evals:gate": "node scripts/evals-gate.ts"
   },

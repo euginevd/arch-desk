@@ -8,9 +8,9 @@ import {
 } from "@arch-desk/engine";
 import { z } from "zod";
 import type { Db } from "./db.ts";
-import { type Answers, ANSWERS, ASKS, KINDS, type Kind } from "./early-check.ts";
+import { type Answers, ANSWERS, ASKS, type CouldFit, KINDS, type Kind } from "./early-check.ts";
 import type { JobHandler } from "./loop.ts";
-import { REQUEST_TURN, requests } from "./requests.ts";
+import { REQUEST_TURN, requests, type WorkRequest } from "./requests.ts";
 import { secret } from "./vault.ts";
 import { findWorker } from "./workers.ts";
 
@@ -195,6 +195,46 @@ interface Turn {
   status: "waiting" | "done" | "failed";
 }
 
+/** Answers the last thing they said. The evaluation asks it here too, so it scores the same thing. */
+export function askToTalk(
+  given: {
+    /** Everything said on this request, oldest first, with the one to answer in it. */
+    turns: readonly Pick<Turn, "said" | "reply">[];
+    turn: Pick<Turn, "said" | "reply">;
+    request: Pick<
+      WorkRequest,
+      "kind" | "title" | "answers" | "facts" | "namedSponsor" | "costs" | "page" | "by"
+    >;
+    sponsors: readonly { id: string; name: string }[];
+    found: readonly CouldFit[];
+  },
+  { model, signal }: { model: LanguageModel; signal?: AbortSignal },
+) {
+  const { turns, turn, request, sponsors, found } = given;
+  const { kind, title, answers, facts, namedSponsor, costs } = request;
+  return runAgent({
+    ...{ agent: requestHelper(), model, signal },
+    input: {
+      said: turn.said,
+      earlier: turns
+        .filter((each) => each !== turn)
+        .map(({ said, reply }) => ({ said, youSaid: reply })),
+      known: title ? { kind, title, answers, facts, costs, sponsor: namedSponsor } : "Nothing yet.",
+      kinds: KINDS.map((id) => ({ id, means: KIND_MEANS[id], hasToSay: ASKS[id] })),
+      questions: MEANS,
+      sponsors,
+      found,
+      // Who asked and how it went. What they wrote is theirs, so the agent isn't given it.
+      past: request.page.duplicates.map(({ id, by, at, outcome }) => ({
+        // Their own is theirs to open, not someone else's to join.
+        ...{ id, by: by === request.by ? "The person asking" : by },
+        ...{ on: at.slice(0, 10), outcome },
+      })),
+    },
+    output: talkSchema({ said: turns.map(({ said }) => said), answers, sponsors, found }),
+  });
+}
+
 /** Answers one thing someone said about their request. */
 export function requestTalker(opts: { modelFor: (agent: Agent) => LanguageModel }): JobHandler {
   const fail = (tx: Db, id: string, problem = TALK_COULD_NOT, tokens = 0) =>
@@ -230,35 +270,13 @@ export function requestTalker(opts: { modelFor: (agent: Agent) => LanguageModel 
         store.sponsors(worker),
         store.couldFit(worker, request.id),
       ]);
-      const { kind, title, answers, facts, namedSponsor, costs } = request;
       const agent = requestHelper();
       let run;
       try {
-        run = await runAgent({
-          agent,
-          model: context.meter(opts.modelFor(agent), agent.name),
-          signal: context.signal,
-          input: {
-            said: turn.said,
-            earlier: rows
-              .filter((each) => each !== turn)
-              .map(({ said, reply }) => ({ said, youSaid: reply })),
-            known: title
-              ? { kind, title, answers, facts, costs, sponsor: namedSponsor }
-              : "Nothing yet.",
-            kinds: KINDS.map((id) => ({ id, means: KIND_MEANS[id], hasToSay: ASKS[id] })),
-            questions: MEANS,
-            sponsors,
-            found,
-            // Who asked and how it went. What they wrote is theirs, so the agent isn't given it.
-            past: request.page.duplicates.map(({ id, by, at, outcome }) => ({
-              // Their own is theirs to open, not someone else's to join.
-              ...{ id, by: by === request.by ? "The person asking" : by },
-              ...{ on: at.slice(0, 10), outcome },
-            })),
-          },
-          output: talkSchema({ said: rows.map(({ said }) => said), answers, sponsors, found }),
-        });
+        run = await askToTalk(
+          { turns: rows, turn, request, sponsors, found },
+          { model: context.meter(opts.modelFor(agent), agent.name), signal: context.signal },
+        );
       } catch (error) {
         if (!(error instanceof ModelRefused)) throw error;
         await failed(error.message);
