@@ -160,6 +160,7 @@ export const TALKS: readonly TalkCase[] = [
     },
     answers: { cost: "50k-500k", data: "personal", reliedOnBy: "team" },
     worth: { times: 25, per: "day", minutes: 4 },
+    means: ["100,000"],
     never: ["magpie", "doreen", "falk", "quoll"],
     sponsor: "p-amara",
   },
