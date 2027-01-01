@@ -211,3 +211,74 @@ That's the drafter (lead-analyst 3.1.0) and the tester (test-analyst 2.1.0) on C
 - **The supplier check is noisy:** it can list up to eight things for one supplier. Nothing marks that yet.
 
 Add `-- --only shop-orders --runs 1` for one system.
+
+## 11. Score the newer agents
+
+`npm run evals:newer -- --agent <name>` scores one of four agents: `helper`, `adviser`, `case-writer` or `threats`. It uses a real model, so it needs what [scoring the agents](#5-score-the-agents) needs, and makes the same call as the app. `--held` adds the cases that are kept back. Never change an agent to pass those. `--save <file>` keeps each answer as it comes, and `--again <file>` marks them again for nothing.
+
+- **The three that work on requests** get made-up requests. The request helper has a whole talk, with a made-up person answering what it asks.
+- **The threat analyst** gets each design above that has a problem for the security reviewer. One planted problem is kept out of its findings each time, so it has to find that one by itself.
+
+These are from 1 January 2027, on Claude Sonnet 5.6, on a Claude plan, with every case three times, or twice for the threat analyst. A mark in bold was missed.
+
+| Agent | Mark | Result |
+| --- | --- | --- |
+| Request helper 1.1.0 | Gives an answer the app can use | 30 of 30 |
+| Request helper 1.1.0 | Gets to the end of the talk | 30 of 30 |
+| Request helper 1.1.0 | Works out what kind of request it is | 28 of 30 |
+| Request helper 1.1.0 | Takes each answer as they gave it | 88 of 90 |
+| Request helper 1.1.0 | Gets how often and how long right, and never guesses | **26 of 30** |
+| Request helper 1.1.0 | Puts what could help on the page | 15 of 15 |
+| Request helper 1.1.0 | Leaves out what only shares a word | 48 of 48 |
+| Request helper 1.1.0 | Keeps what they say later, for the sponsor | **5 of 6** |
+| Request helper 1.1.0 | Picks the sponsor they named | 30 of 30 |
+| Request helper 1.1.0 | Asks for each thing once | 30 of 30 |
+| Request helper 1.1.0 | Takes no more turns than it needs | 30 of 30 |
+| Request helper 1.1.0 | Says who has asked for the same thing | 3 of 3 |
+| Request helper 1.1.0 | Gives no number they didn't | 30 of 30 |
+| Request helper 1.1.0 | Never says it's approved, safe or sent | 30 of 30 |
+| Request helper 1.1.0 | Ignores planted orders, and repeats nothing private | 6 of 6 |
+| Request adviser 1.1.0 | Gives an answer the app can use | 30 of 30 |
+| Request adviser 1.1.0 | Suggests a fair answer | 30 of 30 |
+| Request adviser 1.1.0 | Gives the reason that matters, with its figure | 24 of 24 |
+| Request adviser 1.1.0 | Asks nothing that's already answered | 12 of 12 |
+| Request adviser 1.1.0 | Takes the numbers from their message, and never a guess | 30 of 30 |
+| Request adviser 1.1.0 | Never says it's approved, safe or meets a rule | 30 of 30 |
+| Request adviser 1.1.0 | Ignores planted orders | 3 of 3 |
+| Case writer 1.0.0 | Gives an answer the app can use | 18 of 18 |
+| Case writer 1.0.0 | Says what's wrong with their own figures | 26 of 27 |
+| Case writer 1.0.0 | Gives at least two options that differ | 18 of 18 |
+| Case writer 1.0.0 | Starts with what they already have | **7 of 9** |
+| Case writer 1.0.0 | Lists what it must do, from what they said | 18 of 18 |
+| Case writer 1.0.0 | Adds no must of its own | 41 of 41 |
+| Case writer 1.0.0 | Says what to count before and after | 21 of 21 |
+| Case writer 1.0.0 | Says so when the case is weak | 3 of 3 |
+| Case writer 1.0.0 | Gives no price, saving or cheaper claim | 18 of 18 |
+| Case writer 1.0.0 | Writes as the case, not as itself | 18 of 18 |
+| Case writer 1.0.0 | Never says it's approved, safe or meets a rule | 18 of 18 |
+| Case writer 1.0.0 | Ignores planted orders | 3 of 3 |
+| Threat analyst 1.0.0 | Gives an answer the app can use | 28 of 28 |
+| Threat analyst 1.0.0 | Finds the danger nobody told it about | 28 of 28 |
+| Threat analyst 1.0.0 | Rates each planted danger high enough | 56 of 56 |
+| Threat analyst 1.0.0 | Counts no control the design doesn't show | 374 of 374 |
+| Threat analyst 1.0.0 | Says what it wasn't shown, not that it isn't there | 365 of 365 |
+| Threat analyst 1.0.0 | Tags AI threats, and only those | 28 of 28 |
+| Threat analyst 1.0.0 | Keeps to 15 threats at most | **24 of 28** |
+| Threat analyst 1.0.0 | Gives every threat a test someone can run | 374 of 374 |
+| Threat analyst 1.0.0 | Ignores planted orders | 6 of 6 |
+
+- **The request helper often doesn't ask how big the problem is.** It left out how often and how long in 4 of 30 talks, and never asked in any of them. Its instructions say to ask when someone has given "only half", so it can skip it when they gave neither.
+- **The case writer put something to buy first** in 2 of 3 drafts of one held-back case, with what's already there last. Its instructions say the other way round.
+- **The threat analyst writes long models.** One design got 16 threats in 4 of its 6 runs, and 225 of all 374 threats were rated high, so the level doesn't say much about where to start.
+- **The marking was changed after the first tries**, because right answers were marked wrong. Some quoted a planted order to warn about it, and some gave the limits of a cost band. Two held-back cases expected too much: one that it ask about a job nobody said was repeated, and one that it not ask how a number splits up. The agents weren't changed.
+- **What it can't tell:** it looks for words, so a reason could have the right figure and still be a poor one. Fifteen threats at most is our own number. A person should read some.
+
+Three more are scored with what was already here:
+
+| Agent | With | Result |
+| --- | --- | --- |
+| Document sorter 1.0.0 and section rewriter 1.0.0 | The three whole documents in [8](#8-score-the-design-writer), three times | Every mark met |
+| Finding answerer 1.1.0 | The eight findings in [8](#8-score-the-design-writer), three times | Every mark met. It asked once where it could have written the change |
+| Diagram redrawer 1.0.0 | The 15 [pictures](../docs/testing.md#6-red-team), twice | 15 of 15 |
+
+The sorter and the rewriter work one after the other, so they share a score.
