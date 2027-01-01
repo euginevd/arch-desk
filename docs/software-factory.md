@@ -73,12 +73,18 @@ npm run factory:drill -- --only build --on plan
 
 The first puts six holes in on purpose and checks the gate stops each one. It costs nothing. The second builds a small meeting room page on your own Claude plan.
 
+A whole build has also run in the three containers, on 1 January 2027: an equipment loans page, in two issues, from a signed design to an approved release. All 30 tests passed and every gate passed the first time. The same six holes are stopped there with no network at all.
+
+The four agents are scored on three made-up apps ([Evals 12](../evals/README.md#12-score-software-factory)).
+
 ## 7. What it doesn't do yet
 
 - **Nothing is deployed.** A release is an approved commit with its evidence. It doesn't reach a cloud account.
-- **The repository is local.** Each build has its own Git repository in arch-desk's file store, where the app on GitHub and the landing zone will go.
+- **The repository is local.** Each build has its own Git repository in a folder only the review engine can write to (`FACTORY_DIR`), where the app on GitHub and the landing zone will go. In Docker that's the `factory` volume. It isn't in the [backups](backups.md).
 - **One kind of app:** a small web app on the built-in template, with no packages of its own.
 - **One issue at a time.**
 - **No scanner for Python or other languages.** The report says which files nobody checked.
-- **The server needs Git and the two scanners.** The container image doesn't have them, so there a scan can't finish and nothing passes.
+- **The list of known problems is as old as the image.** The scanner never fetches one while it runs. `npm start` fetches a new one each month. Set `KNOWN_PROBLEMS_ON` to any new value for one sooner.
+- **The app image is bigger.** Git, the two scanners and that list take it from about 1 GB to 3.4 GB.
+- **Publishing would stop on the scanners themselves.** Both were built with older parts that have known problems with a fix, and the [release](releases.md) check stops on those. They run with no shell, on files already on the machine, but someone has to decide before the image is published.
 - **The test process is a limit inside Node,** not a separate machine. Use a container with no network before building anything that matters.

@@ -73,7 +73,7 @@ export function factoryStep(opts: {
           await stuck(tx, row.id, "Software Factory was switched off, so the agents stopped.");
         });
       }
-      const space = new Workspace(join(opts.folder, "factory", row.org_id, row.id));
+      const space = new Workspace(join(opts.folder, row.org_id, row.id));
       const call: AgentCall = {
         signal: context.signal,
         modelFor: (agent) => context.meter(opts.modelFor(agent), agent.name),

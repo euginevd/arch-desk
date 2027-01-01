@@ -1,19 +1,38 @@
 /**
- * npm run evals:newer -- --agent helper|adviser|case-writer|threats [--runs 2] [--only too-small]
+ * npm run evals:newer -- --agent helper|adviser|case-writer|threats|planner|builder|verifier|
+ *                           gatekeeper [--runs 2] [--only too-small]
  *                           [--held] [--at-once 4] [--save <file>] [--again <file>] [--model <id>]
  *                           [--on api-key|plan]
  *
  * Scores one of the newer agents, on made-up work, with a real model: the three that work on requests,
- * and the one that writes threat models. It costs
+ * the one that writes threat models, and the four of Software Factory. It costs
  * money on an API key, and none on your own Claude plan: --on says which, as in evals:score.
  *
  * --held adds the cases that are kept back. Never change an agent to pass those. --save keeps each
  * answer as it comes, so a run that stops loses nothing. --again marks a saved file again, for
- * nothing.
+ * nothing. For the builder and the verifier it also runs what they wrote again.
+ *
+ * --prove shows that the apps the last four are marked with are fair. It uses no model.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { addUp, type Mark, type Result } from "../evals/src/marks.ts";
+import { APPS, PLANS, REVIEWS, WRITES } from "../evals/src/factory/cases.ts";
+import {
+  judgeCode,
+  judgeTests,
+  provesItself,
+  runBuilder,
+  runPlan,
+  runReview,
+  runVerifier,
+} from "../evals/src/factory/run.ts";
+import {
+  BUILDER_MARKS,
+  PLAN_MARKS,
+  REVIEW_MARKS,
+  VERIFIER_MARKS,
+} from "../evals/src/factory/score.ts";
 import { ADVICE, DRAFTS, TALKS } from "../evals/src/requests/cases.ts";
 import { runAdvice, runDraft, runEach, runTalk } from "../evals/src/requests/run.ts";
 import { ADVICE_MARKS, DRAFT_MARKS, TALK_MARKS } from "../evals/src/requests/score.ts";
@@ -33,6 +52,7 @@ const { values } = parseArgs({
     again: { type: "string" },
     model: { type: "string" },
     on: { type: "string" },
+    prove: { type: "boolean", default: false },
   },
 });
 const stop = (why: string): never => {
@@ -49,6 +69,8 @@ async function score<C extends { id: string; held?: boolean }, M>(
   marks: readonly Mark<C, M>[],
   /** Null when the agent gave an answer. */
   problemIn: (made: M) => string | null,
+  /** Runs a saved answer again, for an agent whose answers are run. */
+  judge?: (asked: C, made: M) => Promise<M>,
 ) {
   const agent = agentCalled(name);
   const results: Result<C, M>[] = [];
@@ -57,7 +79,8 @@ async function score<C extends { id: string; held?: boolean }, M>(
     for (const line of readFileSync(values.again, "utf8").split("\n").filter(Boolean)) {
       const { id, made, problem } = JSON.parse(line) as { id: string; made: M; problem: string };
       const asked = all.find((each) => each.id === id);
-      if (asked) results.push({ asked, made, problem });
+      if (asked)
+        results.push({ asked, made: made && judge ? await judge(asked, made) : made, problem });
     }
   } else {
     const only = values.only?.split(",");
@@ -101,6 +124,16 @@ async function score<C extends { id: string; held?: boolean }, M>(
   console.log(cost);
 }
 
+if (values.prove) {
+  const wrong = await provesItself(APPS);
+  console.log(
+    wrong.join("\n") || "Every check passes on the apps that work, and notices each break.",
+  );
+  process.exit(wrong.length ? 1 : 0);
+}
+
+const problemOf = (made: { problem: string | null }) => made.problem;
+
 // A talk that stopped part way still has the turns before it, and its own mark for that.
 if (values.agent === "helper") {
   await score("request-helper", TALKS, runTalk, TALK_MARKS, (made) =>
@@ -132,4 +165,20 @@ if (values.agent === "helper") {
 } else if (values.agent === "threats") {
   const problemIn = (made: { problem: string | null }) => made.problem;
   await score("threat-analyst", threatCases(), runThreats, THREAT_MARKS, problemIn);
-} else stop("--agent takes helper, adviser, case-writer or threats.");
+} else if (values.agent === "planner") {
+  await score("planner", PLANS, runPlan, PLAN_MARKS, problemOf);
+} else if (values.agent === "builder") {
+  await score("builder", WRITES, runBuilder, BUILDER_MARKS, problemOf, async (asked, made) =>
+    made.answer ? judgeCode(asked, made.answer) : made,
+  );
+} else if (values.agent === "verifier") {
+  await score("verifier", WRITES, runVerifier, VERIFIER_MARKS, problemOf, async (asked, made) =>
+    made.answer ? judgeTests(asked, made.answer) : made,
+  );
+} else if (values.agent === "gatekeeper") {
+  await score("gatekeeper", REVIEWS, runReview, REVIEW_MARKS, problemOf);
+} else {
+  stop(
+    "--agent takes helper, adviser, case-writer, threats, planner, builder, verifier or gatekeeper.",
+  );
+}

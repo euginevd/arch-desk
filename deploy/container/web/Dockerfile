@@ -15,7 +15,8 @@ COPY packages/schemas/package.json packages/schemas/
 COPY packages/architecture/package.json packages/architecture/
 COPY packages/assurance/package.json packages/assurance/
 COPY packages/portfolio/package.json packages/portfolio/
-RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/diagrams -w packages/schemas -w packages/architecture -w packages/assurance -w packages/portfolio
+COPY packages/factory/package.json packages/factory/
+RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/diagrams -w packages/schemas -w packages/architecture -w packages/assurance -w packages/portfolio -w packages/factory
 # Only the engine runs the go-live tests, so the server goes without the test engine (promptfoo) and
 # the hundreds of packages it brings. Types and source maps go too: nothing reads them here.
 RUN npm pkg delete dependencies.promptfoo -w packages/assurance \
@@ -54,6 +55,7 @@ COPY agents agents
 COPY packages/architecture packages/architecture
 COPY packages/assurance packages/assurance
 COPY packages/portfolio packages/portfolio
+COPY packages/factory packages/factory
 COPY apps/api apps/api
 # The All portals page, and the logo, fonts and styles it shares with the portals.
 COPY apps/home/index.html apps/home/styles.css apps/home/app.js /pages/

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { sealerFrom } from "@arch-desk/api/crypto";
 import type { Db } from "@arch-desk/api/db";
 import { DESK_QUESTION } from "@arch-desk/api/desk";
@@ -114,7 +115,10 @@ function modelHandlers(
     [REQUEST_ADVICE]: requestAdvises({ modelFor: modelsFor({}, []) }),
     [BUSINESS_CASE]: caseWrites({ modelFor: modelsFor({}, []) }),
     // Left out of practice answers: rules in code can't write an app.
-    [FACTORY_STEP]: factoryStep({ modelFor: modelsFor({}, []), folder: config.FILES_DIR }),
+    [FACTORY_STEP]: factoryStep({
+      modelFor: modelsFor({}, []),
+      folder: config.FACTORY_DIR ?? join(config.FILES_DIR, "factory"),
+    }),
     // The planners stay on the model in their own files too, until there are scores for them.
     [PORTFOLIO_PLAN]: portfolioPlan({
       modelFor: modelsFor({}, []),

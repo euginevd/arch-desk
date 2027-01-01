@@ -34,7 +34,7 @@ Agents build from the signed design, inside arch-desk, and code decides what get
 ## Implications
 
 - It builds one kind of app, on a built-in template, and deploys nothing yet.
-- The server needs Git and two scanners.
+- The app image carries Git, two scanners and their list of known problems, so it's about 3.4 GB. It still has no shell. There's no fourth container.
 - **Risk that's left:** the scans and the gatekeeper can miss something, and the tests run in a limited process and not on a separate machine.
 
 ## Review
