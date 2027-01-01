@@ -1,0 +1,14 @@
+name: planner
+version: 1.0.0
+model: claude-sonnet-5-6
+tools: []
+reads:
+  - intent
+  - spec
+  - must-haves
+  - app-guide
+limits:
+  steps: 4
+  outputTokens: 12000
+  totalTokens: 400000
+  minutes: 5

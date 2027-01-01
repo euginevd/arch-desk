@@ -97,7 +97,9 @@ describe("demo sign-in", () => {
       specialties: [],
       teams: [{ id: "claims", name: "Financial crime" }],
       // Everything but what starts off (features.ts), and the demo has the second team on.
-      features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),
+      features: FEATURES.filter(
+        (each) => !["software-factory", "portfolio-team", "tests-on-plan"].includes(each),
+      ),
       featuresPage: true,
       can: [
         "home.read",

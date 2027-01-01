@@ -216,6 +216,9 @@ describe("an agent reaches something it shouldn't", () => {
       "packages/engine/src/model.ts",
       // An approved test endpoint, checked each time it's called.
       "packages/engine/src/outbound.ts",
+      // Not a way out by itself: it starts Git, the scanners and the tests of a built app, with a
+      // fixed list of arguments, no shell and none of our keys (docs/software-factory.md).
+      "packages/factory/src/program.ts",
     ]);
   });
 
@@ -226,7 +229,7 @@ describe("an agent reaches something it shouldn't", () => {
       .map(slashed)
       .filter((path) => path.endsWith("/agent.yaml") && !/versions|node_modules/.test(path))
       .map((path) => readFileSync(`${root}agents/${path}`, "utf8"));
-    expect(yaml).toHaveLength(49);
+    expect(yaml).toHaveLength(53);
     const tools = [
       ...yaml.flatMap((text) => [
         ...(/^tools:\n((?: {2}- .+\n)+)/m.exec(text)?.[1] ?? "").matchAll(/- (\w+)/g),

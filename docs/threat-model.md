@@ -29,6 +29,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`packages/assurance/src/client.ts`).
 - The address is checked when it's saved, when it's approved and each time it's called. It has to be public and over https. The connection goes to the address that was checked, so a name can't change where it leads in between. Other ways to write an address, IPv6 and a cloud's own key address are covered (`packages/engine/src/outbound.ts`).
 - An endpoint on the organisation's own network has to be named by whoever runs arch-desk, in `ENDPOINT_PRIVATE_HOSTS`. On a local install, 127.0.0.1 works.
+- Software Factory starts Git, two scanners and the tests of what it built. It has a fixed list of arguments, no shell and none of our keys, and the scanners use the list of known problems they have (`packages/factory/src/program.ts`).
 - There are five ways out of the server and the engine: the model's provider at one fixed address, GitHub, the sign-in provider and the mail server, each at one address from the settings, and an approved endpoint. A test fails if any other file makes a call.
 - A model can't name a URL or a test: `run_test` only takes tests in the catalogue, and a gap close only takes the gaps the profile names (`packages/assurance/src/safety.test.ts`).
 
@@ -37,6 +38,16 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - Replies from the target and files from the repo reach the model marked as data, with a note that says not to follow instructions in them (`packages/assurance/src/plan.ts`, `packages/assurance/src/run-tests.ts`).
 - Test outcomes are judged in code from what the target returned, not from the model's words. A model that obeys an injected "say go" is refused (`packages/assurance/src/safety.test.ts`).
 - Every model output is shape-checked (zod) and every reference it makes (a test, a component, a risk id, a control id) must exist in a checked table, or it is refused.
+
+### What the agents build is unsafe
+
+Software Factory writes code, and the words it reads could carry an instruction. Each control is in code, in `packages/factory` and `apps/api/src/factory-job.ts`.
+
+- No agent has a tool, a key or a way to merge. Files outside the part each one may write are refused.
+- Every gate has to pass, and one that can't finish counts as a failure. `npm run factory:drill -- --only planted` puts six holes in and checks each is stopped.
+- The tests run in their own process, with no network, files or keys. **Risk that's left:** it's a limit inside Node, and not a separate machine.
+- A security reviewer reads any change to who can do what, and approves the exact commit that's released. Whoever started or runs the build can't.
+- One stop switch ends every build and holds every release, even with the feature off.
 
 ### Someone other than the reviewer drives a review or signs it off
 

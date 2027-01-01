@@ -39,7 +39,9 @@
     "evals:writer": "node --env-file-if-exists=.env scripts/evals-writer.ts",
     "evals:newer": "node --env-file-if-exists=.env scripts/evals-newer.ts",
     "evals:plans": "node --env-file-if-exists=.env scripts/evals-plans.ts",
-    "evals:gate": "node scripts/evals-gate.ts"
+    "evals:gate": "node scripts/evals-gate.ts",
+    "factory:drill": "node scripts/factory-drill.ts",
+    "gate:security": "node scripts/security-gate.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",

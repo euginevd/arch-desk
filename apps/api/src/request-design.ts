@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { type ApprovalSchema, APPROVALS, type ApprovalStep, OWN_WORD } from "./approvals.ts";
 import type { Db } from "./db.ts";
 import { sectionsFrom } from "./design-start.ts";
+import { releaseHeld } from "./factory-hold.ts";
 import { DesignRefused, sha256 } from "./designs.ts";
 import { drafts } from "./drafts.ts";
 import { managesProjects, peopleWith } from "./delivery.ts";
@@ -90,6 +91,11 @@ export function requirements({
           );
         }
         if (step === "live") await checkGoLive(tx, worker, row);
+        // Saying the results need a fix is always allowed.
+        if (step === "live" || (step === "results" && agreed)) {
+          const held = await releaseHeld(tx, worker.orgId, id);
+          if (held) throw new DesignRefused("not-ready", held);
+        }
         await tx.query(
           `INSERT INTO request_approvals (request_id, org_id, step, agreed, who, note, by_id)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,

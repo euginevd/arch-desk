@@ -3,6 +3,7 @@ import {
   ClipboardCheck,
   FileText,
   FlaskConical,
+  Hammer,
   House,
   Lightbulb,
   LayoutDashboard,
@@ -35,6 +36,7 @@ import { PortfolioPage } from "./pages/PortfolioPage";
 import { RequesterPage } from "./pages/RequesterPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
+import { BuildsPage } from "./pages/BuildsPage";
 import { SecurityRisksPage } from "./pages/SecurityRisksPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
@@ -150,6 +152,16 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
       me.specialties.includes("security") &&
       me.features.includes("threat-models"),
     Page: SecurityRisksPage,
+  },
+  {
+    id: "builds",
+    label: "Builds",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: Hammer,
+    shows: (me) =>
+      opens("architect", "factory.read")(me) && me.features.includes("software-factory"),
+    Page: BuildsPage,
   },
   // Each add-on team brings its own item while an admin has it switched on.
   {

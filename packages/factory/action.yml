@@ -1,0 +1,17 @@
+name: Security gate
+description: Runs Software Factory's scans on a checkout and writes a report. It calls no model. Git and both scanners have to be on the runner.
+inputs:
+  folder:
+    description: The checkout to scan.
+    default: ${{ github.workspace }}
+  report:
+    description: Where to write the report.
+    default: security-gate.md
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+        REPORT: ${{ inputs.report }}
+      run: node "$GITHUB_ACTION_PATH/../../scripts/security-gate.ts" --folder "$FOLDER" --report "$REPORT" --fresh

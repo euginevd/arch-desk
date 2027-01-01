@@ -1,0 +1,17 @@
+{
+  "name": "@arch-desk/factory",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Software Factory: builds a small web app from a signed design, and the security gate every change goes through.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@arch-desk/checks": "*",
+    "@arch-desk/engine": "*",
+    "@arch-desk/schemas": "*",
+    "eslint": "9.39.5",
+    "zod": "4.6.7"
+  }
+}

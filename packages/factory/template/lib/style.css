@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light dark;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin: 0 0 1.5rem;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #8884;
+}
+label {
+  display: block;
+  margin: 1rem 0 0.25rem;
+  font-weight: 600;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #8889;
+}
+button {
+  margin-top: 1rem;
+  background: #1f5eff;
+  color: #fff;
+  border-color: transparent;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #1f5eff;
+  outline-offset: 2px;
+}
+.problem {
+  border-left: 4px solid #c62828;
+  padding: 0.5rem 1rem;
+}

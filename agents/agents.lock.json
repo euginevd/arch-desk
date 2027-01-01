@@ -93,5 +93,17 @@
   },
   "diagram-redrawer": {
     "1.0.0": "40874b340b669705a105483e9f083f5462f296418e1bc43b4c33cc59c9ce8f71"
+  },
+  "gatekeeper": {
+    "1.0.0": "f75257e14bc4887f62b1a89d1a54df634b582823bf8ef6bd6d395a1bb4cc36d3"
+  },
+  "planner": {
+    "1.0.0": "7c554d6dd1afdc5279c7249ce7fa064a1de4b468e5a6c33ba56055fb4ae28944"
+  },
+  "builder": {
+    "1.0.0": "4054edbaf3ae4f2556f20888af8fc5ed4edd4c2f0293ef57bbfcea56968ec9b2"
+  },
+  "verifier": {
+    "1.0.0": "993c4bc5968080e0959e5ca0fa74cecdf05bcc55475b3f221c9a102e3d659e8a"
   }
 }

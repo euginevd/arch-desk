@@ -14,6 +14,7 @@ import { savedReviewRoutes } from "./saved-review-routes.ts";
 import { commentRoutes } from "./comment-routes.ts";
 import { conversationRoutes } from "./conversation-routes.ts";
 import { threatModelRoutes } from "./threat-model-routes.ts";
+import { factoryRoutes } from "./factory-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
 import { resetDemo, ResetRefused } from "./demo-reset.ts";
 import { deskRoutes } from "./desk-routes.ts";
@@ -287,6 +288,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   decisionRoutes(on, deps);
   savedReviewRoutes(on, deps);
   threatModelRoutes(on, deps);
+  factoryRoutes(on, deps);
   deskRoutes(on, deps);
 
   ownPasskeyRoutes(on, deps.db);

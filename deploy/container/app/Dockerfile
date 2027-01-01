@@ -15,6 +15,7 @@ COPY packages/schemas/package.json packages/schemas/
 COPY packages/architecture/package.json packages/architecture/
 COPY packages/assurance/package.json packages/assurance/
 COPY packages/portfolio/package.json packages/portfolio/
+COPY packages/factory/package.json packages/factory/
 COPY evals/package.json evals/
 # The test engine (promptfoo) has optional cloud and file-format extras the review never loads.
 RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/worker -w apps/api -w packages/engine -w packages/checks -w packages/diagrams -w packages/schemas -w packages/architecture -w packages/assurance -w packages/portfolio -w evals
@@ -42,6 +43,7 @@ COPY agents agents
 COPY packages/architecture packages/architecture
 COPY packages/assurance packages/assurance
 COPY packages/portfolio packages/portfolio
+COPY packages/factory packages/factory
 # The made-up designs a model is tested on, and their rules. check.html, the page a person checks
 # them on, stays out.
 COPY evals/package.json evals/

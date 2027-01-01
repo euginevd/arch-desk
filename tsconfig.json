@@ -11,6 +11,7 @@
     "packages/architecture",
     "packages/assurance",
     "packages/portfolio",
+    "packages/factory/src",
     "skills",
     "eslint.config.js",
     "vitest.config.ts"

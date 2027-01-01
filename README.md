@@ -197,6 +197,15 @@ Five AI reviewers check each design. None of them has a tool: the engine hands e
 | Security reviewer | Trust boundaries, threats and controls | The diagram, the data, the security section and its rules |
 | Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
 
+Four build a small web app from its signed design, in [Software Factory](docs/software-factory.md). It's off until an admin turns it on:
+
+| Agent | Responsibility |
+| --- | --- |
+| Planner | Splits the signed design into issues to build |
+| Builder | Writes the code |
+| Verifier | Writes the tests, without seeing the code being written |
+| Gatekeeper | Reviews each change for security, after the scans. It can stop one, and never approves one |
+
 Two do AI testing, a light first test of an AI system before go-live. It doesn't replace your own security testing, and it has its own switch:
 
 | Agent | Responsibility | Tools |
@@ -346,6 +355,8 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 | `npm run test:review -- --endpoint http://127.0.0.1:8790` | Two reviews, checking that the gap is found. Needs a key |
 | `npm run evals:score` | Scores the AI reviewers on the test designs. `-- --final` adds the held-back ones and records the score. Needs a key |
 | `npm run evals:gate` | Checks that every agent version has a score that passes |
+| `npm run factory:drill -- --only planted` | Puts holes in an app on purpose, and checks Software Factory stops each one |
+| `npm run gate:security -- --folder <path>` | Runs the security gate on any checkout and writes a report |
 | `npm run red-team` | Attacks the first gate, and writes the score the Security page shows. Costs nothing |
 | `npm run red-team:model` | Lists the attacks for a real model. `--spend` runs them, and needs a key |
 | `npm run red-team:agents` | Runs the 40 attacks on limits held in code, which cost nothing. `--spend` adds the 20 on the real model, and `--save` updates the Security page |
@@ -444,6 +455,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 | [Context](docs/context.md), [architecture](docs/architecture.md) and [experience](docs/experience.md) | The design of the finished app |
 | [AI reviewers](docs/ai-reviewers.md), [analysts](docs/analysts.md) and [planners](docs/planners.md) | The agents, and how each group of them works |
 | [Security](docs/security.md), [testing](docs/testing.md) and [operations](docs/operations.md) | How it's protected, proved and run |
+| [Software Factory](docs/software-factory.md) | How AI agents build a small app from its signed design, and what stops them |
 | [Decision records](docs/decisions/README.md) | Every design choice, and why |
 | [Mock-up](docs/mock-up/index.html) | How the new web app looks and works |
 | [Plan](PLAN.md) | What's built, what's planned and the steps |

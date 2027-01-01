@@ -70,10 +70,10 @@ describe("the list of features", () => {
     }
   });
 
-  it("starts with everything but the two later teams and the plan", async () => {
+  it("starts with everything but Software Factory, the two later teams and the plan", async () => {
     await db.query("DELETE FROM org_features WHERE org_id = $1", [ORG]);
     const off = FEATURES.filter((each) => !FEATURE_LIST.find(({ id }) => id === each)?.starts);
-    expect(off).toEqual(["assurance-team", "portfolio-team", "tests-on-plan"]);
+    expect(off).toEqual(["software-factory", "assurance-team", "portfolio-team", "tests-on-plan"]);
     expect(await featuresOn(db, ORG)).toEqual(FEATURES.filter((each) => !off.includes(each)));
   });
 });

@@ -31,7 +31,9 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     specialties: role === "named_architect" ? ["security"] : [],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
     // Everything but the team a new workspace starts without.
-    features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),
+    features: FEATURES.filter(
+      (each) => !["software-factory", "portfolio-team", "tests-on-plan"].includes(each),
+    ),
     featuresPage: true,
     can: allowed([role]),
     workLogin: false,

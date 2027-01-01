@@ -26,6 +26,8 @@ With [AI testing](analysts.md) on, an AI system also needs that decision signed 
 
 After go-live, the sponsor is asked whether the benefits in the business case showed up.
 
+With [Software Factory](software-factory.md) on, AI agents can build a small web app from the signed design. A security reviewer approves its release, and its test results fill in the must-haves.
+
 ## Fast lane
 
 A low-risk design that follows an approved pattern can skip the full review. The solution architect picks the pattern as they submit.

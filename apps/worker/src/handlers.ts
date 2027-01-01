@@ -27,6 +27,8 @@ import { goLiveReview } from "@arch-desk/api/runner";
 import { systems } from "@arch-desk/api/systems";
 import { threatModelWriter } from "@arch-desk/api/threat-model-jobs";
 import { THREAT_MODEL } from "@arch-desk/api/threat-models";
+import { FACTORY_STEP } from "@arch-desk/api/factory";
+import { factoryStep } from "@arch-desk/api/factory-job";
 import { hasScore, type Score } from "@arch-desk/architecture";
 import {
   type Agent,
@@ -111,6 +113,8 @@ function modelHandlers(
     [REQUEST_TURN]: requestTalker({ modelFor: modelsFor({}, []) }),
     [REQUEST_ADVICE]: requestAdvises({ modelFor: modelsFor({}, []) }),
     [BUSINESS_CASE]: caseWrites({ modelFor: modelsFor({}, []) }),
+    // Left out of practice answers: rules in code can't write an app.
+    [FACTORY_STEP]: factoryStep({ modelFor: modelsFor({}, []), folder: config.FILES_DIR }),
     // The planners stay on the model in their own files too, until there are scores for them.
     [PORTFOLIO_PLAN]: portfolioPlan({
       modelFor: modelsFor({}, []),

@@ -172,6 +172,7 @@ describe("who sees what", () => {
       "architecture-team",
       "assurance-team",
       "portfolio-team",
+      "software-factory",
     ];
     const everyTeam = { ...casey(), features, specialties: ["security"] };
     expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
